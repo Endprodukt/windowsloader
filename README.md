@@ -195,6 +195,9 @@ shared by the picker and the games' modules.
 In windowed mode the game also leaves the desktop alone: no display mode change, no cursor
 clipping, no global keyboard hook, no shutdown or program started on its behalf.
 
+A game that wants a DirectInput mouse on a PC that has none (Wasteland Racers 2071 and D1GP Arcade stop
+without it) gets windowsloader's, which never moves; with a mouse plugged in, the game sees that one.
+
 The keyboard is read only while a window of the game is in front (the controllers, wheels and vJoy
 always are). So that a game whose window would stay behind (GTI Club 3, after a long start) gets the
 keys, its window is put in front during its first 10 seconds, again whenever another program takes

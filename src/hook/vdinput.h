@@ -50,4 +50,6 @@ void wl_vdinput_instance_legacy(DIDEVICEINSTANCEA *out);
 IDirectInputDevice8A *wl_vdinput_create_legacy(void);
 // The mouse given when the PC has none (vmouse.cpp): an IDirectInputDevice8A, or W when unicode
 void *wl_vmouse_create(int unicode);
+void wl_vmouse_instance(DIDEVICEINSTANCEA *out); // what the enumeration says of it
+void wl_vmouse_instance_w(DIDEVICEINSTANCEW *out);
 #endif

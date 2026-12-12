@@ -460,6 +460,33 @@ static EnumDevicesAFn oEnumDevicesA;
 static EnumDevicesWFn oEnumDevicesW;
 static CreateDeviceFn oCreateDeviceA, oCreateDeviceW;
 
+// The PC's mouse, for a game that takes its devices from the enumeration: without one (a cabinet),
+// windowsloader's is listed, still, where Windows lists its own, before the keyboard (Wasteland
+// Racers 2071 stops when there is none to bind)
+static volatile LONG g_mouseListed;
+
+static BOOL CALLBACK mouse_seen_a(LPCDIDEVICEINSTANCEA, LPVOID ref)
+{
+    *(int *)ref = 1;
+    return DIENUM_STOP;
+}
+static BOOL CALLBACK mouse_seen_w(LPCDIDEVICEINSTANCEW, LPVOID ref)
+{
+    *(int *)ref = 1;
+    return DIENUM_STOP;
+}
+
+// An enumeration that would have listed a mouse (all devices, the pointers, the mice)
+static int wants_mouse(DWORD type, DWORD flags)
+{
+    return !(flags & DIEDFL_FORCEFEEDBACK) && (type == DI8DEVCLASS_ALL || type == DI8DEVCLASS_POINTER || GET_DIDEVICE_TYPE(type) == DI8DEVTYPE_MOUSE);
+}
+
+static void mouse_listed(BOOL r)
+{
+    wl_log("dinput: no mouse on the PC: windowsloader's, still, listed -> %s", r == DIENUM_CONTINUE ? "next" : "chosen, enumeration stopped");
+}
+
 static HRESULT STDMETHODCALLTYPE hEnumDevicesA(IDirectInput8A *di, DWORD type, LPDIENUMDEVICESCALLBACKA cb, LPVOID ref, DWORD flags)
 {
     wl_log("dinput: EnumDevices type 0x%lx flags 0x%lx%s", type, flags, flags & DIEDFL_FORCEFEEDBACK ? " (force feedback only)" : "");
@@ -479,6 +506,20 @@ static HRESULT STDMETHODCALLTYPE hEnumDevicesA(IDirectInput8A *di, DWORD type, L
     int hide = ours || g_hideControllers;
     if (hide && type != DI8DEVCLASS_ALL && wants_game_controllers(type))
         return DI_OK;
+    if (cb && wants_mouse(type, flags))
+    {
+        int seen = 0;
+        if (SUCCEEDED(oEnumDevicesA(di, DI8DEVTYPE_MOUSE, mouse_seen_a, &seen, flags)) && !seen)
+        {
+            DIDEVICEINSTANCEA d;
+            wl_vmouse_instance(&d);
+            InterlockedExchange(&g_mouseListed, 1); // before: the game may open it from its callback
+            BOOL r = cb(&d, ref);
+            mouse_listed(r);
+            if (r != DIENUM_CONTINUE)
+                return DI_OK;
+        }
+    }
     EnumWrapA w = {cb, ref, hide};
     return oEnumDevicesA(di, type, cb ? enum_cb_a : NULL, cb ? &w : ref, flags);
 }
@@ -502,6 +543,20 @@ static HRESULT STDMETHODCALLTYPE hEnumDevicesW(IDirectInput8W *di, DWORD type, L
     int hide = ours || g_hideControllers;
     if (hide && type != DI8DEVCLASS_ALL && wants_game_controllers(type))
         return DI_OK;
+    if (cb && wants_mouse(type, flags))
+    {
+        int seen = 0;
+        if (SUCCEEDED(oEnumDevicesW(di, DI8DEVTYPE_MOUSE, mouse_seen_w, &seen, flags)) && !seen)
+        {
+            DIDEVICEINSTANCEW d;
+            wl_vmouse_instance_w(&d);
+            InterlockedExchange(&g_mouseListed, 1); // before: the game may open it from its callback
+            BOOL r = cb(&d, ref);
+            mouse_listed(r);
+            if (r != DIENUM_CONTINUE)
+                return DI_OK;
+        }
+    }
     EnumWrapW w = {cb, ref, hide};
     return oEnumDevicesW(di, type, cb ? enum_cb_w : NULL, cb ? &w : ref, flags);
 }
@@ -611,7 +666,7 @@ static HRESULT create_device(CreateDeviceFn orig, void *di, REFGUID g, void **ou
         instance_name(g, n, sizeof n);
     wl_log("dinput: CreateDevice \"%s\" -> 0x%08lx", n, hr);
     // No mouse on the PC (a cabinet): one that never moves, for a game that stops without it
-    if (hr == DIERR_DEVICENOTREG && out && !outer && IsEqualGUID(g, GUID_SysMouse))
+    if ((hr == DIERR_DEVICENOTREG || (FAILED(hr) && g_mouseListed)) && out && !outer && IsEqualGUID(g, GUID_SysMouse))
     {
         *out = wl_vmouse_create(unicode);
         wl_log("dinput: no mouse on the PC: windowsloader's, still, given -> %p", *out);
@@ -635,7 +690,8 @@ static HRESULT STDMETHODCALLTYPE hCreateDeviceW(void *di, REFGUID g, void **out,
     return create_device(oCreateDeviceW, di, g, out, outer, 1);
 }
 
-// GetDeviceStatus: the board played by windowsloader is attached (DirectInput itself does not know it)
+// GetDeviceStatus: the board played by windowsloader is attached (DirectInput itself does not know
+// it), and so is its mouse once listed
 typedef HRESULT(STDMETHODCALLTYPE *GetDeviceStatusFn)(void *, REFGUID);
 static GetDeviceStatusFn oGetDeviceStatusA, oGetDeviceStatusW;
 static HRESULT device_status(GetDeviceStatusFn orig, void *di, REFGUID g)
@@ -647,7 +703,8 @@ static HRESULT device_status(GetDeviceStatusFn orig, void *di, REFGUID g)
             wl_log("dinput: GetDeviceStatus on the board played by windowsloader -> attached");
         return DI_OK;
     }
-    return orig(di, g);
+    HRESULT hr = orig(di, g);
+    return hr != DI_OK && g_mouseListed && IsEqualGUID(g, GUID_SysMouse) ? DI_OK : hr;
 }
 static HRESULT STDMETHODCALLTYPE hGetDeviceStatusA(void *di, REFGUID g)
 {
