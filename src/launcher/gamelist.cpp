@@ -68,7 +68,7 @@ const WlKnownGame g_wlKnownGames[] = {
     {"Valve Limit R", "vlimitr", "", {L"launcher.exe"}, {0x919C4D69}, {L"game.inf", L"data\\bin2"}, 0, NULL, "Taito Type X", "2005", WL_GAME_PLAYS,
      WL_N("Carte JVS, volant Taito sur COM1."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
     {"Wacky Races", "wacky", "", {L"launcher.exe"}, {0x52FD5DFD}, {L"wr.ini"}, 0, NULL, "Taito Type X2", "", WL_GAME_PARTLY,
-     WL_N("Carte JVS ; le moteur par les sorties de la carte JVS. Les fonds des menus restent en 800×600."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
+     WL_N("Carte JVS ; le moteur par les sorties de la carte JVS. Ses menus, faits pour 800×600, agrandis à l'écran."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
     {"GTI Club: Supermini Festa!", "gticlub3", "", {L"gti3.exe", L"gti3japkey.exe"}, {0xC0F782AF, 0xE41F76BE}, {L"libacio.dll"}, 0, NULL, "Konami PC", "2008", WL_GAME_PLAYS,
      WL_N("Carte ACIO de Konami, son volant."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
     // Its program is a DLL, run in wl_avsboot.exe (the launcher's); cabinet 2's build of it (jgt_link_cab2.dll) too

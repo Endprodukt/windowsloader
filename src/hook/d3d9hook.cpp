@@ -774,6 +774,71 @@ void wl_d3d9_scale_2d(int w, int h)
     g_2dH = h;
 }
 
+// The same in its own shape (wl_d3d9_fit_2d): the smaller screen as large as fits in the back buffer,
+// centred; a picture across its whole width or height goes to the back buffer's edges, a large one in
+// a corner stays there. Only the game's
+// draws into the back buffer's size (its effects draw into smaller ones), but those of a picture it
+// rendered itself, already at the real size (the 3D put on the screen, its glow).
+static int g_2dFit;
+
+void wl_d3d9_fit_2d(int w, int h)
+{
+    g_2dW = w;
+    g_2dH = h;
+    g_2dFit = 1;
+}
+
+// Where the smaller screen goes: its scale and its top left corner, in the back buffer's pixels
+int wl_d3d9_fit_2d_place(float *scale, float *left, float *top)
+{
+    const float w = (float)g_2dW, h = (float)g_2dH, bw = (float)g_width, bh = (float)g_height;
+    if (!g_2dFit || bw <= 0 || bh <= 0)
+        return 0;
+    *scale = bw / w < bh / h ? bw / w : bh / h;
+    *left = (bw - w * *scale) / 2;
+    *top = (bh - h * *scale) / 2;
+    return 1;
+}
+
+#define EDGE_2D 8.0f     // pixels from the edge, for a picture in a corner
+#define CORNER_2D 128.0f // and its smallest side: a small one goes with those beside it (a counter)
+
+static int rendered_texture(void)
+{
+    D3DSURFACE_DESC d;
+    return g_tex0 && g_tex0->GetType() == D3DRTYPE_TEXTURE && SUCCEEDED(((IDirect3DTexture9 *)g_tex0)->GetLevelDesc(0, &d)) &&
+           (d.Usage & D3DUSAGE_RENDERTARGET);
+}
+
+static void fit_2d( const unsigned char *verts, unsigned char *copy, UINT count, UINT stride, UINT group)
+{
+    const float w = (float)g_2dW, h = (float)g_2dH, bw = (float)g_width, bh = (float)g_height;
+    float s, ox, oy;
+    if (!wl_d3d9_fit_2d_place(&s, &ox, &oy))
+        return;
+    for (UINT first = 0; first + group <= count; first += group)
+    {
+        float x0 = 1e30f, x1 = -1e30f, y0 = 1e30f, y1 = -1e30f;
+        for (UINT i = first; i < first + group; i++)
+        {
+            const float *p = (const float *)(verts + (size_t)i * stride);
+            x0 = p[0] < x0 ? p[0] : x0, x1 = p[0] > x1 ? p[0] : x1;
+            y0 = p[1] < y0 ? p[1] : y0, y1 = p[1] > y1 ? p[1] : y1;
+        }
+        int left = x0 <= 0.5f, right = x1 >= w - 1.0f, up = y0 <= 0.5f, down = y1 >= h - 1.0f;
+        int whole = (left && right) || (up && down);
+        left = x0 <= EDGE_2D, right = x1 >= w - EDGE_2D, up = y0 <= EDGE_2D, down = y1 >= h - EDGE_2D;
+        int corner = (left || right) && (up || down) && x1 - x0 >= CORNER_2D && y1 - y0 >= CORNER_2D;
+        float dx = corner ? (left ? 0 : 2 * ox) : ox, dy = corner ? (up ? 0 : 2 * oy) : oy;
+        for (UINT i = first; i < first + group; i++)
+        {
+            float *p = (float *)(copy + (size_t)i * stride);
+            p[0] = whole ? (p[0] + 0.5f) * bw / w - 0.5f : (p[0] + 0.5f) * s + dx - 0.5f;
+            p[1] = whole ? (p[1] + 0.5f) * bh / h - 0.5f : (p[1] + 0.5f) * s + dy - 0.5f;
+        }
+    }
+}
+
 static int scaling_2d(float *sx, float *sy)
 {
     LONG bw = g_width, bh = g_height;
@@ -840,13 +905,19 @@ static void inset_texels(unsigned char *verts, UINT count, UINT stride, D3DPRIMI
 }
 
 // A copy of the vertices with x and y scaled; NULL when they are left as they are
-static const void *scaled_2d(const void *verts, UINT count, UINT stride, D3DPRIMITIVETYPE type)
+static const void *scaled_2d(IDirect3DDevice9 *dev, const void *verts, UINT count, UINT stride, D3DPRIMITIVETYPE type)
 {
     static unsigned char *copy;
     static size_t size;
     float sx, sy;
     if (!verts || !count || stride < 16 || (g_fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW || !scaling_2d(&sx, &sy))
         return NULL;
+    if (g_2dFit)
+    {
+        D3DVIEWPORT9 v;
+        if (rendered_texture() || FAILED(dev->GetViewport(&v)) || (LONG)v.Width != g_width || (LONG)v.Height != g_height)
+            return NULL;
+    }
     float minX = 1e30f, minY = 1e30f;
     for (UINT i = 0; i < count; i++)
     {
@@ -854,7 +925,7 @@ static const void *scaled_2d(const void *verts, UINT count, UINT stride, D3DPRIM
         minX = p[0] < minX ? p[0] : minX;
         minY = p[1] < minY ? p[1] : minY;
     }
-    if (minX >= (float)g_2dW || minY >= (float)g_2dH)
+    if (!g_2dFit && (minX >= (float)g_2dW || minY >= (float)g_2dH))
         return NULL;
     size_t need = (size_t)count * stride;
     if (need > size)
@@ -866,7 +937,10 @@ static const void *scaled_2d(const void *verts, UINT count, UINT stride, D3DPRIM
         size = need;
     }
     memcpy(copy, verts, need);
-    for (UINT i = 0; i < count; i++)
+    if (g_2dFit)
+        fit_2d((const unsigned char *)verts, copy, count, stride,
+               type == D3DPT_FORCE_DWORD && count % 4 == 0 ? 4 : type == D3DPT_TRIANGLELIST ? 3 : type == D3DPT_LINELIST ? 2 : count);
+    for (UINT i = 0; i < count && !g_2dFit; i++)
     {
         float *p = (float *)(copy + (size_t)i * stride);
         p[0] = (p[0] + 0.5f) * sx - 0.5f;
@@ -901,7 +975,7 @@ static HRESULT STDMETHODCALLTYPE hSetVertexDeclaration(IDirect3DDevice9 *dev, ID
 static HRESULT(STDMETHODCALLTYPE *oDrawPrimitiveUP)(IDirect3DDevice9 *, D3DPRIMITIVETYPE, UINT, const void *, UINT);
 static HRESULT STDMETHODCALLTYPE hDrawPrimitiveUP(IDirect3DDevice9 *dev, D3DPRIMITIVETYPE type, UINT prims, const void *verts, UINT stride)
 {
-    const void *scaled = scaled_2d(verts, vertices_of(type, prims), stride, type);
+    const void *scaled = scaled_2d(dev, verts, vertices_of(type, prims), stride, type);
     return oDrawPrimitiveUP(dev, type, prims, scaled ? scaled : verts, stride);
 }
 
@@ -910,7 +984,7 @@ static HRESULT(STDMETHODCALLTYPE *oDrawIndexedPrimitiveUP)(IDirect3DDevice9 *, D
 static HRESULT STDMETHODCALLTYPE hDrawIndexedPrimitiveUP(IDirect3DDevice9 *dev, D3DPRIMITIVETYPE type, UINT minIndex, UINT count, UINT prims,
                                                          const void *indices, D3DFORMAT format, const void *verts, UINT stride)
 {
-    const void *scaled = scaled_2d(verts, minIndex + count, stride, D3DPT_FORCE_DWORD); // indexed: one group
+    const void *scaled = scaled_2d(dev, verts, minIndex + count, stride, D3DPT_FORCE_DWORD); // indexed: one group
     return oDrawIndexedPrimitiveUP(dev, type, minIndex, count, prims, indices, format, scaled ? scaled : verts, stride);
 }
 
@@ -918,7 +992,7 @@ static HRESULT(STDMETHODCALLTYPE *oSetScissorRect)(IDirect3DDevice9 *, const REC
 static HRESULT STDMETHODCALLTYPE hSetScissorRect(IDirect3DDevice9 *dev, const RECT *r)
 {
     float sx, sy;
-    if (!r || r->right > g_2dW || r->bottom > g_2dH || !scaling_2d(&sx, &sy))
+    if (!r || g_2dFit || r->right > g_2dW || r->bottom > g_2dH || !scaling_2d(&sx, &sy))
         return oSetScissorRect(dev, r);
     RECT s = {(LONG)(r->left * sx), (LONG)(r->top * sy), (LONG)(r->right * sx + 0.5f), (LONG)(r->bottom * sy + 0.5f)};
     return oSetScissorRect(dev, &s);

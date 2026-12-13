@@ -18,6 +18,7 @@
 // one.
 
 #include <windows.h>
+#include <intrin.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,6 +30,7 @@
 #include <mmdeviceapi.h>
 #include <audiopolicy.h>
 
+#include "agent.h"
 #include "display.h"
 #include "ffb.h"
 #include "game.h"
@@ -1582,6 +1584,71 @@ static int exists(const wchar_t *dir, const wchar_t *name)
     return GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
 }
 
+// Wacky Races is made for 800x600: at another size (wr.ini) its 2D keeps its pictures' places there,
+// in the top left corner, mixed with others placed from the screen's edges or middle. Its two
+// functions giving the screen's size (+0x1000, +0x1010) answer 800x600 to all but the drawing code
+// (below +0x20000: the window, the buffers, the 3D's shape), and the 2D is drawn fitted to the real
+// size (wl_d3d9_fit_2d): the race stays as wide as the screen.
+static const int WACKY_W = 800, WACKY_H = 600;
+static int(__cdecl *oWackyWidth)(void);
+static int __cdecl wacky_width(void)
+{
+    return (ULONG_PTR)_ReturnAddress() >= 0x420000 ? WACKY_W : oWackyWidth();
+}
+static int(__cdecl *oWackyHeight)(void);
+static int __cdecl wacky_height(void)
+{
+    return (ULONG_PTR)_ReturnAddress() >= 0x420000 ? WACKY_H : oWackyHeight();
+}
+
+// Its 3D places turned into places on the screen (a name over a car, a sight, the sun's reflections):
+// given back where the fitted 2D shows them there. In pixels (+0xeee0), or from -1 to 1 (+0xed60)
+typedef int(__cdecl *WackyPlaceFn)(int view, float *x, float *y, const float *place);
+static WackyPlaceFn oWackyPixels, oWackyShare;
+static int __cdecl wacky_pixels(int view, float *x, float *y, const float *place)
+{
+    int r = oWackyPixels(view, x, y, place);
+    float scale, left, top;
+    if (view == 0 && (ULONG_PTR)_ReturnAddress() >= 0x420000 && wl_d3d9_fit_2d_place(&scale, &left, &top))
+    {
+        if (x)
+            *x = (*x - left) / scale;
+        if (y)
+            *y = (*y - top) / scale;
+    }
+    return r;
+}
+static int __cdecl wacky_share(int view, float *x, float *y, const float *place)
+{
+    int r = oWackyShare(view, x, y, place);
+    float scale, left, top;
+    if (view == 0 && (ULONG_PTR)_ReturnAddress() >= 0x420000 && wl_d3d9_fit_2d_place(&scale, &left, &top))
+    {
+        if (x)
+            *x *= 1 + 2 * left / (WACKY_W * scale);
+        if (y)
+            *y *= 1 + 2 * top / (WACKY_H * scale);
+    }
+    return r;
+}
+
+static void wacky_fit_2d(void)
+{
+    static const unsigned char pixels[] = {0x8B, 0x44, 0x24, 0x10, 0x83, 0xEC, 0x08, 0x56}, share[] = {0x56, 0x8B, 0x74, 0x24, 0x08, 0x8B, 0xC6, 0xC1};
+    static const unsigned char width[] = {0xA1, 0xE8, 0x74, 0x5E, 0x00, 0xC3}, height[] = {0xA1, 0xEC, 0x74, 0x5E, 0x00, 0xC3};
+    if (memcmp((const void *)0x401000, width, sizeof width) || memcmp((const void *)0x401010, height, sizeof height) ||
+        memcmp((const void *)0x40EEE0, pixels, sizeof pixels) || memcmp((const void *)0x40ED60, share, sizeof share))
+    {
+        wl_log("game: Wacky Races: its screen size's code not the one known: its menus stay as they are");
+        return;
+    }
+    wl_hook_code((void *)0x401000, (void *)wacky_width, (void **)&oWackyWidth, "Wacky Races' screen width");
+    wl_hook_code((void *)0x401010, (void *)wacky_height, (void **)&oWackyHeight, "Wacky Races' screen height");
+    wl_hook_code((void *)0x40EEE0, (void *)wacky_pixels, (void **)&oWackyPixels, "Wacky Races' 3D places on the screen, in pixels");
+    wl_hook_code((void *)0x40ED60, (void *)wacky_share, (void **)&oWackyShare, "Wacky Races' 3D places on the screen, from -1 to 1");
+    wl_d3d9_fit_2d(WACKY_W, WACKY_H);
+}
+
 // Wacky Races' settings from wr.ini, by name (a number): LINKID, the cabinet's network ID less one
 // (the test menu's NETWORK-ID otherwise), is 0 when the file has none, LINK's place less one when
 // linked (link.h, [Game.wacky] LINK: cabinet 1 hosts)
@@ -2205,6 +2272,7 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
         wl_game_use_options("wacky");
         wl_game_on_settings(wacky_settings);
         g_wacky = 1;
+        wacky_fit_2d();
         return 1;
     }
     if (vlimitr)

@@ -30,6 +30,9 @@ int wl_d3d9_shot(const char *path, DWORD timeoutMs);
 // A game rendering above its own resolution whose 2D (pretransformed vertices, scissor rectangles)
 // stays placed for a w x h screen: that 2D is scaled to the back buffer
 void wl_d3d9_scale_2d(int w, int h);
+// The same, the smaller screen in its own shape, centred (Wacky Races)
+void wl_d3d9_fit_2d(int w, int h);
+int wl_d3d9_fit_2d_place(float *scale, float *left, float *top); // 0 when off
 
 // From the other renderers' Present hooks (Direct3D 11): the same frame counter and picture size
 void wl_frame_presented(void);

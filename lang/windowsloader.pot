@@ -1841,7 +1841,7 @@ msgstr ""
 msgid "Carte LED 837-15070 (mode Cabinet) : LED %d, %s, 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/alls.cpp:1343 src/hook/games/alls.cpp:1352 src/hook/games/rawthrills.cpp:1569 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:267
+#: src/hook/games/alls.cpp:1343 src/hook/games/alls.cpp:1352 src/hook/games/rawthrills.cpp:1569 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:269
 msgid "intensité (0-255)"
 msgstr ""
 
@@ -2034,63 +2034,63 @@ msgstr ""
 msgid "Lumière PWM %d de la carte USB d'E/S, UsbIO_SetPWMLightStatu (usb_io.dll), 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/taito.cpp:262
+#: src/hook/games/taito.cpp:264
 msgid "Lampe du bouton START, 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/taito.cpp:262
+#: src/hook/games/taito.cpp:264
 msgid "Sortie analogique JVS 1"
 msgstr ""
 
-#: src/hook/games/taito.cpp:263
+#: src/hook/games/taito.cpp:265
 msgid "Sortie analogique JVS 2"
 msgstr ""
 
-#: src/hook/games/taito.cpp:263
+#: src/hook/games/taito.cpp:265
 msgid "Lampe du bouton PATO (rouge), 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/taito.cpp:264
+#: src/hook/games/taito.cpp:266
 msgid "Sortie analogique JVS 4 (allumée pendant l'attente)"
 msgstr ""
 
-#: src/hook/games/taito.cpp:264
+#: src/hook/games/taito.cpp:266
 msgid "Sortie analogique JVS 5"
 msgstr ""
 
-#: src/hook/games/taito.cpp:272
+#: src/hook/games/taito.cpp:274
 msgid "PATO LIGHT 1"
 msgstr ""
 
-#: src/hook/games/taito.cpp:272
+#: src/hook/games/taito.cpp:274
 msgid "PATO LIGHT 2"
 msgstr ""
 
-#: src/hook/games/taito.cpp:272
+#: src/hook/games/taito.cpp:274
 msgid "PATO LIGHT 3"
 msgstr ""
 
-#: src/hook/games/taito.cpp:273
+#: src/hook/games/taito.cpp:275
 msgid "PATO LIGHT 4"
 msgstr ""
 
-#: src/hook/games/taito.cpp:273
+#: src/hook/games/taito.cpp:275
 msgid "PATO LIGHT 5"
 msgstr ""
 
-#: src/hook/games/taito.cpp:273
+#: src/hook/games/taito.cpp:275
 msgid "PATO LIGHT 6"
 msgstr ""
 
-#: src/hook/games/taito.cpp:277
+#: src/hook/games/taito.cpp:279
 msgid "Toujours allumée"
 msgstr ""
 
-#: src/hook/games/taito.cpp:278
+#: src/hook/games/taito.cpp:280
 msgid "Moteur du volant"
 msgstr ""
 
-#: src/hook/games/taito.cpp:2215 src/hook/games/taito.cpp:2252
+#: src/hook/games/taito.cpp:2283 src/hook/games/taito.cpp:2320
 msgid "Carte du volant"
 msgstr ""
 
@@ -2208,7 +2208,7 @@ msgid "Carte JVS ; volant DirectInput « Immersion » avec ses effets de retour 
 msgstr ""
 
 #: src/launcher/gamelist.cpp:71
-msgid "Carte JVS ; le moteur par les sorties de la carte JVS. Les fonds des menus restent en 800×600."
+msgid "Carte JVS ; le moteur par les sorties de la carte JVS. Ses menus, faits pour 800×600, agrandis à l'écran."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:73

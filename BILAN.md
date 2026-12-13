@@ -44,7 +44,7 @@ dans NOTES.md, « Jeux des bornes »).
 | Sega World Drivers Championship (ALLS, 64 bits) | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ |
 | Sega Racing Classic (RingEdge) | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
 | Storm Racer G (Sega Arcade PC) | ✅ | ⚠️ | ⏳ | ⚠️ | ⚠️ | ✅ | ⏳ | ✅ |
-| Wacky Races (Taito Type X2) | ✅ | ✅ | ⏳ | ⚠️ | ⚠️ | ✅ | ✅ | ⚠️ |
+| Wacky Races (Taito Type X2) | ✅ | ✅ | ⏳ | ⚠️ | ✅ | ✅ | ✅ | ⚠️ |
 | Let's Go Safari (RingWide) | ✅ | ✅ | ⏳ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
 | The Fast and the Furious (Raw Thrills PC) | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⏳ | ✅ | ✅ |
 | The Fast and the Furious Drift (Raw Thrills PC) | ✅ | ⚠️ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ✅ |
@@ -674,9 +674,12 @@ Le crochet `dinput8.dll` de TeknoParrot, `xinput1_3.dll`, le plugin FFB et `tekn
   Partie jouée : choix de la voiture et du circuit, course.
 - Retour de force ⚠️ : le moteur passe par les sorties générales de la carte JVS (couple 0..15 et sens, le décodeur
   de Chase H.Q. 2). En course : volant à gauche → −0,93, à droite → +0,93.
-- Affichage ⚠️ : la course remplit l'image. Les fonds des écrans 2D (titre, choix de la voiture et du circuit) sont
-  des images de 800×600, dessinées à leur taille en haut à gauche, quelle que soit la résolution de `wr.ini` :
-  1360×768 donne la même chose, et 800×600 les remplit, mais en 4:3.
+- Affichage ✅ : le jeu est fait pour 800×600 ; à une autre taille de `wr.ini`, sa 2D gardait ces places en haut à
+  gauche, mêlées à d'autres prises des bords ou du milieu (titre, choix de la voiture et du circuit, affichage de la
+  course). Ses deux fonctions de taille (+0x1000, +0x1010) répondent 800×600 à la 2D et la vraie taille au dessin 3D ;
+  la 2D est agrandie et centrée (`wl_d3d9_fit_2d`), les images plein écran et les portraits des coins menés aux bords ;
+  les places tirées de la 3D (+0xeee0, +0xed60) converties. La course reste en 16:9. Vu à 1920×1080, 800×600,
+  1024×768 et 1280×1024, de la démo aux résultats.
 - Menu de service ✅ (I/O CHECK). Le jeu affiche « STEERING HAS NOT CALIBRATED » : l'étalonnage du volant dans son
   menu de test reste à faire.
 - Menu Tab ✅ (mode agent). À voir : vJoy, les pièces (le jeu est en FREE PLAY).

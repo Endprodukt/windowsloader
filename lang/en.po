@@ -1842,7 +1842,7 @@ msgstr "blue"
 msgid "Carte LED 837-15070 (mode Cabinet) : LED %d, %s, 0 éteinte à 255"
 msgstr "LED board 837-15070 (Cabinet mode): LED %d, %s, 0 off to 255"
 
-#: src/hook/games/alls.cpp:1343 src/hook/games/alls.cpp:1352 src/hook/games/rawthrills.cpp:1569 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:267
+#: src/hook/games/alls.cpp:1343 src/hook/games/alls.cpp:1352 src/hook/games/rawthrills.cpp:1569 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:269
 msgid "intensité (0-255)"
 msgstr "intensity (0-255)"
 
@@ -2035,63 +2035,63 @@ msgstr "the USB I/O board, UsbIO_SetLedLightStatu (usb_io.dll)"
 msgid "Lumière PWM %d de la carte USB d'E/S, UsbIO_SetPWMLightStatu (usb_io.dll), 0 éteinte à 255"
 msgstr "PWM light %d of the USB I/O board, UsbIO_SetPWMLightStatu (usb_io.dll), 0 off to 255"
 
-#: src/hook/games/taito.cpp:262
+#: src/hook/games/taito.cpp:264
 msgid "Lampe du bouton START, 0 éteinte à 255"
 msgstr "The START button's lamp, 0 off to 255"
 
-#: src/hook/games/taito.cpp:262
+#: src/hook/games/taito.cpp:264
 msgid "Sortie analogique JVS 1"
 msgstr "JVS analog output 1"
 
-#: src/hook/games/taito.cpp:263
+#: src/hook/games/taito.cpp:265
 msgid "Sortie analogique JVS 2"
 msgstr "JVS analog output 2"
 
-#: src/hook/games/taito.cpp:263
+#: src/hook/games/taito.cpp:265
 msgid "Lampe du bouton PATO (rouge), 0 éteinte à 255"
 msgstr "The PATO button's lamp (red), 0 off to 255"
 
-#: src/hook/games/taito.cpp:264
+#: src/hook/games/taito.cpp:266
 msgid "Sortie analogique JVS 4 (allumée pendant l'attente)"
 msgstr "JVS analog output 4 (lit during the attract)"
 
-#: src/hook/games/taito.cpp:264
+#: src/hook/games/taito.cpp:266
 msgid "Sortie analogique JVS 5"
 msgstr "JVS analog output 5"
 
-#: src/hook/games/taito.cpp:272
+#: src/hook/games/taito.cpp:274
 msgid "PATO LIGHT 1"
 msgstr "PATO LIGHT 1"
 
-#: src/hook/games/taito.cpp:272
+#: src/hook/games/taito.cpp:274
 msgid "PATO LIGHT 2"
 msgstr "PATO LIGHT 2"
 
-#: src/hook/games/taito.cpp:272
+#: src/hook/games/taito.cpp:274
 msgid "PATO LIGHT 3"
 msgstr "PATO LIGHT 3"
 
-#: src/hook/games/taito.cpp:273
+#: src/hook/games/taito.cpp:275
 msgid "PATO LIGHT 4"
 msgstr "PATO LIGHT 4"
 
-#: src/hook/games/taito.cpp:273
+#: src/hook/games/taito.cpp:275
 msgid "PATO LIGHT 5"
 msgstr "PATO LIGHT 5"
 
-#: src/hook/games/taito.cpp:273
+#: src/hook/games/taito.cpp:275
 msgid "PATO LIGHT 6"
 msgstr "PATO LIGHT 6"
 
-#: src/hook/games/taito.cpp:277
+#: src/hook/games/taito.cpp:279
 msgid "Toujours allumée"
 msgstr "Always lit"
 
-#: src/hook/games/taito.cpp:278
+#: src/hook/games/taito.cpp:280
 msgid "Moteur du volant"
 msgstr "Steering motor"
 
-#: src/hook/games/taito.cpp:2215 src/hook/games/taito.cpp:2252
+#: src/hook/games/taito.cpp:2283 src/hook/games/taito.cpp:2320
 msgid "Carte du volant"
 msgstr "Wheel's board"
 
@@ -2209,8 +2209,8 @@ msgid "Carte JVS ; volant DirectInput « Immersion » avec ses effets de retour 
 msgstr "JVS board; DirectInput wheel \"Immersion\" with its force feedback effects."
 
 #: src/launcher/gamelist.cpp:71
-msgid "Carte JVS ; le moteur par les sorties de la carte JVS. Les fonds des menus restent en 800×600."
-msgstr "JVS board; the motor through the JVS board's outputs. The menus' backgrounds stay at 800×600."
+msgid "Carte JVS ; le moteur par les sorties de la carte JVS. Ses menus, faits pour 800×600, agrandis à l'écran."
+msgstr "JVS board; the motor through the JVS board's outputs. Its menus, made for 800×600, enlarged to the screen."
 
 #: src/launcher/gamelist.cpp:73
 msgid "Carte ACIO de Konami, son volant."
@@ -2545,6 +2545,9 @@ msgstr "windowsloader %s %s — game selection"
 #: src/launcher/picker.cpp:1109
 msgid "Impossible d'ouvrir la fenêtre de choix du jeu (Direct3D 11)."
 msgstr "Cannot open the game selection window (Direct3D 11)."
+
+#~ msgid "Carte JVS ; le moteur par les sorties de la carte JVS. Les fonds des menus restent en 800×600."
+#~ msgstr "JVS board; the motor through the JVS board's outputs. The menus' backgrounds stay at 800×600."
 
 #~ msgid "Garder le rapport"
 #~ msgstr "Hold the gear"
