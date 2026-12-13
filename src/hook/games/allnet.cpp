@@ -46,6 +46,7 @@
 #include "filecrc.h"
 #include "game.h"
 #include "hooks.h"
+#include "link.h"
 #include "log.h"
 #include "settings.h"
 
@@ -639,7 +640,7 @@ static int to_server(const sockaddr *a, int len, sockaddr_in *to, const char *ho
         if (port > 0)
         {
             *to = *in;
-            to->sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            to->sin_addr.s_addr = wl_link_local();
             to->sin_port = htons((u_short)port);
             return 1;
         }
@@ -655,6 +656,24 @@ static int WSAAPI allnet_connect(SOCKET s, const sockaddr *a, int len)
     // never sends that hello, so certification times out and the cabinet shows 8303. The shop
     // database (initialD.ini STORE_DB_SERVER_PORT_TCP) is 51783. Other games keep port 80.
     sockaddr_in rewritten, mapped;
+    if (a && len >= (int)sizeof(sockaddr_in) && a->sa_family == AF_INET && wl_link_count() &&
+        (((const sockaddr_in *)a)->sin_addr.s_addr & 0xFF) != 127) // 127.0.0.1: this cabinet's own servers
+    {
+        // Another cabinet of [Game.<name>] LINK (Initial D's shop battle): its PC, the port as it is
+        // (the same game there, not the title host's servers)
+        // The shop's server on a cabinet's PC (its own address, TITLE_HOST) stays the server's: routed below
+        sockaddr_in peer = *(const sockaddr_in *)a;
+        peer.sin_addr.s_addr = wl_link_to_real(peer.sin_addr.s_addr);
+        if (wl_link_pc_of(peer.sin_addr.s_addr) && !wl_system_is_server(((const sockaddr_in *)a)->sin_addr.s_addr))
+        {
+            static volatile LONG told;
+            char t[20];
+            if (InterlockedIncrement(&told) <= 20)
+                wl_log("allnet: connect cabinet %d of LINK (%s:%u)", wl_link_pc_of(peer.sin_addr.s_addr), wl_ip_text(peer.sin_addr.s_addr, t, sizeof t),
+                       ntohs(peer.sin_port));
+            return oconnect(s, (const sockaddr *)&peer, sizeof peer);
+        }
+    }
     if (a && len >= (int)sizeof(sockaddr_in) && a->sa_family == AF_INET)
     {
         const sockaddr_in *in = (const sockaddr_in *)a;
@@ -691,7 +710,19 @@ static int WSAAPI allnet_connect(SOCKET s, const sockaddr *a, int len)
     }
     sockaddr_in to;
     if (to_server(a, len, &to, "connect"))
+    {
+        wl_link_server_used((const sockaddr *)&to, sizeof to);
         return oconnect(s, (const sockaddr *)&to, sizeof to);
+    }
+    wl_link_server_used(a, len);
+    if (wl_link_one_pc() && a && len >= (int)sizeof(sockaddr_in) && a->sa_family == AF_INET &&
+        ((const sockaddr_in *)a)->sin_addr.s_addr == htonl(INADDR_LOOPBACK))
+    {
+        // Several cabinets on one PC: 127.0.0.1 is this cabinet's 127.0.0.<k>, its own servers
+        to = *(const sockaddr_in *)a;
+        to.sin_addr.s_addr = wl_link_local();
+        return oconnect(s, (const sockaddr *)&to, sizeof to);
+    }
     return oconnect(s, a, len);
 }
 
@@ -1519,7 +1550,7 @@ static DWORD WINAPI aime_server(void *unused)
     sockaddr_in a = {};
     a.sin_family = AF_INET;
     a.sin_port = htons(AIME_PORT);
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_addr.s_addr = wl_link_local();
     if (s == INVALID_SOCKET || bind(s, (const sockaddr *)&a, sizeof a) || listen(s, 16))
     {
         wl_log("allnet: the Aime server could not listen on 127.0.0.1:%d (error %d)", AIME_PORT, WSAGetLastError());
@@ -1643,7 +1674,7 @@ static DWORD WINAPI server_thread(void *unused)
     sockaddr_in a = {};
     a.sin_family = AF_INET;
     a.sin_port = htons((u_short)g_serverPort);
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_addr.s_addr = wl_link_local();
     if (s == INVALID_SOCKET || bind(s, (const sockaddr *)&a, sizeof a) || listen(s, 16))
     {
         wl_log("allnet: the server could not listen on 127.0.0.1:%d (error %d)", g_serverPort, WSAGetLastError());
@@ -1799,7 +1830,7 @@ static DWORD WINAPI matching_server(void *unused)
     sockaddr_in a = {};
     a.sin_family = AF_INET;
     a.sin_port = htons(MATCHING_PORT);
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_addr.s_addr = wl_link_local();
     BOOL reuse = 1;
     if (s != INVALID_SOCKET)
         setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&reuse, sizeof reuse);
