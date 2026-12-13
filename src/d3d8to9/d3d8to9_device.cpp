@@ -28,6 +28,23 @@ static void log_texture(const char *what, D3DFORMAT Format, UINT Width, UINT Hei
 		wl_log("d3d8to9: %s format %u (%ux%u, usage 0x%lx, pool %d) failed 0x%08lx", what, (unsigned)Format, Width, Height, Usage, (int)Pool, hr);
 }
 
+// windowsloader: on an Intel GPU (HD Graphics 4600), a dynamic texture with mip levels, three of them,
+// filled one by one and without an error, shows its lower ones black: the scenery black far away in
+// Nicktoons Nitro Racing. Made a managed one instead, Direct3D keeping its content in memory and
+// sending it to the GPU (Direct3DTexture8::LockRect then leaves out the flags of dynamic textures)
+static bool levels_lost(IDirect3D9 *d3d, UINT Adapter)
+{
+	static int intel = -1;
+	if (intel < 0)
+	{
+		D3DADAPTER_IDENTIFIER9 id;
+		intel = SUCCEEDED(d3d->GetAdapterIdentifier(Adapter, 0, &id)) && id.VendorId == 0x8086;
+		if (intel)
+			wl_log("d3d8to9: an Intel GPU: the dynamic textures with mip levels made managed ones");
+	}
+	return intel != 0;
+}
+
 struct VertexShaderInfo
 {
 	IDirect3DVertexShader9 *Shader = nullptr;
@@ -309,6 +326,16 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateTexture(UINT Width, UINT Height
 		}
 	}
 
+	if (Pool == D3DPOOL_DEFAULT && Usage == D3DUSAGE_DYNAMIC && Levels != 1)
+	{
+		D3DDEVICE_CREATION_PARAMETERS CreationParams;
+		if (SUCCEEDED(ProxyInterface->GetCreationParameters(&CreationParams)) && levels_lost(D3D->GetProxyInterface(), CreationParams.AdapterOrdinal))
+		{
+			Pool = D3DPOOL_MANAGED;
+			Usage = 0;
+		}
+	}
+
 	IDirect3DTexture9 *TextureInterface = nullptr;
 
 	const HRESULT hr = ProxyInterface->CreateTexture(Width, Height, Levels, Usage, Format, Pool, &TextureInterface, nullptr);
@@ -580,6 +607,30 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::UpdateTexture(IDirect3DBaseTexture8 *
 		break;
 	default:
 		return D3DERR_INVALIDCALL;
+	}
+
+	// windowsloader: a texture made managed (levels_lost) is not UpdateTexture's: its levels copied
+	D3DSURFACE_DESC Desc;
+	if (pDestinationTexture->GetType() == D3DRTYPE_TEXTURE && D3DXLoadSurfaceFromSurface != nullptr &&
+		SUCCEEDED(static_cast<IDirect3DTexture9 *>(DestinationBaseTextureInterface)->GetLevelDesc(0, &Desc)) && Desc.Pool == D3DPOOL_MANAGED)
+	{
+		HRESULT hr = D3DERR_INVALIDCALL;
+		const DWORD Skip = SourceBaseTextureInterface->GetLevelCount() > DestinationBaseTextureInterface->GetLevelCount() ?
+			SourceBaseTextureInterface->GetLevelCount() - DestinationBaseTextureInterface->GetLevelCount() : 0;
+		for (DWORD Level = 0; Level < DestinationBaseTextureInterface->GetLevelCount(); Level++)
+		{
+			IDirect3DSurface9 *Source = nullptr, *Destination = nullptr;
+			if (SUCCEEDED(static_cast<IDirect3DTexture9 *>(SourceBaseTextureInterface)->GetSurfaceLevel(Level + Skip, &Source)) &&
+				SUCCEEDED(static_cast<IDirect3DTexture9 *>(DestinationBaseTextureInterface)->GetSurfaceLevel(Level, &Destination)))
+				hr = D3DXLoadSurfaceFromSurface(Destination, nullptr, nullptr, Source, nullptr, nullptr, D3DX_FILTER_NONE, 0);
+			if (Source != nullptr)
+				Source->Release();
+			if (Destination != nullptr)
+				Destination->Release();
+			if (FAILED(hr))
+				break;
+		}
+		return hr;
 	}
 
 	return ProxyInterface->UpdateTexture(SourceBaseTextureInterface, DestinationBaseTextureInterface);

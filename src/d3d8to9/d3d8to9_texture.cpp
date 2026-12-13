@@ -131,6 +131,12 @@ HRESULT STDMETHODCALLTYPE Direct3DTexture8::GetSurfaceLevel(UINT Level, IDirect3
 }
 HRESULT STDMETHODCALLTYPE Direct3DTexture8::LockRect(UINT Level, D3DLOCKED_RECT *pLockedRect, const RECT *pRect, DWORD Flags)
 {
+	// windowsloader: a dynamic texture may have been made a managed one (CreateTexture), which refuses
+	// the dynamic ones' flags
+	D3DSURFACE_DESC Desc;
+	if ((Flags & (D3DLOCK_DISCARD | D3DLOCK_NOOVERWRITE)) != 0 && SUCCEEDED(ProxyInterface->GetLevelDesc(0, &Desc)) && Desc.Pool == D3DPOOL_MANAGED)
+		Flags &= ~(D3DLOCK_DISCARD | D3DLOCK_NOOVERWRITE);
+
 	return ProxyInterface->LockRect(Level, pLockedRect, pRect, Flags);
 }
 HRESULT STDMETHODCALLTYPE Direct3DTexture8::UnlockRect(UINT Level)

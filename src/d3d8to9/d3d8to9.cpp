@@ -4,7 +4,8 @@
  *
  * Taken from https://github.com/crosire/d3d8to9 (commit 255338f, 2026-09-23), BSD 2-clause license
  * (LICENSE.md in this folder). Modified for windowsloader: Direct3DCreate8 replaced by
- * d3d8to9_create below; the other files are unchanged.
+ * d3d8to9_create below; CreateTexture's log, its dynamic textures with mip levels made managed on an
+ * Intel GPU (d3d8to9_device.cpp, d3d8to9_texture.cpp); the other files are unchanged.
  */
 
 #include "d3dx9.hpp"
