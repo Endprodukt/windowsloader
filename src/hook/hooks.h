@@ -278,6 +278,17 @@ void wl_dinput_hide_controllers(void); // the PC's game controllers kept from th
 void wl_dinput_quiet_keyboard(void);   // the game's DirectInput keyboard sees no key down (its boards drive it)
 void wl_dinput_legacy(void *directInputA); // DirectInput 7 (ANSI) made through COM: its devices handled the same way
 void wl_d3d11_hooks(void);
+// The large textures D3DX10 loads, without their largest level (d3d11hook.cpp): never, on a GPU
+// without memory of its own, always
+enum
+{
+    WL_TEXTURES_WHOLE,
+    WL_TEXTURES_AUTO,
+    WL_TEXTURES_SMALLER,
+};
+void wl_d3dx10_small_textures(int mode);
+// The points a game draws with another topology through a geometry shader (d3d11hook.cpp), given as points
+void wl_d3d10_points_fix(void);
 void wl_gl_hooks(void);
 void wl_gl_picture(int width, int height); // from a game's module: its OpenGL picture's size, in the lower left corner of its window
 // The settings menu (menu.cpp) over an OpenGL game drawing in windowsloader's framebuffer: 1 when

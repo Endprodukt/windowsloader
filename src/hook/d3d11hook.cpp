@@ -950,7 +950,305 @@ static HRESULT WINAPI hD3D11CreateDevice(IDXGIAdapter *ad, D3D_DRIVER_TYPE type,
     return hr;
 }
 
+// ------------------------------------------------------------------------------
+// Smaller textures for a 32-bit Direct3D 10 game on a GPU without memory of its own, where they all
+// take the game's address space: the large ones (compressed DDS with mip levels) are given to D3DX10
+// without their largest level, a quarter of the size left (its own FirstMipLevel works them out again:
+// the game's loadings were twice as long). The menus' pictures (not compressed, without mip levels) stay
+// whole, without the levels D3DX10 makes for them when it is not told, a third more: they are shown
+// at their own size.
+// Only where the game's module asks for it (wl_d3dx10_small_textures), the game giving no load
+// information of its own: it must not read the size back from the texture.
+// ------------------------------------------------------------------------------
+
+// D3DX10_IMAGE_LOAD_INFO (the DirectX SDK's d3dx10tex.h), its default values
+typedef struct
+{
+    UINT Width, Height, Depth, FirstMipLevel, MipLevels;
+    D3D10_USAGE Usage;
+    UINT BindFlags, CpuAccessFlags, MiscFlags;
+    DXGI_FORMAT Format;
+    UINT Filter, MipFilter;
+    void *pSrcInfo;
+} ImageLoadInfo;
+#define LOAD_DEFAULT 0xFFFFFFFFu
+static ImageLoadInfo g_oneLevelLoad = {LOAD_DEFAULT, LOAD_DEFAULT, LOAD_DEFAULT, LOAD_DEFAULT, 1, (D3D10_USAGE)LOAD_DEFAULT, LOAD_DEFAULT,
+                                       LOAD_DEFAULT, LOAD_DEFAULT, (DXGI_FORMAT)-3, LOAD_DEFAULT, LOAD_DEFAULT, NULL};
+
+enum
+{
+    SMALLER_FROM = 1024, // pixels, the longer side
+    ONE_LEVEL_FROM = 256,
+    OWN_MEMORY_MB = 768, // an adapter with less video memory keeps its textures in the PC's
+    DDS_HEADER = 128,
+};
+static int g_smallTextures; // WL_TEXTURES_*
+static int g_points;        // wl_d3d10_points_fix
+
+// Mario Kart Arcade GP DX draws its 2D pictures (menus, texts, the race's displays) as lines with
+// adjacency, four vertices each, through a geometry shader which takes one point and makes the
+// rectangle from it: Direct3D leaves that undefined. NVIDIA runs the shader once, on the first vertex;
+// a recent Intel GPU draws nothing (black menus). Those draws are given as that one point. The kind of
+// primitive a geometry shader takes is read in its code as it is created, kept with the shader.
+enum
+{
+    SLOT_DEVICE10_DRAWINSTANCED = 15,
+    SLOT_DEVICE10_CREATEGEOMETRYSHADER = 80,
+    SHADER_INPUT_PRIMITIVE = 0x5D, // dcl_inputPrimitive, the primitive in bits 11 to 16 (1: a point)
+    SHADER_CUSTOM_DATA = 0x35,     // an instruction with its length in the next DWORD
+};
+// {6B1D7C52-3E0B-4F0E-9A55-0D1E6A7F2C31}
+static const GUID g_pointShader = {0x6b1d7c52, 0x3e0b, 0x4f0e, {0x9a, 0x55, 0x0d, 0x1e, 0x6a, 0x7f, 0x2c, 0x31}};
+
+static int shader_takes_points(const void *code, SIZE_T size)
+{
+    const unsigned char *c = (const unsigned char *)code;
+    const DWORD *h = (const DWORD *)code; // "DXBC", hash, 1, size, chunks, their offsets
+    if (!c || size < 32 || memcmp(c, "DXBC", 4) || h[7] > (size - 32) / 4)
+        return 0;
+    for (DWORD i = 0; i < h[7]; i++)
+    {
+        DWORD at = h[8 + i];
+        if (at % 4 || at > size - 16 || memcmp(c + at, "SHDR", 4) && memcmp(c + at, "SHEX", 4))
+            continue;
+        const DWORD *t = (const DWORD *)(c + at + 8); // version, length in DWORDs, instructions
+        SIZE_T n = (size - at - 8) / 4;
+        if (t[1] < n)
+            n = t[1];
+        for (SIZE_T k = 2; k < n;)
+        {
+            DWORD op = t[k] & 0x7FF, len = op == SHADER_CUSTOM_DATA ? (k + 1 < n ? t[k + 1] : 0) : t[k] >> 24 & 0x7F;
+            if (op == SHADER_INPUT_PRIMITIVE)
+                return (t[k] >> 11 & 0x3F) == 1;
+            if (!len)
+                break;
+            k += len;
+        }
+    }
+    return 0;
+}
+
+static HRESULT(STDMETHODCALLTYPE *oCreateGeometryShader)(ID3D10Device *, const void *, SIZE_T, ID3D10GeometryShader **);
+static HRESULT STDMETHODCALLTYPE hCreateGeometryShader(ID3D10Device *dev, const void *code, SIZE_T size, ID3D10GeometryShader **out)
+{
+    HRESULT hr = oCreateGeometryShader(dev, code, size, out);
+    if (SUCCEEDED(hr) && out && *out && shader_takes_points(code, size))
+    {
+        int yes = 1;
+        (*out)->SetPrivateData(g_pointShader, sizeof yes, &yes);
+    }
+    return hr;
+}
+
+static void(STDMETHODCALLTYPE *oDrawInstanced)(ID3D10Device *, UINT, UINT, UINT, UINT);
+static void STDMETHODCALLTYPE hDrawInstanced(ID3D10Device *dev, UINT vertices, UINT instances, UINT firstVertex, UINT firstInstance)
+{
+    D3D10_PRIMITIVE_TOPOLOGY topology = D3D10_PRIMITIVE_TOPOLOGY_UNDEFINED;
+    int takesPoint = 0;
+    if (vertices == 4)
+        dev->IAGetPrimitiveTopology(&topology);
+    if (topology == D3D10_PRIMITIVE_TOPOLOGY_LINELIST_ADJ)
+    {
+        ID3D10GeometryShader *gs = NULL;
+        dev->GSGetShader(&gs);
+        if (gs)
+        {
+            UINT size = sizeof takesPoint;
+            if (FAILED(gs->GetPrivateData(g_pointShader, &size, &takesPoint)))
+                takesPoint = 0;
+            gs->Release();
+        }
+    }
+    if (!takesPoint)
+    {
+        oDrawInstanced(dev, vertices, instances, firstVertex, firstInstance);
+        return;
+    }
+    static int logged;
+    if (!logged++)
+        wl_log("Direct3D 10: the 2D pictures' lines with adjacency given as the points their geometry shader takes");
+    dev->IASetPrimitiveTopology(D3D10_PRIMITIVE_TOPOLOGY_POINTLIST);
+    oDrawInstanced(dev, 1, instances, firstVertex, firstInstance);
+    dev->IASetPrimitiveTopology(topology);
+}
+
+// The game's device, seen in its first D3DX10 load: an effect, before its first shader
+static void device10_seen(ID3D10Device *dev)
+{
+    static volatile LONG done;
+    if (!dev || !g_points || InterlockedExchange(&done, 1))
+        return;
+    void **vt = vtable_of(dev);
+    wl_hook_code(vt[SLOT_DEVICE10_CREATEGEOMETRYSHADER], (void *)hCreateGeometryShader, (void **)&oCreateGeometryShader,
+                 "ID3D10Device::CreateGeometryShader");
+    wl_hook_code(vt[SLOT_DEVICE10_DRAWINSTANCED], (void *)hDrawInstanced, (void **)&oDrawInstanced, "ID3D10Device::DrawInstanced");
+}
+
+static HRESULT(WINAPI *oD3DX10CreateEffectFromFileA)(const char *, const void *, void *, const char *, UINT, UINT, ID3D10Device *, void *, void *,
+                                                     void **, ID3D10Blob **, HRESULT *);
+static HRESULT WINAPI hD3DX10CreateEffectFromFileA(const char *file, const void *defines, void *include, const char *profile, UINT flags, UINT fxFlags,
+                                                   ID3D10Device *dev, void *pool, void *pump, void **out, ID3D10Blob **errors, HRESULT *result)
+{
+    device10_seen(dev);
+    return oD3DX10CreateEffectFromFileA(file, defines, include, profile, flags, fxFlags, dev, pool, pump, out, errors, result);
+}
+
+static HRESULT(WINAPI *oD3DX10CreateEffectFromFileW)(const wchar_t *, const void *, void *, const char *, UINT, UINT, ID3D10Device *, void *, void *,
+                                                     void **, ID3D10Blob **, HRESULT *);
+static HRESULT WINAPI hD3DX10CreateEffectFromFileW(const wchar_t *file, const void *defines, void *include, const char *profile, UINT flags,
+                                                   UINT fxFlags, ID3D10Device *dev, void *pool, void *pump, void **out, ID3D10Blob **errors,
+                                                   HRESULT *result)
+{
+    device10_seen(dev);
+    return oD3DX10CreateEffectFromFileW(file, defines, include, profile, flags, fxFlags, dev, pool, pump, out, errors, result);
+}
+
+void wl_d3d10_points_fix(void)
+{
+    g_points = 1;
+}
+
+void wl_d3dx10_small_textures(int mode)
+{
+    g_smallTextures = mode;
+}
+
+static int device_wants_smaller(ID3D10Device *dev)
+{
+    static volatile LONG known; // 1 no, 2 yes
+    if (g_smallTextures == WL_TEXTURES_SMALLER)
+        return 1;
+    if (g_smallTextures != WL_TEXTURES_AUTO || !dev)
+        return 0;
+    if (!known)
+    {
+        IDXGIDevice *dxgi = NULL;
+        IDXGIAdapter *ad = NULL;
+        DXGI_ADAPTER_DESC d;
+        int smaller = 0;
+        if (SUCCEEDED(dev->QueryInterface(__uuidof(IDXGIDevice), (void **)&dxgi)) && SUCCEEDED(dxgi->GetAdapter(&ad)) && SUCCEEDED(ad->GetDesc(&d)))
+        {
+            smaller = d.DedicatedVideoMemory >> 20 < OWN_MEMORY_MB;
+            if (InterlockedExchange(&known, smaller ? 2 : 1) == 0)
+                wl_log("textures: %llu MB of video memory, the large ones loaded %s", (unsigned long long)d.DedicatedVideoMemory >> 20,
+                       smaller ? "without their largest level (they take the game's own memory)" : "whole");
+        }
+        if (ad)
+            ad->Release();
+        if (dxgi)
+            dxgi->Release();
+        return smaller;
+    }
+    return known == 2;
+}
+
+// What to do with a DDS picture, from its header: its largest level's bytes to leave out (a flat
+// one, compressed, large, with other levels, the next one still whole blocks of 4x4 pixels), or one
+// level only (it has no other and is not compressed, a menu's: the compressed ones are the 3D's, slower
+// to draw far away without the levels D3DX10 makes)
+static size_t largest_level(const unsigned char *h, size_t size, int *oneLevel)
+{
+    *oneLevel = 0;
+    if (size < DDS_HEADER || memcmp(h, "DDS ", 4))
+        return 0;
+    const DWORD *f = (const DWORD *)h;
+    DWORD height = f[3], width = f[4], mips = f[7], code = f[21], caps2 = f[28], longer = width > height ? width : height;
+    if (caps2 || !width || !height || longer > 16384)
+        return 0;
+    if (mips <= 1 && !code)
+        *oneLevel = longer >= ONE_LEVEL_FROM;
+    int block = code == MAKEFOURCC('D', 'X', 'T', '1')                                                    ? 8
+                : code == MAKEFOURCC('D', 'X', 'T', '3') || code == MAKEFOURCC('D', 'X', 'T', '5') ||
+                          code == MAKEFOURCC('A', 'T', 'I', '2')                                          ? 16
+                                                                                                          : 0;
+    if (mips <= 2 || longer < SMALLER_FROM || width % 8 || height % 8 || !block)
+        return 0;
+    return (size_t)(width / 4) * (height / 4) * block;
+}
+
+// The header of the same picture without its largest level
+static void smaller_header(unsigned char *h, size_t level)
+{
+    DWORD *f = (DWORD *)h;
+    f[3] /= 2;
+    f[4] /= 2;
+    f[5] = (DWORD)(level / 4); // the new largest level's size
+    f[7] -= 1;
+}
+
+static HRESULT(WINAPI *oD3DX10CreateShaderResourceViewFromMemory)(ID3D10Device *, const void *, SIZE_T, void *, void *, ID3D10ShaderResourceView **, HRESULT *);
+// Loaded at once, whatever the game asked (its thread pump): the memory is only there for the call
+static int load_smaller(ID3D10Device *dev, const unsigned char *dds, size_t size, ID3D10ShaderResourceView **out, HRESULT *result, HRESULT *hr)
+{
+    *hr = oD3DX10CreateShaderResourceViewFromMemory(dev, dds, size, NULL, NULL, out, NULL);
+    if (FAILED(*hr))
+        return 0;
+    if (result)
+        *result = *hr;
+    return 1;
+}
+
+static HRESULT WINAPI hD3DX10CreateShaderResourceViewFromMemory(ID3D10Device *dev, const void *data, SIZE_T size, void *load, void *pump,
+                                                                ID3D10ShaderResourceView **out, HRESULT *result)
+{
+    device10_seen(dev);
+    int oneLevel = 0;
+    size_t level = data && !load && device_wants_smaller(dev) ? largest_level((const unsigned char *)data, size, &oneLevel) : 0;
+    if (level && DDS_HEADER + level < size)
+    {
+        unsigned char *copy = (unsigned char *)malloc(size - level);
+        HRESULT hr;
+        if (copy)
+        {
+            memcpy(copy, data, DDS_HEADER);
+            memcpy(copy + DDS_HEADER, (const unsigned char *)data + DDS_HEADER + level, size - level - DDS_HEADER);
+            smaller_header(copy, level);
+            int done = load_smaller(dev, copy, size - level, out, result, &hr);
+            free(copy);
+            if (done)
+                return hr;
+        }
+    }
+    return oD3DX10CreateShaderResourceViewFromMemory(dev, data, size, oneLevel ? &g_oneLevelLoad : load, pump, out, result);
+}
+
+static HRESULT(WINAPI *oD3DX10CreateShaderResourceViewFromFileA)(ID3D10Device *, const char *, void *, void *, ID3D10ShaderResourceView **, HRESULT *);
+static HRESULT WINAPI hD3DX10CreateShaderResourceViewFromFileA(ID3D10Device *dev, const char *file, void *load, void *pump,
+                                                               ID3D10ShaderResourceView **out, HRESULT *result)
+{
+    device10_seen(dev);
+    int oneLevel = 0, done = 0;
+    HRESULT hr = S_OK;
+    HANDLE f = file && !load && device_wants_smaller(dev) ? CreateFileA(file, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL)
+                                                          : INVALID_HANDLE_VALUE;
+    if (f != INVALID_HANDLE_VALUE)
+    {
+        unsigned char h[DDS_HEADER];
+        DWORD got = 0, size = GetFileSize(f, NULL);
+        size_t level = ReadFile(f, h, sizeof h, &got, NULL) ? largest_level(h, got, &oneLevel) : 0;
+        if (level && size != INVALID_FILE_SIZE && DDS_HEADER + level < size)
+        {
+            DWORD rest = (DWORD)(size - level - DDS_HEADER);
+            unsigned char *dds = (unsigned char *)malloc(DDS_HEADER + rest);
+            if (dds && SetFilePointer(f, (LONG)(DDS_HEADER + level), NULL, FILE_BEGIN) != INVALID_SET_FILE_POINTER &&
+                ReadFile(f, dds + DDS_HEADER, rest, &got, NULL) && got == rest)
+            {
+                memcpy(dds, h, DDS_HEADER);
+                smaller_header(dds, level);
+                done = load_smaller(dev, dds, DDS_HEADER + rest, out, result, &hr);
+            }
+            free(dds);
+        }
+        CloseHandle(f);
+    }
+    return done ? hr : oD3DX10CreateShaderResourceViewFromFileA(dev, file, oneLevel ? &g_oneLevelLoad : load, pump, out, result);
+}
+
 static WlHook g_hooks[] = {
+    WL_HOOK(L"d3dx10_43.dll", D3DX10CreateEffectFromFileA),
+    WL_HOOK(L"d3dx10_43.dll", D3DX10CreateEffectFromFileW),
+    WL_HOOK(L"d3dx10_43.dll", D3DX10CreateShaderResourceViewFromMemory),
+    WL_HOOK(L"d3dx10_43.dll", D3DX10CreateShaderResourceViewFromFileA),
     WL_HOOK(L"d3d11.dll", D3D11CreateDeviceAndSwapChain),
     WL_HOOK(L"d3d11.dll", D3D11CreateDevice),
     WL_HOOK(L"dxgi.dll", CreateDXGIFactory),

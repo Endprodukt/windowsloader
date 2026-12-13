@@ -1523,6 +1523,12 @@ static void mkdx_settings(void)
     // The players' photos (Media Foundation): the PC's camera, or an emulated one
     wl_camera_settings();
     g_cameraWheelOn = wl_game_option_bool("CAMERA_WHEEL_ON");
+    wl_d3d10_points_fix(); // its menus, black on a recent Intel GPU
+    char textures[16];
+    wl_game_option("TEXTURES", textures, sizeof textures);
+    wl_d3dx10_small_textures(!_stricmp(textures, "SMALL")  ? WL_TEXTURES_SMALLER
+                             : !_stricmp(textures, "FULL") ? WL_TEXTURES_WHOLE
+                                                           : WL_TEXTURES_AUTO);
     char list[256];
     wl_game_option("LINK", list, sizeof list);
     g_cabinet = wl_game_option_int("CABINET");

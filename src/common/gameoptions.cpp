@@ -352,9 +352,26 @@ static const WlGameOption g_gticlub3Options[] = {
           "est la 1. Chaque PC trouve sa place par son adresse. Pris au prochain lancement."),                                          \
      WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL}
 
+// The large 3D textures in the 32-bit game's memory (d3d11hook.cpp's wl_d3dx10_small_textures)
+static const WlOptionChoice g_mkdxTextureChoices[] = {
+    {"AUTO", WL_N("Auto (réduites sur une puce graphique intégrée)")},
+    {"SMALL", WL_N("Toujours réduites")},
+    {"FULL", WL_N("Toujours entières")},
+    {NULL, NULL},
+};
+// Their texts out of the macro: scripts/lang_update.py does not read the #define lines
+static const char g_mkdxTexturesLabel[] = WL_N("Textures des circuits");
+static const char g_mkdxTexturesHelp[] =
+    WL_N("Sur une puce graphique intégrée (Intel, AMD), les textures prennent la mémoire du jeu, limitée à 4 Go : il peut s'arrêter "
+         "au chargement d'une course. Réduites : les grandes textures en 3D à la moitié de leur taille, un peu moins nettes de près ; "
+         "les menus ne changent pas. Pris au prochain lancement.");
+#define MKDX_TEXTURES_OPTION \
+    {"TEXTURES", g_mkdxTexturesLabel, g_mkdxTexturesHelp, WL_OPTION_CHOICE, g_mkdxTextureChoices, 0, 0, "AUTO", 1, NULL}
+
 static const WlGameOption g_mkdxOptions[] = {
     MKDX_CABINET_OPTION,
     MKDX_LINK_OPTION,
+    MKDX_TEXTURES_OPTION,
     MKDX_AUTH_OPTION,
     MKDX_CARD_OPTIONS,
     WL_CARD_READER_OPTIONS,
@@ -396,6 +413,7 @@ static const WlGameOption g_mkdx105Options[] = {
      WL_N("Coché : NAMCAM et STEERING WHEEL REACTION (GAME OPTIONS du menu de test) mis à ON à chaque démarrage, sans changer le "
           "fichier des réglages du jeu. Décoché : les réglages du jeu tels qu'ils sont."),
      WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},
+    MKDX_TEXTURES_OPTION,
     WL_CARD_READER_OPTIONS,
     WL_CAMERA_OPTIONS,
 };

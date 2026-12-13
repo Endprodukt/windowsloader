@@ -1156,11 +1156,33 @@ static void video_shadow(IDirect3DTexture9 *t, UINT w, UINT h)
         wl_log("CreateTexture %ux%u L8 dynamic: a copy in memory for its locks (its video's planes, read back by Bink)", w, h);
 }
 
+// The 15-bit render targets an Intel GPU refuses: the next format tried, 0 for the others. Sonic &
+// Sega All-Stars Racing draws into X1R5G5B5 textures without checking that they were made (a null
+// pointer at once)
+static D3DFORMAT target_instead(D3DFORMAT f)
+{
+    return f == D3DFMT_X1R5G5B5 ? D3DFMT_R5G6B5 : f == D3DFMT_R5G6B5 ? D3DFMT_X8R8G8B8 : f == D3DFMT_A1R5G5B5 ? D3DFMT_A8R8G8B8 : D3DFMT_UNKNOWN;
+}
+
+static int g_targetsInstead;
+static void target_given(const char *what, UINT w, UINT h, D3DFORMAT asked, D3DFORMAT given)
+{
+    if (g_targetsInstead++ < 8)
+        wl_log("%s %ux%u: format %d refused by the graphics driver, format %d given instead", what, w, h, (int)asked, (int)given);
+}
+
 static HRESULT(STDMETHODCALLTYPE *oCreateTexture)(IDirect3DDevice9 *, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL, IDirect3DTexture9 **, HANDLE *);
 static HRESULT STDMETHODCALLTYPE hCreateTexture(IDirect3DDevice9 *dev, UINT w, UINT h, UINT levels, DWORD usage, D3DFORMAT format, D3DPOOL pool,
                                                 IDirect3DTexture9 **out, HANDLE *shared)
 {
     HRESULT hr = oCreateTexture(dev, w, h, levels, usage, format, pool, out, shared);
+    if (hr == D3DERR_INVALIDCALL && (usage & D3DUSAGE_RENDERTARGET) && pool == D3DPOOL_DEFAULT)
+        for (D3DFORMAT f = target_instead(format); f != D3DFMT_UNKNOWN && FAILED(hr); f = target_instead(f))
+            if (SUCCEEDED(oCreateTexture(dev, w, h, levels, usage, f, pool, out, shared)))
+            {
+                target_given("CreateTexture", w, h, format, f);
+                hr = D3D_OK;
+            }
     if (FAILED(hr))
         create_failed("CreateTexture", w, h, (int)format, usage | (DWORD)pool << 24, hr, WL_CALLER);
     else if (g_videoManaged && format == D3DFMT_L8 && (usage & D3DUSAGE_DYNAMIC) && pool == D3DPOOL_DEFAULT && levels == 1 && out && *out)
@@ -1173,6 +1195,13 @@ static HRESULT STDMETHODCALLTYPE hCreateRenderTarget(IDirect3DDevice9 *dev, UINT
                                                      BOOL lockable, IDirect3DSurface9 **out, HANDLE *shared)
 {
     HRESULT hr = oCreateRenderTarget(dev, w, h, format, ms, quality, lockable, out, shared);
+    if (hr == D3DERR_INVALIDCALL && !lockable) // locked, its pixels would be read in the format asked
+        for (D3DFORMAT f = target_instead(format); f != D3DFMT_UNKNOWN && FAILED(hr); f = target_instead(f))
+            if (SUCCEEDED(oCreateRenderTarget(dev, w, h, f, ms, quality, lockable, out, shared)))
+            {
+                target_given("CreateRenderTarget", w, h, format, f);
+                hr = D3D_OK;
+            }
     if (FAILED(hr))
         create_failed("CreateRenderTarget", w, h, (int)format, (DWORD)ms, hr, WL_CALLER);
     return hr;

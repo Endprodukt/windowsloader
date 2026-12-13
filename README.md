@@ -82,6 +82,12 @@ On a PC with two GPUs (a laptop), a Direct3D 11 game asking for the default adap
 with the most video memory (`WINDOWSLOADER_GPU=default` keeps Windows' choice): a 32-bit game runs
 out of address space on an integrated GPU, whose textures are mapped into the process.
 
+Mario Kart Arcade GP DX on an integrated GPU (Intel, AMD): `TEXTURES` in `[Game.mkdx]`, `AUTO` by default, loads the
+large 3D textures at half their size there (the GPU has less than 768 MB of memory of its own) and the menus'
+pictures without the smaller copies DirectX makes of them: about 500 MB less in the game's 4 GB. `SMALL` does it on
+every GPU, `FULL` never. The menus and the race's displays, black on a recent Intel GPU (the game draws them in a way
+Direct3D leaves undefined), are shown there.
+
 ## Build
 
 Visual Studio 2022 or 2026 with the C++ workload, CMake 3.21+, vcpkg (the one bundled with Visual
