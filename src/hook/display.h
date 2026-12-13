@@ -125,6 +125,10 @@ void wl_display_prepare(D3DPRESENT_PARAMETERS *pp, HWND focus);
 // The game's multisampled back buffer made a plain one (by its module): presented by the game,
 // Dirty Drivin's never reached the screen
 void wl_display_no_multisample(void);
+// The module that makes the game's device (by the game's module, a constant name): told another screen
+// (VIRTUAL_DISPLAY), its GetClientRect gives the game's window at its picture's size, as the
+// program's own does. Ogre resets its device at its window's size
+void wl_display_window_is_picture(const wchar_t *module);
 void wl_display_device(HWND wnd, const D3DPRESENT_PARAMETERS *pp); // after: the window set for the mode
 const RECT *wl_display_dest(void);                           // each Present: where the picture goes, NULL for the whole window
 const RECT *wl_display_source(void);                         // and the part of the back buffer shown (a crop), NULL for all

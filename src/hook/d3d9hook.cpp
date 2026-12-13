@@ -67,12 +67,11 @@ static UINT g_interval = D3DPRESENT_INTERVAL_ONE;
 
 // A game told a smaller screen (VIRTUAL_DISPLAY) making or resetting its device larger, at its
 // window's size or the real screen's: the screen told (its full-screen mode one of Direct3D's,
-// vscreen.cpp). Crazy Speed's Ogre resets at its window's client area (its plug-in's own
-// GetClientRect, past the game's), Dirty Drivin' asks the screen's mode (its -r 1360x768 aside):
-// both drew their 1360x768 menus in a corner of 1920x1080. Only when larger both ways: a window
-// narrower than the screen told is kept at its size, as a smaller one is (Crazy Speed on a 1280x960
-// screen, reset at 1280x960: made 1360x768, its 3D view stopped 80 pixels before the right edge;
-// at 640x480 kept, whole)
+// vscreen.cpp). Dirty Drivin' asks the screen's mode (its -r 1360x768 aside) and drew its 1360x768
+// menus in a corner of 1920x1080. Only when larger both ways: a window narrower than the screen
+// told is kept at its size, as a smaller one is (a game that lays its 3D view out for its window has
+// it cut or short in another size). Crazy Speed's Ogre, which resets at its window's client area,
+// is told its picture's size instead (wl_display_window_is_picture)
 static void told_size(D3DPRESENT_PARAMETERS *pp)
 {
     int vw, vh;

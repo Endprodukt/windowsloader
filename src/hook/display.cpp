@@ -33,6 +33,7 @@
 #include "controls.h"
 #include "menu.h"
 #include "settings.h"
+#include "vscreen.h"
 #include "wlshared.h"
 
 static volatile LONG g_aspect = WL_ASPECT_ORIGINAL;
@@ -370,6 +371,28 @@ static BOOL WINAPI game_GetClientRect(HWND wnd, LPRECT r)
     if (ok && r && !placed() && wl_window_asked_client(wnd, &w, &h) && (r->right < w || r->bottom < h))
         SetRect(r, 0, 0, w, h);
     return ok;
+}
+
+// The same for a game whose Direct3D is a module's of its own, loaded later (its name, by the game's
+// module): patched at its first device, when the game is told another screen (vscreen.h)
+static const wchar_t *g_rectModule;
+
+void wl_display_window_is_picture(const wchar_t *module)
+{
+    g_rectModule = module;
+}
+
+static void patch_rect_module(void)
+{
+    HMODULE m = g_rectModule && wl_vscreen_size(NULL, NULL) ? GetModuleHandleW(g_rectModule) : NULL;
+    if (!m)
+        return;
+    BOOL(WINAPI * was)(HWND, LPRECT) = NULL;
+    if (wl_patch_iat(m, "user32.dll", "GetClientRect", (void *)game_GetClientRect, (void **)&was))
+        wl_log("display: %ls's GetClientRect gives the game's window at its picture's size", g_rectModule);
+    if (was && !oGetClientRect)
+        oGetClientRect = was;
+    g_rectModule = NULL;
 }
 
 void wl_display_load(void)
@@ -1419,6 +1442,7 @@ void wl_display_prepare(D3DPRESENT_PARAMETERS *pp, HWND focus)
 {
     if (!g_wl.windowed || !pp || !pp->Windowed)
         return;
+    patch_rect_module();
     // FULLSCREEN: the screen's mode changed before the device is made, not after (its device then
     // lost for good: SuperCars' Present failed at once, 20000 times a second, the screen not drawn)
     if ((g_mode == WL_MODE_FULLSCREEN || g_mode == WL_MODE_FULLSCREEN_STRETCH) && !g_screen[0] && pp->BackBufferWidth &&

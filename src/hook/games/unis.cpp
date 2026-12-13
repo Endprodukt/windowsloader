@@ -36,6 +36,7 @@
 #include <string.h>
 #include <wchar.h>
 
+#include "display.h"
 #include "ffb.h"
 #include "game.h"
 #include "hooks.h"
@@ -963,6 +964,9 @@ static int crazy_speed(const wchar_t *exePath, const wchar_t *base, const char *
     wl_game_use_options("crazyspeed");
     wl_game_on_settings(speed_settings);
     wl_vscreen_minimum(1360, 768);
+    // Its 2D is laid out for 1360x768 whatever its picture's size: kept at that size. Ogre would reset
+    // the device at the window's: 640x480 showed the menus' top left corner, the game card cut
+    wl_display_window_is_picture(L"RenderSystem_Direct3D9.dll");
     return 1;
 }
 
