@@ -774,6 +774,18 @@ static BOOL ds_ioctl(DWORD code, const void *in, DWORD inSize, void *out, DWORD 
         memset(r, 0, 32);
         r[8] = 4; // the region: 1 Japan, 4 export (amdaemon's "EXP")
         memcpy(r + 9, "AAVE-01A99999999", 16); // segatools' default serial number
+        // Linked (LINK): cabinet k's own, its last digit k from cabinet 2 on. The shop's server box
+        // knows the cabinets by it: with the same one, it answers the first only (the other ones
+        // search for it forever, "Connection cannot confirm")
+        static int k = -1;
+        if (k < 0)
+        {
+            k = g_game && g_game->nu ? wl_link_number() : 0;
+            if (k > 1)
+                wl_log("idz: cabinet %d of LINK: its board's serial number AAVE-01A9999999%d", k, k % 10);
+        }
+        if (k > 1)
+            r[24] = (unsigned char)('0' + k % 10);
         *(unsigned *)r = wl_crc32(r + 4, 28);
         *returned = 32;
         return TRUE;
@@ -2140,6 +2152,21 @@ static unsigned idac_crc32(const unsigned char *p, size_t n)
 // start: written from the next one
 #define SYSFILE_BLOCK 512
 static const wchar_t *idac_amfs(void);
+
+// The cabinet's number in a link of PCs written in the file ([Game.idac] LINK a list of addresses and
+// CABINET 1 to 4), read without the network (amdaemon's process); 0 otherwise (alone, LINK = AUTO, or
+// CABINET 0: found from the PC's address by the game's process only)
+static int linked_cabinet(void)
+{
+    char list[256];
+    wl_game_option("LINK", list, sizeof list);
+    const char *word = list + strspn(list, " \t");
+    if (!*word || !_strnicmp(word, "OFF", 3) || !_strnicmp(word, "SOLO", 4) || !_strnicmp(word, "AUTO", 4) || *word == '0')
+        return 0;
+    int k = wl_game_option_int("CABINET");
+    return k >= 1 && k <= 4 ? k : 0;
+}
+
 static void idac_sysfile(void)
 {
     wchar_t path[MAX_PATH];
@@ -2162,6 +2189,12 @@ static void idac_sysfile(void)
     // 3 (DIP 5), 4 (DIP 4 and 5); DIP 2 the cabinet
     char seat[8];
     wl_game_option("SEAT", seat, sizeof seat);
+    // Linked (LINK, CABINET) but SEAT left alone: the seat is the cabinet's number in the link
+    if ((seat[0] < '1' || seat[0] > '4') && linked_cabinet())
+    {
+        snprintf(seat, sizeof seat, "%d", linked_cabinet());
+        wl_log("idac: SEAT alone, cabinet %s of LINK: its seat (DIP switches) taken from CABINET", seat);
+    }
     unsigned char dip = seat[0] == '1' ? 0x01 : seat[0] == '2' ? 0x08 : seat[0] == '3' ? 0x10 : seat[0] == '4' ? 0x18 : 0x01 | 0x04;
     dip |= g_idacGen3 ? 0x02 : 0;
     int freePlay = wl_game_option_bool("FREE_PLAY");
@@ -2239,8 +2272,12 @@ static void nu_free_play(void)
     wl_log("idz: EEPROM credit record: free play %s", freePlay ? "on" : "off");
 }
 
+static void nu_daemon_link(void);
+
+// amdaemon's: its network card when linked (nu_daemon_link), its settings, the EEPROM's free play
 static void nu_daemon_settings(void)
 {
+    nu_daemon_link();
     amdaemon_settings();
     nu_free_play();
 }
@@ -2745,9 +2782,43 @@ static HMODULE WINAPI idac_LoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags
     return m;
 }
 
+// Several PCs ([Game.idz] or [Game.idac] LINK, link.cpp), as SWDC's: cabinet k is 192.168.172.(10 + k)
+// (its card, its MAC address ending 05 + k - 1 for THE ARCADE, 04 + k - 1 for Initial D Zero), LINK's PC
+// k; the game's broadcasts (its server box's, its matching's) go to each PC of LINK, its own included,
+// instead of this PC's loopback; what it hears from PC k comes from 192.168.172.(10 + k). The servers
+// the user named (TITLE_HOST) stay reachable. Returns the cabinet's number, 0 alone
+static int alls_link(unsigned char macLast, const char *who)
+{
+    char list[32];
+    wl_game_option("LINK", list, sizeof list);
+    const char *word = list + strspn(list, " \t");
+    if (g_game->nu && !_strnicmp(word, "AUTO", 4))
+    {
+        // Its server box runs on one PC, cabinet 1's: each PC must know its number before the game
+        wl_log("%s: LINK = AUTO is not for Initial D Zero (its server box is cabinet 1's): write the PCs' addresses; alone", who);
+        return 0;
+    }
+    if (!wl_link_settings(GetModuleHandleW(NULL)))
+        return 0;
+    wl_system_loopback_broadcast(0);
+    wl_link_virtual_net_from("192.168.172", 11);
+    int k = wl_link_cabinet();
+    unsigned char mac[6] = {0x00, 0xD0, 0xF1, 0x01, 0x02, (unsigned char)(macLast + k - 1)};
+    wl_netenv_fake(0xC0A8AC00u | (unsigned)(10 + k), 0xC0A8AC01, mac);
+    wl_log("%s: shop battle, cabinet %d of %d: its card 192.168.172.%d, MAC 00:D0:F1:01:02:%02X", who, k, wl_link_count(), 10 + k, mac[5]);
+    return k;
+}
+
 // In the game, once the settings are read: the motor's effects under their options
 static void idac_game_settings(void)
 {
+    if (int k = alls_link(0x05, "idac"))
+    {
+        char seat[8];
+        wl_game_option("SEAT", seat, sizeof seat);
+        if (seat[0] >= '1' && seat[0] <= '4' && seat[0] - '0' != k)
+            wl_log("idac: SEAT %s but cabinet %d in LINK: set SEAT = %d (or leave it alone) on this PC", seat, k, k);
+    }
     idac_cabinet_option();
     wl_servoboard_838_15069(wl_game_option_int("FFB_CONSTANT") / 100.0, wl_game_option_int("FFB_RUMBLE") / 100.0,
                             wl_game_option_int("FFB_DAMPER") / 100.0, wl_game_option_int("FFB_CENTERING") / 100.0);
@@ -2822,6 +2893,43 @@ static void idac_setup(int daemon)
     wl_system_loopback_broadcast(1);
 }
 
+// Initial D Zero linked ([Game.idz] LINK, alls_link): the game and its server box on each PC take the
+// link; one server box serves the shop, cabinet 1's: on the other PCs it ends at once (the game of
+// each cabinet finds cabinet 1's by its broadcast, sent to each PC of LINK)
+static int g_nuBox;
+
+static void nu_link_settings(void)
+{
+    int k = alls_link(0x04, g_nuBox ? "idz server box" : "idz");
+    if (g_nuBox && k > 1)
+    {
+        wl_log("idz server box: cabinet %d of LINK: the shop's server box is cabinet 1's, this one ends", k);
+        TerminateProcess(GetCurrentProcess(), 0);
+    }
+    // The game's own address, which it puts in its packets (+0x28) and its pair sends its 0x11 to
+    // directly (the cabinet is recognised after 10 of them, ERROR 8402 otherwise): the card of
+    // GetAdaptersInfo in 192.168.158.0, the shop's network (exe+0x4d09da), 0.0.0.0 without one.
+    // Linked, the card is LINK's 192.168.172.(10 + k): that network taken in its place
+    if (k && !g_nuBox)
+    {
+        unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
+        static const unsigned char shop[6] = {0x81, 0xF9, 0x00, 0x9E, 0xA8, 0xC0}, link[6] = {0x81, 0xF9, 0x00, 0xAC, 0xA8, 0xC0};
+        wl_patch_code(exe + 0x4D09DA, shop, link, 6, "idz: its own address looked for in LINK's 192.168.172.0, not the shop's 192.168.158.0");
+    }
+}
+
+// amdaemon linked: the cabinet's card as the game's (alls_link), cabinet k's 192.168.172.(10 + k),
+// its MAC ending 04 + k - 1, as the game's own card (cabinet 1's on both otherwise)
+static void nu_daemon_link(void)
+{
+    int k = wl_link_number();
+    if (k < 2)
+        return;
+    unsigned char mac[6] = {0x00, 0xD0, 0xF1, 0x01, 0x02, (unsigned char)(0x04 + k - 1)};
+    wl_netenv_fake(0xC0A8AC00u | (unsigned)(10 + k), 0xC0A8AC01, mac);
+    wl_log("idz: amdaemon, cabinet %d of LINK: its card 192.168.172.%d, MAC 00:D0:F1:01:02:%02X", k, 10 + k, mac[5]);
+}
+
 // Sega Nu's Initial D Arcade Stage Zero: amdaemon with the JVS board, the game with its controls,
 // the shop's server box (ServerBoxD8_Nu_x64.exe, the cabinets' link to the game's online server)
 static void nu_setup(int daemon, int box)
@@ -2866,10 +2974,14 @@ static void nu_setup(int daemon, int box)
         g_aime.name = g_game->aimePort;
         wl_vdev_register(&g_aime);
         wl_vdev_label(g_aime.name, WL_N("Lecteur de cartes Aime"));
+        wl_game_on_settings(nu_daemon_settings);
         return;
     }
-    // The game and the server box find each other by broadcasts: here, this PC's
+    // The game and the server box find each other by broadcasts: here, this PC's (linked, each PC of
+    // LINK's: nu_link_settings)
     wl_system_loopback_broadcast(1);
+    g_nuBox = box;
+    wl_game_on_settings(nu_link_settings);
     if (box)
     {
         wl_display_hidden(); // its window, a view of the shop's server, is not the cabinet's
