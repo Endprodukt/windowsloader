@@ -965,8 +965,53 @@ static int sega_led(HANDLE h, LONG rgb)
     return serial_write(h, f, fn);
 }
 
+// A request's frames, as sent and as they came back (every byte, the other commands' answers among them),
+// in the log: every command but the idle round's (40 radio on, 41 radio off, 42 poll), and those when a card
+// answers or when nothing does
+static void sega_trace(unsigned char cmd, const unsigned char *tx, int txn, const unsigned char *rx, int rxn, int result, DWORD started)
+{
+    static int idleFailures; // the idle round's failures: the first twenty
+    if ((cmd == 0x40 || cmd == 0x41 || cmd == 0x42) && !(cmd == 0x42 && result == 0 && rxn > 9))
+        if (result == 0 || ++idleFailures > 20)
+            return;
+    char what[96];
+    snprintf(what, sizeof what, "nfc:   Sega %02X: %d after %lu ms; sent", cmd, result, (unsigned long)(GetTickCount() - started));
+    wl_log_hex(what, tx, (size_t)txn);
+    snprintf(what, sizeof what, "nfc:   Sega %02X: received (%d bytes)", cmd, rxn);
+    wl_log_hex(what, rx, (size_t)rxn);
+}
+
 // A request to the NFC part (address 0): the answer's status, its payload in out (*outLength); -1 none, -2 the port lost
+static int sega_request_raw(HANDLE h, unsigned char cmd, const unsigned char *payload, int n, unsigned char *out, int *outLength, DWORD timeoutMs,
+                            unsigned char *rx, int *rxn);
+
 static int sega_request(HANDLE h, unsigned char cmd, const unsigned char *payload, int n, unsigned char *out, int *outLength, DWORD timeoutMs)
+{
+    unsigned char rx[160];
+    int rxn = 0;
+    DWORD started = GetTickCount();
+    int r = sega_request_raw(h, cmd, payload, n, out, outLength, timeoutMs, rx, &rxn);
+    if (g_mode == WL_NFC_SEGA)
+    {
+        // the frame sent, again: as sega_request_raw makes it
+        unsigned char raw[64] = {(unsigned char)(5 + n), 0x00, g_segaSeq, cmd, (unsigned char)n}, f[140];
+        memcpy(raw + 5, payload, n);
+        int fn = 0;
+        unsigned char sum = 0;
+        f[fn++] = 0xE0;
+        for (int i = 0; i < 5 + n; i++)
+        {
+            sum += raw[i];
+            sega_put(f, &fn, raw[i]);
+        }
+        sega_put(f, &fn, sum);
+        sega_trace(cmd, f, fn, rx, rxn, r, started);
+    }
+    return r;
+}
+
+static int sega_request_raw(HANDLE h, unsigned char cmd, const unsigned char *payload, int n, unsigned char *out, int *outLength, DWORD timeoutMs,
+                            unsigned char *rx, int *rxn)
 {
     unsigned char raw[64] = {(unsigned char)(5 + n), 0x00, ++g_segaSeq, cmd, (unsigned char)n}, f[140];
     memcpy(raw + 5, payload, n);
@@ -986,14 +1031,22 @@ static int sega_request(HANDLE h, unsigned char cmd, const unsigned char *payloa
     {
         int c;
         while ((c = serial_byte(h, deadline)) != 0xE0)
+        {
             if (c < 0)
                 return c;
+            if (*rxn < 160)
+                rx[(*rxn)++] = (unsigned char)c;
+        }
+        if (*rxn < 160)
+            rx[(*rxn)++] = 0xE0;
         unsigned char a[300];
         int an = 0, escape = 0, length = -1;
         for (;;)
         {
             if ((c = serial_byte(h, deadline)) < 0)
                 return c;
+            if (*rxn < 160)
+                rx[(*rxn)++] = (unsigned char)c;
             if (c == 0xE0) // a new frame
             {
                 an = 0, escape = 0, length = -1;
@@ -1046,7 +1099,7 @@ static int sega_mifare_sector0(HANDLE h, const WlNfcCard *c, int bana, unsigned 
     unsigned char p[8], a[32];
     int an = sizeof a, st;
     memcpy(p, c->uid, 4);
-    if ((st = sega_request(h, 0x43, p, 4, a, &an, 300)) != 0)
+    if ((st = sega_request(h, 0x43, p, 4, a, &an, 1000)) != 0)
     {
         wl_log("nfc:   MIFARE select (43): %d", st);
         return 0;
@@ -1059,7 +1112,7 @@ static int sega_mifare_sector0(HANDLE h, const WlNfcCard *c, int bana, unsigned 
     }
     p[4] = 0x03;
     an = sizeof a;
-    if ((st = sega_request(h, bana ? 0x51 : 0x55, p, 5, a, &an, 300)) != 0)
+    if ((st = sega_request(h, bana ? 0x51 : 0x55, p, 5, a, &an, 1000)) != 0) // a real reader: 1 s, to see whether its answer only comes late
     {
         wl_log("nfc:   MIFARE authentication (%02X) with the %s key: %d", bana ? 0x51 : 0x55, bana ? "Banapass" : "Aime", st);
         return 0;
@@ -1068,7 +1121,7 @@ static int sega_mifare_sector0(HANDLE h, const WlNfcCard *c, int bana, unsigned 
     {
         p[4] = (unsigned char)b;
         an = sizeof a;
-        if ((st = sega_request(h, 0x52, p, 5, a, &an, 300)) != 0 || an != 16)
+        if ((st = sega_request(h, 0x52, p, 5, a, &an, 1000)) != 0 || an != 16)
         {
             wl_log("nfc:   MIFARE block %d (52): %d, %d bytes", b, st, an);
             return 0;
