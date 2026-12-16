@@ -276,6 +276,11 @@ To decide:
     made for Intel since (to confirm).
   - Not checked: a race of four.
 - **Drift**
+  - Bug: the 3.03 copy (`8DB683D1`) crashes in its wheel calibration (asked at the first start with an empty
+    write folder): the wheel moved at "Turn Right Then Hit Test/Start", or the screen left alone about a
+    minute, gives a write to address 0 at `sdaemon.exe+0x57292` (called from `+0x57431`, `+0x57693`,
+    `+0xd9e4e`). Seen with and without the Gear1..Gear4 change; the `8467C744` copy not tried again. Next:
+    compare the two copies' bytes around `+0x57292`, then the calibration's inputs on a real wheel.
   - Not supported: Drift 3.09 (`sdaemon.exe` CRC-32 `CD0B374B`, built 2019, with a `gun.exe` boot shell).
     Its program is wrapped in a Sentinel LDK envelope (sections `.AKS1`/`.AKS2`, encrypted on disk), reads a
     WinUSB I/O board and drives the wheel motor without PortTalk; its data files are those of 3.03. A port
