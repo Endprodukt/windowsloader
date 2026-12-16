@@ -77,8 +77,25 @@ void wl_system_refuse_dll(const char *name)
     snprintf(g_refusedDll, sizeof g_refusedDll, "%s", name);
 }
 
+// DirectPlay's NAT helper (dpnathlp.dll) reserves the game's port on the Internet box for an hour (UPnP),
+// opening it from the Internet, and a host whose port the box already gave to another PC closes it at
+// once: the cabinets never join (Wacky Races; a game alone reserves it too). A link on the local network
+// has no use for the box: DirectPlay goes without it, as on a PC where it is missing.
+static int nat_helper(const char *path)
+{
+    if (!path || _stricmp(wl_path_name(path), "dpnathlp.dll"))
+        return 0;
+    static volatile LONG told;
+    if (!InterlockedExchange(&told, 1))
+        wl_log("DirectPlay's NAT helper (dpnathlp.dll) left out: the game's port is not reserved on the Internet box");
+    SetLastError(ERROR_MOD_NOT_FOUND);
+    return 1;
+}
+
 static int refused_dll(const char *path, const void *caller)
 {
+    if (nat_helper(path))
+        return 1;
     if (!g_refusedDll[0] || !path)
         return 0;
     if (_stricmp(wl_path_name(path), g_refusedDll))
