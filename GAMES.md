@@ -1684,14 +1684,14 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | Handbrake | `Handbrake` | button | Handbrake switch |
 | View1 | `ViewChange` | button | View 1 (changes the view); up in the service menu |
 | Tunes | `MusicUp` | button | Music; leaves the service menu |
-| GearUp | `GearUp` | button | Next gear (4-position lever, stepped); down in the service menu |
+| GearUp | `GearUp` | button | Next gear (4-position lever, stepped, the gear kept); down in the service menu |
 | GearDown | `GearDown` | button | Previous gear; up in the service menu |
 | VolumeUp | `VolumeUp` | button | Moves in the service menu only |
 | VolumeDown | `VolumeDown` | button | Moves in the service menu only |
 | Button2 | `View2` | button | View 2 (the panel's button 2) |
 | Button3 | `View3` | button | View 3 (the panel's button 3); down in the service menu |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st (an H shifter; kept once released) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |
@@ -1745,14 +1745,14 @@ linked race, force feedback in the right direction, inputs in the switch test.
 | Handbrake | `Handbrake` | button | Brake switch |
 | View1 | `ViewChange` | button | View 1 (changes the view); up in the service menu |
 | Tunes | `MusicUp` | button | Music |
-| GearUp | `GearUp` | button | Next gear (stepped); down in the service menu |
+| GearUp | `GearUp` | button | Next gear (stepped, the gear kept); down in the service menu |
 | GearDown | `GearDown` | button | Previous gear; up in the service menu |
 | VolumeUp | `VolumeUp` | button | Moves in the service menu only |
 | VolumeDown | `VolumeDown` | button | Moves in the service menu only |
 | Button2 | `View2` | button | View 2 (the panel's button 2) |
 | Button3 | `View3` | button | View 3 (the panel's button 3); down in the service menu |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st (an H shifter; kept once released) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |
@@ -1915,12 +1915,12 @@ cabinet: solo race, linked race, inputs in the switch test.
 | Music | `MusicUp` | button | MUSIC |
 | Button3 | `View3` | button | View 3 (the panel's button 3) |
 | Handbrake | `Handbrake` | button | Brake switch |
-| GearUp | `GearUp` | button | Next gear (4-position lever, stepped) |
+| GearUp | `GearUp` | button | Next gear (4-position lever, stepped, the gear kept) |
 | GearDown | `GearDown` | button | Previous gear |
 | VolumeUp | `VolumeUp` | button | Volume up |
 | VolumeDown | `VolumeDown` | button | Volume down |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st (an H shifter; kept once released) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |
