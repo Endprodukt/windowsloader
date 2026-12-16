@@ -74,11 +74,24 @@ static int link_auto(void);
 
 static int link_read(void);
 
+void wl_link_option(char *out, size_t size)
+{
+    wl_game_option("LINK", out, size);
+    out[strcspn(out, ";")] = 0;
+}
+
+int wl_link_says(const char *list, const char *word)
+{
+    list += strspn(list, LINK_SEPARATORS);
+    size_t n = strlen(word);
+    return strcspn(list, LINK_SEPARATORS) == n && !_strnicmp(list, word, n);
+}
+
 int wl_link_number(void)
 {
     // LINK = AUTO: no search here (it would make this process a cabinet of its own): 0
     char list[16];
-    wl_game_option("LINK", list, sizeof list);
+    wl_link_option(list, sizeof list);
     const char *word = list + strspn(list, " \t");
     if (!_strnicmp(word, "AUTO", 4))
         return 0;
@@ -109,12 +122,10 @@ static int link_auto(void);
 static int link_read(void)
 {
     char list[256];
-    wl_game_option("LINK", list, sizeof list);
-    char *word = list + strspn(list, " \t");
-    word[strcspn(word, " \t\r\n;")] = 0;
-    if (!_stricmp(word, "OFF") || !_stricmp(word, "SOLO") || !_stricmp(word, "0"))
+    wl_link_option(list, sizeof list);
+    if (wl_link_says(list, "OFF") || wl_link_says(list, "SOLO") || wl_link_says(list, "0"))
         list[0] = 0; // alone, said so (the launcher's Solo)
-    else if (!_stricmp(word, "AUTO"))
+    else if (wl_link_says(list, "AUTO"))
     {
         g_count = 0;
         return link_auto() ? g_count : 0;
@@ -122,7 +133,7 @@ static int link_read(void)
     int cabinet = wl_game_option_int("CABINET");
     g_count = 0;
     char *next = NULL;
-    for (char *p = strtok_s(list, ",; ", &next); p && g_count < LINK_MAX; p = strtok_s(NULL, ",; ", &next))
+    for (char *p = strtok_s(list, LINK_SEPARATORS, &next); p && g_count < LINK_MAX; p = strtok_s(NULL, LINK_SEPARATORS, &next))
     {
         unsigned b[4];
         char end;

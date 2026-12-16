@@ -294,7 +294,7 @@ enum
 };
 
 // controls.ini's names shared with the other games (they had their own, P1_View, P1_Up, P1_ShiftUp...,
-// bound in no controls.ini), the four colours their own
+// bound in no controls.ini): the wheel's four colours are the view buttons of the same colours
 static WlInput g_inputs[IN_COUNT] = {
     {"Steering", "P1_Steer", WL_INPUT_AXIS, 0, 0xFFFF, 0x8000},
     {"Accelerator", "P1_Gas", WL_INPUT_ANALOG, 0, 0xFFFF, 0},
@@ -310,10 +310,10 @@ static WlInput g_inputs[IN_COUNT] = {
     {"Right", "SelectRight", WL_INPUT_SWITCH, 0, 1, 0},
     {"PaddleLeft", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
     {"PaddleRight", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
-    {"Blue", "P1_Blue", WL_INPUT_SWITCH, 0, 1, 0},
-    {"Green", "P1_Green", WL_INPUT_SWITCH, 0, 1, 0},
-    {"Red", "P1_Red", WL_INPUT_SWITCH, 0, 1, 0},
-    {"Yellow", "P1_Yellow", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Blue", "View2", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Green", "View4", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Red", "View1", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Yellow", "View3", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
@@ -2159,7 +2159,7 @@ static const wchar_t *idac_amfs(void);
 static int linked_cabinet(void)
 {
     char list[256];
-    wl_game_option("LINK", list, sizeof list);
+    wl_link_option(list, sizeof list);
     const char *word = list + strspn(list, " \t");
     if (!*word || !_strnicmp(word, "OFF", 3) || !_strnicmp(word, "SOLO", 4) || !_strnicmp(word, "AUTO", 4) || *word == '0')
         return 0;
@@ -2790,7 +2790,7 @@ static HMODULE WINAPI idac_LoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags
 static int alls_link(unsigned char macLast, const char *who)
 {
     char list[32];
-    wl_game_option("LINK", list, sizeof list);
+    wl_link_option(list, sizeof list);
     const char *word = list + strspn(list, " \t");
     if (g_game->nu && !_strnicmp(word, "AUTO", 4))
     {

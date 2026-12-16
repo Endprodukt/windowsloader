@@ -18,6 +18,13 @@
 #include <winsock2.h>
 #include <windows.h>
 
+// What may stand between LINK's addresses: "a,b", "a, b" and "a b" are the same list
+#define LINK_SEPARATORS ", \t\r\n"
+// [Game.<name>] LINK as written, without the comment a ";" starts
+void wl_link_option(char *out, size_t size);
+// LINK's first word is this one ("AUTO", "OFF"...), whatever its case; the list is left as it is
+int wl_link_says(const char *list, const char *word);
+
 // [Game.<name>] LINK and CABINET read (from the module's settings callback), and linked, the game's
 // sockets made the link's (its import table's: ws2_32 by number or by name, iphlpapi); alone, they
 // stay system.cpp's (off the local network). Returns the cabinets' count, 0 alone

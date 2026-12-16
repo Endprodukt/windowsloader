@@ -1530,11 +1530,9 @@ static void mkdx_settings(void)
                              : !_stricmp(textures, "FULL") ? WL_TEXTURES_WHOLE
                                                            : WL_TEXTURES_AUTO);
     char list[256];
-    wl_game_option("LINK", list, sizeof list);
+    wl_link_option(list, sizeof list);
     g_cabinet = wl_game_option_int("CABINET");
-    char *word = list + strspn(list, " \t");
-    word[strcspn(word, " \t\r\n;")] = 0;
-    if (!_stricmp(word, "AUTO"))
+    if (wl_link_says(list, "AUTO"))
     {
         // The cabinets found on the network (link.cpp), their addresses followed while the game runs
         list[0] = 0;
@@ -1552,9 +1550,9 @@ static void mkdx_settings(void)
         else
             g_cabinet = 1;
     }
-    else if (!_stricmp(word, "OFF") || !_stricmp(word, "SOLO"))
+    else if (wl_link_says(list, "OFF") || wl_link_says(list, "SOLO"))
         list[0] = 0;
-    for (char *p = strtok(list, ",; "); p && g_linkCount < LINK_MAX; p = strtok(NULL, ",; "))
+    for (char *p = strtok(list, LINK_SEPARATORS); p && g_linkCount < LINK_MAX; p = strtok(NULL, LINK_SEPARATORS))
     {
         unsigned b[4];
         char end;
