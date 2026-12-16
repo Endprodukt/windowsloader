@@ -276,13 +276,16 @@ To decide:
     made for Intel since (to confirm).
   - Not checked: a race of four.
 - **Drift**
-  - Not checked: Gear1..Gear4 and the view buttons in its switch test (checked in The Fast and the Furious
-    and SuperCars, the same code for Drift), nor with `-6speed`.
-  - Bug: the 3.03 copy (`8DB683D1`) crashes in its wheel calibration (asked at the first start with an empty
-    write folder): the wheel moved at "Turn Right Then Hit Test/Start", or the screen left alone about a
+  - Seen in its switch test (3.03 copy, calibrated): no gear at the start, Gear3 / Gear1 give THREE / ONE,
+    neutral once released; View1, Button2, Button3 light 1, 2, 3. Not checked: `-6speed`.
+  - The wheel's and pedals' calibration is kept in `rawart\prefs` (copy `prefsbak`). A test run with a write
+    folder reads the game folder's `prefs` until the game writes its own: a calibrated copy starts straight in
+    attract mode.
+  - Bug: the 3.03 copy (`8DB683D1`) without a calibration in `prefs` crashes in its wheel calibration (asked
+    at the first start): the wheel moved at "Turn Right Then Hit Test/Start", or the screen left alone about a
     minute, gives a write to address 0 at `sdaemon.exe+0x57292` (called from `+0x57431`, `+0x57693`,
-    `+0xd9e4e`). Seen with and without the Gear1..Gear4 change; the `8467C744` copy not tried again. Next:
-    compare the two copies' bytes around `+0x57292`, then the calibration's inputs on a real wheel.
+    `+0xd9e4e`). Seen in agent runs only; calibrated by hand, it went through. Next: the
+    calibration's inputs on a real wheel against the agent's.
   - Not supported: Drift 3.09 (`sdaemon.exe` CRC-32 `CD0B374B`, built 2019, with a `gun.exe` boot shell).
     Its program is wrapped in a Sentinel LDK envelope (sections `.AKS1`/`.AKS2`, encrypted on disk), reads a
     WinUSB I/O board and drives the wheel motor without PortTalk; its data files are those of 3.03. A port
