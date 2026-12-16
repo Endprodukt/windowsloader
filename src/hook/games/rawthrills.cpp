@@ -2238,6 +2238,8 @@ static const RtKnown g_known[] = {
     {"fnfsb", "The Fast and the Furious Super Bikes", 0x25ED956B, 0x400000, FAM_JAMMA, &g_superbikes},
     {"fnf", "The Fast and the Furious", 0x9AEBF60F, 0x400000, FAM_JAMMA, &g_fnf},
     {"fnfdrift", "The Fast and the Furious Drift", 0x8467C744, 0x400000, FAM_JAMMA, &g_drift},
+    // the TeknoParrot collection's copy (Drift 3.03): the same program (2010), every fix's bytes where this one has them
+    {"fnfdrift", "The Fast and the Furious Drift", 0x8DB683D1, 0x400000, FAM_JAMMA, &g_drift},
     {"nicktoons", "Nicktoons Nitro Racing", 0xEC2F7B39, 0x400000, FAM_NICKTOONS, &g_nicktoons},
     {"h2overdrive", "H2Overdrive", 0x30E58AB0, 0x400000, FAM_H2O, NULL},
     {"fnfsc", "The Fast and the Furious SuperCars", 0xB01B9D7D, 0x400000, FAM_SUPERCARS, NULL},

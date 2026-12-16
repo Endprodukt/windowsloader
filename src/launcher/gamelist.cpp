@@ -118,7 +118,7 @@ const WlKnownGame g_wlKnownGames[] = {
     {"The Fast and the Furious", "fnf", "", {L"sdaemon.exe"}, {0x9AEBF60F}, {NULL}, 0, NULL, "Raw Thrills PC", "2004", WL_GAME_PLAYS,
      WL_N("Carte JAMMA USB de Raw Thrills, son moteur du volant par le port parallèle."),
      WL_FEATURE_PARTLY, WL_FEATURE_YES, 1},
-    {"The Fast and the Furious Drift", "fnfdrift", "", {L"sdaemon.exe"}, {0x8467C744}, {NULL}, 0, NULL, "Raw Thrills PC", "2007", WL_GAME_PLAYS,
+    {"The Fast and the Furious Drift", "fnfdrift", "", {L"sdaemon.exe"}, {0x8467C744, 0x8DB683D1}, {NULL}, 0, NULL, "Raw Thrills PC", "2007", WL_GAME_PLAYS,
      WL_N("Carte JAMMA USB de Raw Thrills, son moteur du volant par le port parallèle ; son écran ramené au 640x480 de ses menus. L'étalonnage du volant et de l'accélérateur gardé par la borne (TeknoParrot) est à refaire dans le menu de test (Calibration)."), WL_FEATURE_YES, WL_FEATURE_YES, 1},
     {"The Fast and the Furious Super Bikes", "fnfsb", "", {L"sdaemon.exe"}, {0x25ED956B}, {NULL}, 0, NULL, "Raw Thrills PC", "2006", WL_GAME_PLAYS,
      WL_N("Moto. Carte JAMMA USB de Raw Thrills."), WL_FEATURE_NO, WL_FEATURE_YES, 1},
