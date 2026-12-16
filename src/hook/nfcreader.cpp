@@ -24,15 +24,18 @@
 //   (polling system code FFFF), InDataExchange for a MIFARE's authentication (60/61) and reads (30);
 // - a Sega Aime reader on a serial port (the frames alls.cpp emulates: E0, the length, the address,
 //   a sequence number, the command, the payload's length and the payload, an 8-bit sum, D0 escaping
-//   D0 and E0): reset 62, radio on 40, poll 42, then for a MIFARE select 43, the key 50 (Aime) or 54
-//   (Banapass), authenticate 51 / 55 and read 52;
+//   D0 and E0): reset 62, then the keys once, as amdaemon gives them: 54 the Aime's, 50 the Banapass's;
+//   radio on 40, poll 42, then for a MIFARE select 43, authenticate 55 (Aime) or 51 (Banapass) with the
+//   UID and block 03, read 52; a real reader (837-15396, 837-15374) may take more than 300 ms to
+//   authenticate. With CARD_READER = SEGA each command's frames are in the log;
 // - an AIC Pico (whowechina/aic_pico, GPL v3, read for its protocol only): a Raspberry Pi Pico with a
 //   PN532 or a PN5180, two USB serial ports, its "AIC Pico AIME Port" (interface 5, VID CAFF) taking the
 //   Sega reader's frames (it chooses its protocol from the first frame: E0 then a length under 10).
 //   Read as the Sega reader, but: its port found by itself (SetupAPI) when CARD_READER_DEVICE is empty;
 //   its authentications always answered done (status 0) and a refused key's reads 16 zeros, so a
 //   block 0 of zeros is a refused key (a card's block 0 holds its UID, never zeros); and a refused
-//   key leaves the card halted, so the card is polled again (42) before the next key.
+//   key leaves the card halted, so the card is polled again (42) before the next key. Its key given
+//   before each card: 50 the Aime's, then 51 with block 02; 54 the Banapass's, then 55.
 // The keys of sector 0: the Aime's "WCCFv2" (57 43 43 46 76 32) and the Banapass's
 // (60 90 D0 06 32 F5), as segatools and the community's readers know them.
 
@@ -926,6 +929,7 @@ static void pn532_loop(HANDLE h)
 // ---- Sega's Aime reader ----
 
 static unsigned char g_segaSeq;
+static int g_segaCardKnown; // a card already on the reader at the last round: its polls left out of the log
 
 static void sega_put(unsigned char *f, int *n, unsigned char b)
 {
@@ -970,8 +974,10 @@ static int sega_led(HANDLE h, LONG rgb)
 // answers or when nothing does
 static void sega_trace(unsigned char cmd, const unsigned char *tx, int txn, const unsigned char *rx, int rxn, int result, DWORD started)
 {
-    static int idleFailures; // the idle round's failures: the first twenty
-    if ((cmd == 0x40 || cmd == 0x41 || cmd == 0x42) && !(cmd == 0x42 && result == 0 && rxn > 9))
+    static int idleFailures, resets; // the idle round's failures and the resets left unanswered: the first twenty, five
+    if (cmd == 0x62 && result < 0 && ++resets > 5)
+        return;
+    if ((cmd == 0x40 || cmd == 0x41 || cmd == 0x42) && !(cmd == 0x42 && result == 0 && rxn > 9 && !g_segaCardKnown))
         if (result == 0 || ++idleFailures > 20)
             return;
     char what[96];
@@ -1092,10 +1098,11 @@ static int all_zeros(const unsigned char *b, int n)
 
 static int sega_mifare_sector0(HANDLE h, const WlNfcCard *c, int bana, unsigned char blocks[3][16])
 {
-    // As amdaemon reads an Aime on a real reader (its own frames, windowsloader-companion.log): its keys
-    // given once after the reset (54 the Aime's, 50 the Banapass's), then for each card 43 (select),
+    // A real reader, as amdaemon reads an Aime on it (its own frames, windowsloader-companion.log): its
+    // keys given once after the reset (54 the Aime's, 50 the Banapass's), then for each card 43 (select),
     // 55 (or 51) with the UID and 03, the sector's trailer, then 52 for blocks 0, 1 and 2. The AIC Pico
-    // is given the key again before each card, as before
+    // as it was tried with one (pull request #4): its key before each card, 50 the Aime's then 51 with
+    // block 02, 54 the Banapass's then 55
     unsigned char p[8], a[32];
     int an = sizeof a, st;
     memcpy(p, c->uid, 4);
@@ -1104,17 +1111,19 @@ static int sega_mifare_sector0(HANDLE h, const WlNfcCard *c, int bana, unsigned 
         wl_log("nfc:   MIFARE select (43): %d", st);
         return 0;
     }
-    if (g_mode == WL_NFC_PICO)
+    int pico = g_mode == WL_NFC_PICO;
+    if (pico)
     {
         an = sizeof a;
-        if (sega_request(h, bana ? 0x50 : 0x54, bana ? g_banaKey : g_aimeKey, 6, a, &an, 300) != 0)
+        if (sega_request(h, bana ? 0x54 : 0x50, bana ? g_banaKey : g_aimeKey, 6, a, &an, 300) != 0)
             return 0;
     }
-    p[4] = 0x03;
+    unsigned char auth = pico ? (bana ? 0x55 : 0x51) : (bana ? 0x51 : 0x55);
+    p[4] = pico ? 0x02 : 0x03;
     an = sizeof a;
-    if ((st = sega_request(h, bana ? 0x51 : 0x55, p, 5, a, &an, 1000)) != 0) // a real reader: 1 s, to see whether its answer only comes late
+    if ((st = sega_request(h, auth, p, 5, a, &an, 1000)) != 0) // a real reader answers it after more than 300 ms
     {
-        wl_log("nfc:   MIFARE authentication (%02X) with the %s key: %d", bana ? 0x51 : 0x55, bana ? "Banapass" : "Aime", st);
+        wl_log("nfc:   MIFARE authentication (%02X) with the %s key: %d", auth, bana ? "Banapass" : "Aime", st);
         return 0;
     }
     for (int b = 0; b < 3; b++)
@@ -1178,7 +1187,9 @@ static void sega_loop(HANDLE h)
         if (g_mode == WL_NFC_SEGA)
             Sleep(300);
         an = sizeof a;
+        g_segaCardKnown = hadCard;
         int status = sega_request(h, 0x42, NULL, 0, a, &an, 300);
+        g_segaCardKnown = 0;
         if (status == -2)
             return;
         if ((radio != 0 || status != 0) && told < 5) // the reader's refusals, the first five, in the log
@@ -1211,8 +1222,19 @@ static void sega_loop(HANDLE h)
                         {
                             unsigned char again[64];
                             int againLength = sizeof again;
+                            if (g_mode == WL_NFC_SEGA) // a real reader: its field off and on, then its 300 ms to find the card
+                            {
+                                sega_request(h, 0x41, NULL, 0, again, &againLength, 300);
+                                againLength = sizeof again;
+                                sega_request(h, 0x40, &both, 1, again, &againLength, 300);
+                                Sleep(300);
+                                againLength = sizeof again;
+                            }
                             if (sega_request(h, 0x42, NULL, 0, again, &againLength, 300) != 0 || againLength < 1 || again[0] < 1)
+                            {
+                                wl_log("nfc:   the card not found again for the Banapass key");
                                 break;
+                            }
                         }
                         if (sega_mifare_sector0(h, &c, bana, c.blocks))
                         {
