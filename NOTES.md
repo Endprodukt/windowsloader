@@ -138,8 +138,8 @@ Not checked:
 - `LINK = AUTO` on cabinets, for most games.
 - The real Sega card reader as a whole, and unplugging a reader during a game.
 - Serial passthrough with a real I/O or wheel board.
-- At a real wheel: the direction of the force in the games whose sheet says so; the servoboard's spring, damper
-  and torque pages, whose scales are guesses; the direction of DirectInput effects other than springs.
+- At a real wheel: the direction of the force in the games whose sheet says so; the strength of the servoboard's
+  effects; the direction of DirectInput effects other than springs.
 - The wheel's replugging and the change of `FFB_DEVICE` from the menu.
 - The emulated mouse on a PC without a mouse with a 64-bit game. Raw input and DirectInput 7 are not covered.
 - `VIRTUAL_DISPLAY` with GRID and Showdown; BORDERLESS with a game that has a menu bar.
@@ -149,8 +149,7 @@ Not checked:
 
 Not done:
 
-- Damper and friction: those of the games' DirectInput effects and of the Namco motor boards are received but
-  not played.
+- Damper and friction: not played in some games.
 - The minor points of the code audit of 27/11 (about 100). The priority and medium ones are fixed.
 - Temporary copies when the write folder is refused: only the Wangan games say which files they need.
 - The wheel's effects remain when the game's process is killed.
@@ -252,7 +251,7 @@ To decide:
   - Not done: the card reader and the card dispenser.
 - **Valve Limit R**
   - Bug: a crash seen once at the first video, after a lost Direct3D device, which the game does not survive.
-  - Not checked: the scales of its spring and vibration.
+  - Not checked: the strength of its force feedback.
 - **Wacky Races**
   - Not checked: the wheel's calibration in the test menu; a coin's credit.
 

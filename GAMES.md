@@ -12,15 +12,9 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
   and the picker show most of them. `LINK` is not shown for every game: then write it in the file.
 - **Controls**: each key belongs to `controls.ini`. `P1_Steer` also takes `P1_Steer_Left` and
   `P1_Steer_Right`, a pedal `<key>_Digital`, for a keyboard.
-- **Force feedback**, by what the game sends:
-  - *game's torque*: the game computes the force and sends a signed torque. windowsloader plays it as a
-    constant force.
-  - *Sega servoboard*: the game sends commands (torque, spring, damper, vibration) to a board that
-    windowsloader emulates.
-  - *position servo*: the game sends a position to hold and a stiffness. windowsloader makes the spring.
-  - *Model 2 drive board, simulated*: the game sends the commands of an older board, whose program is
-    simulated.
-  - *DirectInput effects*: the game's own effects are received by a virtual wheel and played.
+- **Force feedback**, in the table, says where it comes from: *game's torque* (the game computes the force),
+  *Sega servoboard* and *drive board, simulated* (the cabinet's board is emulated), *position servo* (the game
+  holds the wheel in a position) or *DirectInput effects*. The general settings are in README.md.
 - **Local link**: the most cabinets `LINK` takes. Links were checked with two real cabinets, unless the sheet
   says otherwise.
 - **Link settings**, for all games: the same `LINK = address,address` line on every PC, cabinet 1 first,
@@ -33,8 +27,8 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
 | Game | `--game` | Platform | State | Force feedback | Local link | Server |
 |---|---|---|---|---|---|---|
 | [Sega Rally 3 (and Revo's tracks)](#sega-rally-3-segarally3) | `segarally3` | Europa-R, 2008 | plays | game's torque | 4 | — |
-| [Sega Racing Classic](#sega-racing-classic-src) | `src` | RingEdge, 2009 | plays | Model 2 drive board, simulated | 4 | — |
-| [Daytona Championship USA](#daytona-championship-usa-daytona3-and-new-season-edition-daytona3nse) | `daytona3` | Sega PC, 2017 | plays | Model 2 drive board, simulated, or game's torque | 8 | — |
+| [Sega Racing Classic](#sega-racing-classic-src) | `src` | RingEdge, 2009 | plays | drive board, simulated | 4 | — |
+| [Daytona Championship USA](#daytona-championship-usa-daytona3-and-new-season-edition-daytona3nse) | `daytona3` | Sega PC, 2017 | plays | drive board, simulated, or game's torque | 8 | — |
 | [Daytona Championship USA New Season Edition](#daytona-championship-usa-daytona3-and-new-season-edition-daytona3nse) | `daytona3nse` | Sega PC, 2019 | plays | as above | 8 | — |
 | [Ford Racing Full Blown](#ford-racing-full-blown-fordracing) | `fordracing` | Sega PC, 2006 | plays | game's torque | 8 | — |
 | [GRID](#grid-grid) | `grid` | Europa-R, 2008 | plays | game's torque | 6 | — |
@@ -46,7 +40,7 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
 | [Initial D Arcade Stage 7 AAX](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald7` | RingEdge, 2012 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
 | [Initial D Arcade Stage 8 Infinity](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald8` | RingEdge, 2014 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
 | [Initial D Arcade Stage Zero Ver.1.31, Ver.2](#initial-d-arcade-stage-zero-ver131-and-ver2-idz) | `idz` | Nu, 2017 | plays, with reservations | Sega servoboard | 2 (in-store battle) | cards |
-| [Initial D THE ARCADE](#initial-d-the-arcade-idac) | `idac` | ALLS, 2021 | to try | Sega motor board 838-15069 | 4, not checked | cards, matching |
+| [Initial D THE ARCADE](#initial-d-the-arcade-idac) | `idac` | ALLS, 2021 | to try | Sega motor board | 4, not checked | cards, matching |
 | [Sega World Drivers Championship](#sega-world-drivers-championship-swdc) | `swdc` | ALLS | plays, with reservations | Sega servoboard | not checked | cards |
 | [Storm Racer G](#storm-racer-g-srg) | `srg` | Sega PC | plays, with reservations | position servo | 8 | — |
 | [Mario Kart Arcade GP DX 1.10, 1.18](#mario-kart-arcade-gp-dx-mkdx) | `mkdx` | System ES3 | plays | position servo and vibration | 4 | 1.18 only |
@@ -54,12 +48,12 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
 | [Wangan Midnight Maximum Tune 5](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt5` | System ES3X, 2014 | plays, with reservations | position servo and vibration | 4 | — |
 | [Wangan Midnight Maximum Tune 5 DX+](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt5dxp` | System ES3X, 2016 | plays, with reservations | position servo and vibration | 4 | — |
 | [Wangan Midnight Maximum Tune 6](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt6` | System ES3X, 2018 | plays, with reservations | position servo and vibration | 4 | see its sheet |
-| [Battle Gear 4](#battle-gear-4-bg4eng) | `bg4eng` | Type X+, 2006 | plays | game's torque (Taito steering board) | 4 | — |
-| [Battle Gear 4 Tuned, Pro](#battle-gear-4-tuned-bg4) | `bg4` | Type X+, 2007 | plays | game's torque (Taito steering board) | 4 | NESYS, not checked |
-| [Chase H.Q. 2](#chase-hq-2-chasehq2) | `chasehq2` | Type X2, 2007 | plays | game's torque (JVS outputs) | 2 | — |
+| [Battle Gear 4](#battle-gear-4-bg4eng) | `bg4eng` | Type X+, 2006 | plays | game's torque | 4 | — |
+| [Battle Gear 4 Tuned, Pro](#battle-gear-4-tuned-bg4) | `bg4` | Type X+, 2007 | plays | game's torque | 4 | NESYS, not checked |
+| [Chase H.Q. 2](#chase-hq-2-chasehq2) | `chasehq2` | Type X2, 2007 | plays | game's torque | 2 | — |
 | [D1GP Arcade](#d1gp-arcade-d1gp) | `d1gp` | Type X2, 2009 | plays | DirectInput effects | 2 | — |
 | [Valve Limit R](#valve-limit-r-vlimitr) | `vlimitr` | Type X, 2005 | plays | effects of the Taito steering board | 4 | — |
-| [Wacky Races](#wacky-races-wacky) | `wacky` | Type X2 | plays, with reservations | game's torque (JVS outputs) | 4 | passwords kept |
+| [Wacky Races](#wacky-races-wacky) | `wacky` | Type X2 | plays, with reservations | game's torque | 4 | passwords kept |
 | [GTI Club: Supermini Festa!](#gti-club-supermini-festa-gticlub3) | `gticlub3` | Konami PC, 2008 | plays | game's torque | 8 | — |
 | [Road Fighters 3D](#road-fighters-3d-rf3d) | `rf3d` | Konami PC, 2010 | plays | game's torque | 4 | — |
 | [Thrill Drive 4: Crazy Streets](#thrill-drive-4-crazy-streets-td4) | `td4` | Konami PC, 2007 | plays | game's torque and vibration | — | — |
@@ -134,11 +128,7 @@ Read from an emulated Sega Europa-R USB HID board (VID 1043, PID 0000, 15-byte r
 other switches (`Bit5` to `Bit23`) have no key. The ranges come from `[CalibrationData]` of
 `Rally\config.ini`. Free play is `[Credit] Freeplay` of `ShellData\ShellData.ini`.
 
-**Force feedback**: computed by the game, sent as a signed torque. It is one byte written to I/O port 0x1020
-through `inpout32` (emulated, the real driver is never loaded): the low nibble is the strength, 1 the
-strongest to 14 the weakest, 0 none; bit 4 set pushes the wheel to the right. windowsloader turns it into 14
-levels each way of a force from -1 to 1, at full scale, and plays it as one SDL constant force. It adds the
-wheel's own damper (`FFB_DAMPER`, an SDL damper, or a friction on a wheel without one).
+**Force feedback**: computed by the game. `FFB_DAMPER` adds a damper, to calm a quick wheel.
 
 **Link**: 1 to 4 cabinets, the game's own LAN play (Demonware).
 
@@ -155,8 +145,7 @@ wheel's own damper (`FFB_DAMPER`, an SDL damper, or a friction on a wheel withou
 
 Online: none.
 
-**Lamps and outputs**: none. The game sends nothing to its I/O board, and its motor byte is not sent to the
-network outputs.
+**Lamps and outputs**: none. The game sends nothing to its I/O board.
 
 **Known limits**:
 
@@ -177,7 +166,7 @@ driver.
 
 | Option | Values (default) | What it does |
 |---|---|---|
-| `DRIVE_DIP` | 0 to 7 (4) | The drive board's strength switches, +4 of 63 a step; taken at once |
+| `DRIVE_DIP` | 0 to 7 (4) | The drive board's strength switches, taken at once |
 | `PANEL_SPRING` | 0 to 100 % (20) | The centring spring of the cabinet's control panel; taken at once |
 | `PALETTE_FIX` | true, false (true) | Colour RAM read in the middle of a texel: no red specks on NVIDIA boards |
 | `CABINET` | 0 to 4 (0) | Number in the link; 0: found from the PC's address in `LINK` |
@@ -201,12 +190,8 @@ driver.
 Read from an emulated JVS board (837-14572, COM4). The gear is kept by windowsloader from 1 to 4: there is
 no neutral. No key section of its own.
 
-**Force feedback**: the game sends one command byte to the Model 2 drive board of Daytona USA. That board's
-program (EPR-16488A) is simulated by windowsloader as Supermodel does, with its calibration at the start:
-commands 20-27 clutch, 30-3F centring, 40-47 uncentring, 50-57 roll left, 60-67 roll right, 70-7F power,
-80 and 83 wheel position; 63 is full power. windowsloader adds the panel's spring and the motor's brake.
-The wheel gets one SDL haptic constant force, their sum, every 4 ms; `FFB_GAIN_CONSTANT`, `FFB_GAIN_SPRING`
-and `FFB_GAIN_DAMPER` weigh the three parts. Only with the known `d1a.exe` (its CRC is checked).
+**Force feedback**: the drive board of the cabinet is simulated. `DRIVE_DIP` and `PANEL_SPRING` adjust it. Only with the
+known `d1a.exe`.
 
 **Link**
 - Local: 2 to 4 cabinets, UDP 26666 (to the main cabinet) and 26665 (frames). The game sees its own network,
@@ -217,7 +202,7 @@ and `FFB_GAIN_DAMPER` weigh the three parts. Only with the known `d1a.exe` (its 
   link starts: start them together. Raced with two real cabinets, their test menus set by hand at the time.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the command byte); `RawLamps` VR4, VR2, Leader, VR3, VR1, Start;
+**Lamps and outputs**: `RawDrive` (the drive board); `RawLamps` VR4, VR2, Leader, VR3, VR1, Start;
 `RawLamps1` the rear and woofer LEDs (blue, green, red each).
 
 **Known limits**
@@ -236,8 +221,8 @@ from the shell, which windowsloader gives.
 
 | Option | Values (default) | What it does |
 |---|---|---|
-| `FFB` | `BOARD`, `PORT` (`BOARD`) | `BOARD`: the Model 2 drive board simulated from the game's commands. `PORT`: the byte the game sends to the parallel port. Applied at once. |
-| `DRIVE_DIP` | 0 to 7 (0) | The drive board's strength switches: each step adds 4 (of 63) to the effects' power. Applied at once. |
+| `FFB` | `BOARD`, `PORT` (`BOARD`) | `BOARD`: the cabinet's drive board, simulated. `PORT`: the force the game computes itself. Applied at once. |
+| `DRIVE_DIP` | 0 to 7 (0) | The drive board's strength switches. Applied at once. |
 | `PANEL_SPRING` | 0 to 100 % (20) | The cabinet's mechanical centring spring, with `FFB = BOARD`. Applied at once. |
 | `CABINET` | 0 to 8 (0) | This cabinet's place in `LINK`; 0: found from the PC's address. |
 | `CAMERA` | `AUTO`, `PICTURE` or a camera's name (`AUTO`) | Camera for the players' photos. `AUTO`: the PC's, else the emulated one; `PICTURE`: the emulated one. |
@@ -264,18 +249,9 @@ Read from an emulated DirectInput joystick named "SEGA IO Controller". The steer
 (credits, security challenge, SKU) is played by windowsloader on TCP 127.0.0.1:18888; free play is `[Credit]
 Freeplay` of the same file.
 
-**Force feedback**: two ways, by the `FFB` option; both end as one SDL constant force.
-
-- `BOARD`: the game still makes the one-byte commands of Daytona USA's Model 2 drive board (springs, pushes
-  to one side, brake, boost). windowsloader reads them in the game's memory and simulates the board's
-  program (EPR-16488A, after Supermodel), its power-up calibration included, against the wheel's position.
-  It sums the motor's signed torque (63 is the full force), a brake against the wheel's speed and the panel
-  spring, each under its general gain. The board's forces are turned over on a mirrored race.
-- `PORT`: the game's own torque byte, which it sends to `InpWrapper.exe` (parallel port 0x378), played here
-  by a hidden window. The low nibble goes from 1, the strongest, to 15, none (0: none), and bit 4 set pushes
-  right. The game makes its centring from constant forces, one frame late, which can swing a strong wheel.
-
-On a program of another build, only `PORT` works.
+**Force feedback**: `FFB = BOARD` simulates the drive board of the cabinet, adjusted by `DRIVE_DIP` and
+`PANEL_SPRING`; `FFB = PORT` plays the force the game computes itself, which can swing a strong wheel. On a
+program of another build, only `PORT` works.
 
 **Link**: up to 8 cabinets.
 
@@ -294,7 +270,7 @@ On a program of another build, only `PORT` works.
 Online: none.
 
 **Lamps and outputs**: `RawLamps`, the Model 2 lamp byte as the game makes it, with `lamp0` Leader, `lamp1`
-VR4, `lamp2` VR3, `lamp3` VR2, `lamp4` VR1, `lamp5` Start; `RawDrive`, the drive board's commands.
+VR4, `lamp2` VR3, `lamp3` VR2, `lamp4` VR1, `lamp5` Start; `RawDrive`, the drive board.
 
 **Known limits**:
 
@@ -340,12 +316,8 @@ Read from an emulated Happ Controls UGCI board, USB HID (VID 078B, PID 0010, 8-b
 switches (`Bit6` to `Bit15`) have no key. The ranges come from `data\calibration.ini`. windowsloader has no
 coin input for it: the known copy runs in free play (`data\gamesettings.ini`).
 
-**Force feedback**: computed by the game, sent as a signed torque. It is one byte written to the parallel
-port 0x378 through `inpout32` (windowsloader's, the real driver is never loaded): 0x01 the strongest to 0x0F
-the weakest push the wheel to the right, 0x10 the strongest to 0x1E the weakest push it to the left, 0 none.
-windowsloader makes 15 levels each way of it, scaled by `FFB_STRENGTH`, played as one SDL constant force,
-and adds the wheel's own damper (`FFB_DAMPER`). The centring is stiff, and the force swings at its maximum
-while the wheels spin: this is the game's.
+**Force feedback**: computed by the game. The centring is stiff, and the force swings at its maximum while the wheels
+spin: this is the game's. `FFB_STRENGTH` and `FFB_DAMPER` adjust it.
 
 **Link**: up to 8 cabinets in `LINK`; the game's own maximum is not known.
 
@@ -359,7 +331,7 @@ while the wheels spin: this is the game's.
 
 Online: none.
 
-**Lamps and outputs**: no lamps. `RawDrive` gives the force as a Sega servo board's frames.
+**Lamps and outputs**: no lamps. `RawDrive` gives the force.
 
 **Known limits**:
 
@@ -405,11 +377,7 @@ Read from an emulated DirectInput joystick named "SEGA IO Controller", after the
 PC's own controllers are hidden from the game. No boost or music button. windowsloader has no coin input for
 it: the known copy runs in free play.
 
-**Force feedback**: computed by the game, sent as a signed torque. It is one byte written to I/O port 0x1020
-through `inpout32` (windowsloader's, the real driver is never loaded). Bit 4 clear pushes left, strength (15
-- nibble) / 14; bit 4 set pushes right, (15 - nibble) / 15; nibble 15 is no force. windowsloader plays it at
-full scale as one SDL constant force, and lets it go when the game writes nothing for 300 ms. It has no
-strength or damper option of its own; the general settings (`FFB_Strength`, `FFB_GAIN_CONSTANT`) apply.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**: 1 to 6 cabinets, the game's "party".
 
@@ -424,7 +392,7 @@ strength or damper option of its own; the general settings (`FFB_Strength`, `FFB
 
 Online: none.
 
-**Lamps and outputs**: no lamps. `RawDrive` gives the force as a Sega servo board's frames.
+**Lamps and outputs**: no lamps. `RawDrive` gives the force.
 
 **Known limits**:
 
@@ -470,13 +438,8 @@ from `[CalibrationData]` of `ShellData\ShellData.ini`. No gear, pause, replay or
 shell's messages (TCP 127.0.0.1:18888) are answered by windowsloader, which announces one credit in free
 play.
 
-**Force feedback**: computed by the game, sent as a signed torque. It is a stiff centring spring, a term of
-the wheel's speed and a 10 Hz shake after some impacts, summed by the game into one byte written about 90
-times a second to the parallel port 0x378 through `inpout32` (windowsloader's, the real driver is never
-loaded). Bit 4 clear pushes left, strength (15 - nibble) / 14; bit 4 set pushes right, (15 - nibble) / 15;
-nibble 15 is no force. windowsloader scales it by `FFB_STRENGTH`, plays it as one SDL constant force, lets
-it go when the game writes nothing for 300 ms (loading), and adds the wheel's own damper (`FFB_DAMPER`): at
-full scale and without damper, a quick wheel swings by itself.
+**Force feedback**: computed by the game. It is made for a heavy wheel: at full scale and without damper, a quick wheel
+swings by itself. `FFB_STRENGTH` and `FFB_DAMPER` adjust it.
 
 **Link**: up to 8 cabinets in `LINK`; the game's own maximum is not known.
 
@@ -489,7 +452,7 @@ full scale and without damper, a quick wheel swings by itself.
 
 Online: none.
 
-**Lamps and outputs**: no lamps. `RawDrive` gives the force as a Sega servo board's frames.
+**Lamps and outputs**: no lamps. `RawDrive` gives the force.
 
 **Known limits**:
 
@@ -528,10 +491,7 @@ Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x72
 Read from an emulated JVS board through the `mxjvs` driver (COM4 for `gametest.exe`). No key section of its
 own.
 
-**Force feedback**: computed by the game, sent to a Sega servoboard emulated on COM1 (same commands as
-Initial D 6 to 8). The board answers the wheel's check made at the start ("KICKBACK INITIALIZE"). The wheel
-gets an SDL haptic constant force and its own spring, damper and sine effects. The game's maximum force and
-gain are kept: no option of its own.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. No option of its own: the general settings apply.
 
 **Link**
 - Local: up to 8 cabinets, UDP 47616, 47872 (broadcast) and 48879 (presence), on the game's network
@@ -540,7 +500,7 @@ gain are kept: no option of its own.
   each cabinet to join the race. Raced with two real cabinets.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the servoboard's frames); the JVS board's outputs as `RawLamps`, not named.
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps`, not named.
 
 **Known limits**
 - The Test button closes the game without opening `gametest.exe`.
@@ -574,11 +534,7 @@ Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B05
 Read from an emulated JVS board through the `mxjvs` driver (COM4 for `TestMode.exe`). No key section of its
 own.
 
-**Force feedback**: computed by the game, sent to a Sega servoboard emulated on COM1 (same commands as
-Initial D 6 to 8: signed torque, positive to the left, torque pages, spring, damper, sine). The board answers
-the wheel test made at power-on, without which the game stops on Error 1001. The wheel gets an SDL haptic
-constant force and its own spring, damper and sine effects. The game's maximum force and gain are kept: no
-option of its own, only the common `FFB_Strength` and `FFB_GAIN_...`.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. No option of its own: the general settings apply.
 
 **Link**
 - Local: 2 to 6 cabinets, UDP 11882, on the game's network 192.168.99.k translated to the PCs of `LINK` (the
@@ -587,7 +543,7 @@ option of its own, only the common `FFB_Strength` and `FFB_GAIN_...`.
   Cabinet 1 leads. Raced with two real cabinets.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the servoboard's frames); the JVS board's outputs as `RawLamps`, not named.
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps`, not named.
 
 **Known limits**
 - The "1080P" program (CRC32 `9B1CC57C`) draws its 2D screens in the top left corner only; the original one
@@ -624,9 +580,7 @@ and its key bindings were read in the log; a game played there is not recorded.
 Read from an emulated JVS board (837-14895) through the `mxjvs` driver, switches only. No key section of its
 own.
 
-**Force feedback**: no motor and no computed force. The game switches the vibration output of its JVS board on
-while driving; windowsloader plays it as a shake of 25 % at 10 Hz, an SDL haptic constant force that changes
-sign, weighed by `FFB_GAIN_SINE`.
+**Force feedback**: no motor. The game's vibration is played as a light shake, adjusted by `FFB_GAIN_SINE`.
 
 **Link**: None. The game is for two players on one cabinet. Online: none.
 
@@ -678,13 +632,8 @@ Read from an emulated JVS board (837-14572: COM4 for 6 AA, the `mxjvs` driver fo
 emulated card goes in with the Insert key, which is fixed: it is not a `controls.ini` action. No key section
 of their own.
 
-**Force feedback**: the game computes the force and drives a Sega servoboard by serial frames of 4 bytes
-(command, two 7-bit values, checksum) on COM1; the board is emulated by windowsloader. Commands: 80 effects
-on or off, 81 maximum force, 83 gain, 84 constant torque (signed, -128 to 127, positive to the left), 85 sine
-(frequency, amplitude), 86 damper, 87, 88 and 8B spring (point, on or off, stiffness), 9D, 9E and FB pages of
-torques. The wheel gets an SDL haptic constant force for the torque and its pages, and its own spring, damper
-(friction when it has none) and sine effects. `FFB_FULL` and `FFB_GAIN` set the strength per game. The scales
-of the damper, of the spring's point and of the pages are readings of the game, not measures.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
+strength.
 
 **Link**
 - Local, the in-store battle: two seats, cabinets 1 and 2 of `LINK`. windowsloader writes pair A, seats 1 and
@@ -699,7 +648,7 @@ of the damper, of the spring's point and of the pages are readings of the game, 
   the events and the matching (51783, 51784), the shop's server box (UDP 51457) and billing (8443). Without it
   the games run offline, as a guest or with the card's file kept in the write folder (`cards\<number>.bin`).
 
-**Lamps and outputs**: `RawDrive` (the servoboard's frames, for BackForceFeeder); the JVS board's outputs as
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as
 `RawLamps`, not named.
 
 **Known limits**
@@ -752,11 +701,8 @@ Read by amdaemon from an emulated JVS board (837-14572, `mxjvs` driver); the inp
 to it. The emulated card is held on the reader with the Insert key, which is fixed: `P1_Card` is not read
 here. No key section of its own.
 
-**Force feedback**: computed by the game, sent to a Sega servoboard emulated on COM1 (same commands as
-Initial D 6 to 8: signed torque, positive to the left, spring, damper, sine, torque pages). The wheel gets an
-SDL haptic constant force and its own spring, damper and sine effects. The torque's direction was checked with
-the game's FORCE FEEDBACK TEST. The game asks for half of the board's strength only, hence `FFB_FULL`; its
-torques reached 104 of 127 in races.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
+strength. The direction was checked with the game's FORCE FEEDBACK TEST.
 
 **Link**
 - Local, the in-store battle: addresses in `LINK` on every PC. Each cabinet has its own card,
@@ -768,7 +714,7 @@ torques reached 104 of 127 in races.
   database (10000). It brings the cards and the players' profiles. Without it ALL.Net and Aime are played on
   the PC and the game runs as a guest.
 
-**Lamps and outputs**: `RawDrive` (the servoboard's frames). The LED board (837-15070, COM11) is answered, its
+**Lamps and outputs**: `RawDrive` (the servoboard). The LED board (837-15070, COM11) is answered, its
 colours are not exported.
 
 **Known limits**
@@ -803,7 +749,7 @@ it "to try".
 | `FFB_CONSTANT` | 0 to 400 % (100) | The motor's torque |
 | `FFB_RUMBLE` | 0 to 400 % (100) | The motor's vibration |
 | `FFB_DAMPER` | 0 to 400 % (100) | The motor's damper |
-| `FFB_CENTERING` | 0 to 400 % (100) | The pull to the centre made from the damper command |
+| `FFB_CENTERING` | 0 to 400 % (100) | The pull to the centre |
 | `INDRUN_PATCH` | file name (empty) | Fallback only: a patch file for `IndRun.dll`, segatools' format |
 | `LINK` | empty, addresses, `AUTO` (empty) | The shop's PCs, cabinet 1 first |
 | `CABINET` | 0 to 8 (0) | Number in the link; 0: from the PC's address. Only 1 to 4 are seats |
@@ -827,10 +773,7 @@ it "to try".
 Read by amdaemon from an emulated USB HID board (837-15257 "IO4"). The emulated card is held on the reader
 with the Insert key, which is fixed: `P1_Card` is not read here. No key section of its own.
 
-**Force feedback**: computed by the game, sent to the 838-15069 motor board emulated on COM1 (the servoboard's
-4-byte frames): 84 torque (signed, positive to the left), 85 vibration (strength of 127, period 0 to 40 for 10
-to 170 ms), 86 damper (0 to 40). windowsloader adds a pull to the centre taken from the damper command
-(`FFB_CENTERING`). The wheel gets an SDL haptic constant force and its own spring, damper and sine effects.
+**Force feedback**: computed by the game, for a Sega motor board, emulated. Its four options weigh each part.
 
 **Link**
 - Local: `LINK` (addresses or `AUTO`) and `CABINET`, seats 1 to 4. Each cabinet has its own card,
@@ -890,9 +833,8 @@ cabinet. The game's texts are Japanese.
 Read by amdaemon from an emulated USB HID board (837-15257 "IO4"). In a full cabinet the wheel's buttons and
 paddles go through the dashboard (838-15415, COM20). No built-in key section; a user may add `[Driving.swdc]`.
 
-**Force feedback**: computed by the game, sent to a Sega servoboard emulated on COM1 (same commands as
-Initial D 6 to 8: signed torque, positive to the left, spring, damper, sine, torque pages). The wheel gets an
-SDL haptic constant force and its own spring, damper and sine effects.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
+strength.
 
 **Link**
 - Local: `LINK` on every PC; a cabinet's place comes from its PC's address in the list, the first one being
@@ -905,7 +847,7 @@ SDL haptic constant force and its own spring, damper and sine effects.
 
 **Lamps and outputs**: the I/O board's 14 outputs as `RawLamps` (`lamp0` Start). Full cabinet: `speed`,
 `gear`, `rpm`, `dash_lamp0` to `dash_lamp7`, `led0_r` to `led8_b` (0 to 255), `fet0` to `fet2`. `RawDrive`:
-the servoboard's frames.
+the servoboard.
 
 **Known limits**
 - No network race: the matching answers one player only.
@@ -950,12 +892,8 @@ two real cabinets, but its videos are black without their decoder and some butto
 Read from the cabinet's USB board (EasyUSB214x) through `usb_io.dll`, whose functions windowsloader
 replaces; the board is never opened. The players' camera (`usb_cam.dll`) is answered not connected.
 
-**Force feedback**: the cabinet's motor is a position servo. The game does not send a force but a strength
-and the window of the wheel's range (0 to 255) to hold the wheel in, and turns the motor's power on or off.
-windowsloader computes a spring from them: the strength over 1000 (1 at most), times the wheel's distance
-from the window's middle in half travels. It is worked out at each read of the controls, under the spring
-gain (`FFB_GAIN_SPRING`), and played as one SDL constant force. The seat's shakes, the road and the
-collisions, sent by other calls, are only logged.
+**Force feedback**: the game holds the wheel in a position, played as a spring: `FFB_GAIN_SPRING` adjusts it. The seat's
+shakes are not played.
 
 **Link**: up to 8 cabinets, one hosting the race.
 
@@ -970,8 +908,7 @@ Online: the game kept its records (tracks, incomes, selections) on Wahlap's serv
 No server replaces them: every request is answered offline, and the game plays without them.
 
 **Lamps and outputs**: `RawLamps` with `lamp0` to `lamp5`, the USB board's six lamps; `pwm0` to `pwm5` (0 to
-255), its PWM lights. What each one lights is not known. `RawDrive` gives the force as a Sega servo board's
-frames.
+255), its PWM lights. What each one lights is not known. `RawDrive` gives the force.
 
 **Known limits**:
 
@@ -1044,14 +981,9 @@ Read through a JVS board, Namco NA-JV (COM3, 115200 bauds, 10-bit analog channel
 the pedals in the test menu. The game also sees a DirectInput "Namco Steering Wheel" with the same wheel,
 pedals and buttons: it is the only game controller listed, the PC's own ones are hidden from it.
 
-**Force feedback**: the cabinet's motor board is emulated (COM1, 19200 bauds). The game sends it commands of
-10 bytes, every 8 ms: a target position of the wheel (`0x200`: the middle), a stiffness (0 to 127), a damper
-(0 to 127) and a signed vibration (-128 to 127). It is a position servo, not a torque. windowsloader
-computes the force: stiffness x (wheel - target), which pushes the wheel towards the target, plus the
-vibration. The wheel gets it as an SDL constant force, under `FFB_GAIN_SPRING` and `FFB_GAIN_SINE`. The
-damper is received but not played. The game sends no force while the setting is OFF in its test menu:
-ハンドル反力の使用 (1.18), Reaction force (French 1.10), STEERING WHEEL REACTION (1.05 and 1.06, turned ON by
-`CAMERA_WHEEL_ON`).
+**Force feedback**: the game holds the wheel in a position, with a vibration: `FFB_GAIN_SPRING` and `FFB_GAIN_SINE`
+adjust them. The game sends no force while the setting is OFF in its test menu: ハンドル反力の使用 (1.18),
+Reaction force (French 1.10), STEERING WHEEL REACTION (1.05 and 1.06, turned ON by `CAMERA_WHEEL_ON`).
 
 **Link**
 
@@ -1080,7 +1012,6 @@ supposed).
 **Known limits**
 
 - The wheel's force was received in races, but its direction was not confirmed by hand on a wheel.
-- The motor board's damper is not played.
 - 1.18: a linked race has still to be played to its end.
 - 1.18 runs at about 28 frames/s in a linked race on an old Intel GPU (HD 4600), 60 on an NVIDIA one.
   `TEXTURES` was not tried on 1.05 and 1.10, nor on an AMD GPU.
@@ -1141,13 +1072,9 @@ In the three, the HASP key and the arcade's terminal (the hall's card machine) a
 Read through a JVS board, Namco NA-JV (COM3). The gear lever is an H read by four switches, which
 windowsloader makes from the gear engaged; a held `Gear1` to `Gear6` wins over the stepped gear.
 
-**Force feedback**: the steering board ("STR3") is emulated (COM1, 115200 bauds). The game sends the same
-10-byte commands as Mario Kart Arcade GP DX: target position, stiffness (0 to 127), damper (0 to 127) and
-signed vibration. The board answers each one with the wheel's position. windowsloader makes a spring towards
-the target plus the vibration, and the wheel gets them as an SDL constant force, under `FFB_GAIN_SPRING` and
-`FFB_GAIN_SINE`. The damper is received but not played. The direction is right: the spring pulls the wheel
-back to the centre, checked in a race on a cabinet. First turn the force ON in the test menu: ステアリング反力の使用 in
-ゲーム設定 (5), STEERING POWER in GAME OPTIONS (5 DX+ and 6).
+**Force feedback**: the game holds the wheel in a position, with a vibration: `FFB_GAIN_SPRING` and
+`FFB_GAIN_SINE` adjust them. The direction was checked in a race on a cabinet. First turn the force ON in the
+test menu: ステアリング反力の使用 in ゲーム設定 (5), STEERING POWER in GAME OPTIONS (5 DX+ and 6).
 
 **Link**
 
@@ -1176,7 +1103,6 @@ is the steering motor's power, not a lamp; what the others are is not known.
   online after that is not known.
 - No camera.
 - No coin mode: the emulated terminal only announces free play.
-- The motor board's damper is not played.
 
 ## Taito
 
@@ -1209,10 +1135,7 @@ Read as Battle Gear 4 Tuned: JVS board on COM2, steering board on COM1, the PC's
 windowsloader's menu also lists `P1_Clutch` and `Gear1` to `Gear6`: without effect here (no Pro cabinet). No
 keys of its own.
 
-**Force feedback**
-
-The same as Battle Gear 4 Tuned: one torque computed by the game, command 0x0D of the Taito steering board on
-COM1, played as a constant force; nothing added.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**
 
@@ -1271,12 +1194,7 @@ after a change of type; start it again. With a write folder, Pro's saves are kep
 Buttons and pedals are read on an emulated JVS board (COM2); steering on the emulated Taito steering board
 (COM1), position 1024..2044. The PC's DirectInput controllers are hidden from the game. No keys of its own.
 
-**Force feedback**
-
-- Computed by the game, which streams one torque to the Taito steering board on COM1 (38400 baud, commands
-  of 2 bytes). Command 0x0D carries it: 0x80 none, above 0x80 pushes left, below pushes right, scaled
-  (value - 0x80) / 127. The other commands only set the board up and are logged.
-- windowsloader adds nothing. The wheel receives one constant force, under `FFB_GAIN_CONSTANT`.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**
 
@@ -1330,14 +1248,7 @@ Read on an emulated JVS board (COM2), analog channels 2 (steering), 3 and 4. The
 the test menu. The wheel and the pedals must be calibrated once there ("PLEASE CALIBRATE THE I/O FIRST"); the
 result is kept in `rtc.dat`. The steering's calibration at each start is skipped. No keys of its own.
 
-**Force feedback**
-
-- Computed by the game for a steering motor driven by the JVS board's general purpose outputs (command 0x32):
-  a force of 4 bits (0 to 15) and a direction bit. Strength: force / 15 x `FFB_STRENGTH`; direction bit set:
-  pushes right. The game also gives full-force pulses one frame in two.
-- windowsloader can average it (`FFB_AVERAGE`) and adds a damper (`FFB_DAMPER`).
-- The wheel receives one constant force, and a damper effect it holds itself (a friction when it has no
-  damper).
+**Force feedback**: computed by the game. `FFB_STRENGTH`, `FFB_AVERAGE` and `FFB_DAMPER` adjust it.
 
 **Link**
 
@@ -1384,15 +1295,7 @@ Buttons are read on an emulated JVS board (COM2). The wheel and the pedals are r
 windowsloader shows one virtual "Immersion TouchSense Steering Wheel" (X: wheel, Y: accelerator, Z: brake).
 The game does not run without a mouse: a still one is given when the PC has none. No keys of its own.
 
-**Force feedback**
-
-- Computed by the game with Immersion's library (`IFC23.dll`, effects of `game.ifr`), as DirectInput 7 effects
-  on the virtual wheel: springs, dampers, sines and constant forces.
-- windowsloader works out each effect: the constant, ramp and periodic ones, and the springs from the wheel's
-  position, limited by their saturation. Each kind goes under its own gain. Dampers, frictions and inertias
-  are left out, as they need the wheel's speed.
-- The wheel receives their sum as one constant force. The game gives a direction as an angle: a constant force
-  is played whole on the wheel's axis, where a DirectInput driver may give only part of it.
+**Force feedback**: the game's own DirectInput effects, each kind under its general gain. The dampers are not played.
 
 **Link**
 
@@ -1442,14 +1345,8 @@ steering on the emulated Taito steering board (COM1). The PC's controllers are h
 start asks "PLEASE CALIBRATE I/O DEVICE": calibrate the pedals in the test menu (I/O CHECK), again for each
 new write folder. No keys of its own.
 
-**Force feedback**
-
-- The game sends the parameters of effects to the Taito steering board on COM1, as Battle Gear 3 does; on the
-  cabinet the board makes the forces.
-- Commands used: 0x01 constant torque (0x80 none, above pushes left), 0x03 spring, 0x05 and 0x06 the
-  vibration's frequency (Hz) and amplitude. Left out: 0x02 friction and 0x04 damper.
-- windowsloader plays the board: the spring from the wheel's position, the vibration as a sine, each under its
-  own gain. The wheel receives their sum as one constant force.
+**Force feedback**: the game's effects for the Taito steering board: a force, a spring and a vibration, each under its
+general gain.
 
 **Link**
 
@@ -1500,11 +1397,7 @@ The game itself knows no card: it gives a password of 12 hexadecimal digits at t
 game. windowsloader keeps it, with the player's name, for each card in `RuntimeData\Profiles`. A card put on
 the reader on the car's choice opens the password's entry and fills it in.
 
-**Force feedback**
-
-The same motor as Chase H.Q. 2: computed by the game, sent in the JVS board's general purpose outputs as a
-force of 4 bits (0 to 15) and a direction bit (set: pushes right), at force / 15. No strength option and
-nothing added. The wheel receives one constant force.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**
 
@@ -1553,11 +1446,7 @@ The Konami I/O board (ACIO "HBHI", COM2, `libacio.dll`) is not emulated: windows
 the game's memory at each frame and passes the board's checks at the start. The PC's controllers are hidden
 from the game. No keys of its own.
 
-**Force feedback**
-
-- Computed by the game, its own centring included, as one motor byte meant for the I/O board: 0x00 and 0x80
-  none; 0x81 (strongest) to 0xFF (weakest) to the left; 0x7F (strongest) to 0x01 (weakest) to the right.
-- windowsloader reads that byte, adds nothing, and gives the wheel one constant force. None in the menus.
+**Force feedback**: computed by the game. None in the menus. No option of its own: the general settings apply.
 
 **Link**
 
@@ -1606,11 +1495,7 @@ adds Konami AVS's own log to windowsloader's.
 Read through the Konami ACIO boards windowsloader plays: HBHI (`libacio.dll`), HGTH (`libacioEx.dll`) and the
 ICCA card reader, whose keypad is the PC's numeric keypad. No keys of its own.
 
-**Force feedback**
-
-- Computed by the game as one torque for the HGTH board: 12 bits centred on 0x800, 0 for off. Full force is
-  248 steps from the centre (0x708 to 0x8F8); above the centre pushes left.
-- windowsloader adds nothing. The wheel receives one constant force, at (value - 0x800) / 248.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**
 
@@ -1653,13 +1538,8 @@ None.
 Read through the Konami ACIO board "PJEI" (`libacio.dll`), whose functions windowsloader answers, with the
 axes fitted to the game's own calibration. No keys of its own.
 
-**Force feedback**
-
-- Computed by the game for the motor board "D44H" (`libtd4io.dll`), which windowsloader plays. Byte 0: the
-  torque, signed, -127 to 127, negative pushes left. Byte 1: the vibration, 0 to 63.
-- The wheel receives a constant force (byte 0 / 127), and a vibration it holds itself: a sine of 50 ms, at
-  byte 1 / 63.
-- The motor's calibration at the start (about 40 s) is simulated: no force reaches the wheel during it.
+**Force feedback**: a force and a vibration computed by the game. No force reaches the wheel during the calibration at the
+start (about 40 s). No option of its own: the general settings apply.
 
 **Link**
 
@@ -1699,10 +1579,8 @@ The cabinet's 12-key keypad is the PC's numeric keypad: 0 to 9, `.` or `*` for `
 has a 4-position gear lever, GearUp and GearDown move a position kept by windowsloader, first gear at the
 start.
 
-**Force feedback.** Every game that has a motor computes one signed torque itself. windowsloader takes it in
-the game, limits it to -1..1 (above 0: to the left) and plays it as an SDL haptic constant force. These games
-have no force option of their own: the strength, the direction and the gain are the general ones
-(`FFB_Strength`, `FFB_Invert`, `[ForceFeedback] FFB_GAIN_CONSTANT`).
+**Force feedback.** Computed by each game that has a motor. These games have no force option of their own: the
+strength, the direction and the gain are the general ones (`FFB_Strength`, `FFB_Invert`, `FFB_GAIN_CONSTANT`).
 
 **Link.** Up to 8 cabinets. Put the same `LINK = address,address` line in
 each PC's `[Game.<short name>]` section, cabinet 1 first, or `LINK = AUTO`: the cabinets find each other by a
@@ -1762,9 +1640,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 Read from the JAMMA USB board's reports (0x80 switches, 0xA0 pedals, 0xC0 wheel, buttons and gears, 0xE0 DIP
 switches). The game's developer keyboard is off.
 
-**Force feedback**: a torque computed by the game, a signed constant force. The original motor receives one
-byte by the parallel port (7 bits of strength, 1 of direction); windowsloader replaces that function and plays
-its -1..1 value. No spring, no damper. No force option of its own.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**: local: up to 8 cabinets, UDP 47916. The machine ID and the networking switch are the JAMMA board's
 DIP switches (1 to 3 and 8), set from `CABINET`. Raced with two cabinets; with four on one PC, the four
@@ -1817,8 +1693,7 @@ cabinet: solo race, linked race, force feedback in the right direction, inputs i
 
 Read from the JAMMA USB board's reports. The lever has 4 positions, or 6 when the game runs with `-6speed`.
 
-**Force feedback**: as The Fast and the Furious: a signed torque computed by the game, meant for a motor on
-the parallel port, played as a constant force. No spring, no damper. No force option of its own.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**: local: up to 8 cabinets, UDP 46948 (4370 is opened too). The machine ID and the networking switch
 are the JAMMA board's DIP switches, set from `CABINET`; windowsloader puts back their reading, removed in the
@@ -1870,7 +1745,7 @@ Plays. On a cabinet: solo race, linked race, inputs in the switch test.
 Read from the JAMMA USB board's reports. In a race, GearDown drives an input made from a key of the game's
 developer keyboard (0x1006), which its switch test does not show.
 
-**Force feedback**: none: windowsloader knows no motor function in this game.
+**Force feedback**: none.
 
 **Link**: local: up to 8 cabinets, UDP 46948 (4370 is opened too). The machine ID and the networking switch
 are the JAMMA board's DIP switches, set from `CABINET` (also in the byte the known copy writes by itself at
@@ -1918,7 +1793,7 @@ cabinet: solo race, linked race, inputs in the switch test, LED bars.
 The cabinet has an H2O USB board; here windowsloader replaces the game's input poll and writes its tables (a
 byte per key, a value per axis). GearDown is the Down key of the game's developer keyboard.
 
-**Force feedback**: none: windowsloader knows no motor function in this game.
+**Force feedback**: none.
 
 **Link**: local: up to 8 cabinets, UDP 46348. The machine ID ("Current Machine ID") and "Network enabled" of
 the game's `prefs` file are read as `CABINET` gives them, the file left as it is. Raced with two cabinets.
@@ -1975,9 +1850,7 @@ cabinet: solo race, linked race, inputs in the switch test.
 
 Given every 4 ms to the game's `SetControl(code, value)` function, in place of its H2O USB board.
 
-**Force feedback**: a torque computed by the game, a signed constant force (-1..1, above 0 to the left), taken
-from the function that drives its motor by the parallel port. No spring, no damper. No force option of its
-own.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**: local: up to 8 cabinets, UDP 46948. "Current Machine ID" and "Network enabled" of the game's `prefs`
 file are read as `CABINET` gives them, the file left as it is. One cabinet starts, the others join on "JOIN IN
@@ -2021,8 +1894,7 @@ check is answered.
 
 Read from the JAMMA USB board's reports.
 
-**Force feedback**: as The Fast and the Furious: a signed torque computed by the game, meant for a motor on
-the parallel port, played as a constant force. No spring, no damper. No force option of its own.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**: local: up to 8 cabinets, UDP 46948. The machine ID and the networking switch are the JAMMA board's
 DIP switches, set from `CABINET`; the game may restart once to take them. Raced with two cabinets. Online:
@@ -2069,10 +1941,7 @@ Boost confirms each step). On a cabinet: solo race, linked race, inputs in the s
 Both pedals make one throttle lever, at rest in the middle. They are read from the JAMMA USB board's reports,
 given at each poll of the game's board object. Its PortTalk driver is emulated.
 
-**Force feedback**: computed by the game, in two parts read from its memory: a signed torque (above 0 to the
-right in the game, reversed for the wheel), played as a constant force, and a centring spring (stiffness
-0..1.25, brought to 0..1), played as the wheel's own spring effect. `FFB_GAIN_SPRING` adjusts the spring. No
-force option of its own.
+**Force feedback**: a force and a centring spring computed by the game. `FFB_GAIN_SPRING` adjusts the spring.
 
 **Link**: local: up to 8 cabinets, UDP 9084 and 9096. The game expects player k at 192.168.1.(10 + k):
 windowsloader translates these addresses to `LINK`'s PCs, whatever their real ones. The player number comes
@@ -2125,9 +1994,7 @@ windowsloader writes the steering and throttle values of the game's developer ke
 for Start, the crank and View, and calls its coin function. Of the PC's keyboard, the game itself still reads
 only the numeric keypad and Enter.
 
-**Force feedback**: a torque computed by the game, a signed constant force read in its memory every 4 ms and
-limited to -1..1. The sign is reversed, except on the mirrored tracks (8 to 14). No spring, no damper. No
-force option of its own.
+**Force feedback**: computed by the game. No option of its own: the general settings apply.
 
 **Link**: local: up to 8 cabinets, UDP 9000 and 9000 + the cabinet's number. `CABINET`, or the number found by
 `AUTO`, becomes the game's `Network.MachineId` (1 to 8), whatever `LocalSettings.txt` says, the file left as
@@ -2175,10 +2042,8 @@ answered.
 
 Read from the RIO board's USB packets: switches as 4-bit change counters, axes on 12 bits.
 
-**Force feedback**: a torque computed by the game, a signed constant force (above 0 to the left) read in its
-memory. Its motor is on the parallel port, behind the PortTalk driver, which is emulated: without it, the game
-computes no force. The known copies have the wheel's effects off; windowsloader has the game read
-`STG_ALLOW_WHEEL_EFFECTS` as 1. No spring, no damper. No force option of its own.
+**Force feedback**: computed by the game. The known copies have the wheel's effects off; windowsloader turns them on. The force
+comes only while the player drives. No option of its own: the general settings apply.
 
 **Link**: local: up to 8 cabinets, UDP 46332. `STG_NETWORK_ENABLED` is read as 1 and `STG_NETWORK_ID` as
 `CABINET` - 1 in the game's `save_settings.txt`, the file left as it is. Raced with two cabinets. Online:
@@ -2229,8 +2094,7 @@ answered.
 
 Read from the RIO board's USB packets, the keypad too.
 
-**Force feedback**: a torque computed by the game, a signed constant force read in its memory, divided by 1.2
-and limited to -1..1. No spring, no damper. No force option of its own. Found good on a cabinet.
+**Force feedback**: computed by the game. Found good on a cabinet. No option of its own: the general settings apply.
 
 **Link**: local: up to 8 cabinets, UDP 9000. windowsloader sets no machine number in this game: how it tells
 the cabinets apart is not known. Played with two cabinets: each shows the other's Batmobile with the RIVAL
@@ -2277,9 +2141,7 @@ its program, kept in the write folder, that may use more than 2 GB: its textures
 Given every 4 ms to the game's `SetControl(code, value)` function. The game runs on its own path without an
 I/O board, its "board missing" reboot removed.
 
-**Force feedback**: a torque computed by the game for the handlebar, a signed constant force read in its
-memory every 4 ms (-1.2401..1.2401, above 0 to the left, brought to -1..1). No spring, no damper. No force
-option of its own.
+**Force feedback**: computed by the game, for the handlebar. No option of its own: the general settings apply.
 
 **Link**: local: up to 8 cabinets, UDP 46364. The machine ID of the game's `prefs` file is read as `CABINET`
 gives it, the file left as it is. One cabinet starts the race, the other joins on "JOIN IN NOW!". Raced with
@@ -2328,12 +2190,8 @@ The game reads its serial I/O board and wheel through `Plugins\UsbPluginsDll_R.d
 that DLL's functions itself and opens no port. The wheel's range is the one calibrated in
 `Setting_Test_Input.ini`.
 
-**Force feedback**: the game drives the motor of its wheel board by a function of four numbers
-(`BIND_SetSteeringWheelData`), not by a computed torque. windowsloader takes the first one at 3 as "centring
-spring on", the second as its strength (out of 127; the game sends 108) and the third as a shake, sent at
-crashes (divided by 20, its sign changed at each reading of the wheel). This meaning is a guess. The wheel
-gets the spring and the shake as an SDL constant force, under `FFB_GAIN_SPRING` and `FFB_GAIN_SINE`. The
-seat shaker's commands are only logged.
+**Force feedback**: the game asks for a centring spring and a shake: `FFB_GAIN_SPRING` and `FFB_GAIN_SINE` adjust
+them. The seat shaker is not played.
 
 **Link**
 
@@ -2354,7 +2212,7 @@ or 1, the order of the colours is supposed), `SpeedLight`, `StopLight`, `BrakeLi
 
 **Known limits**
 
-- The meaning of the motor's commands is supposed, and not confirmed against the real board.
+- The force feedback is supposed, and not confirmed against the real board.
 - The picture of its attract mode has an open problem.
 - The camera is not given to the game ("Camera Error"; Start goes on), so players have no photo.
 - Loading takes from 10 s to 2 min 30 s.
@@ -2392,11 +2250,8 @@ Read through UNIS's "game232" board, emulated on COM1 (19200 bauds, frames `AA A
 CRC-16/Modbus). The PC's controllers are hidden from the game's DirectInput. The board's operator button,
 which quits the game, is not given.
 
-**Force feedback**: the game computes the force itself and sends it to the game232 board on COM1. Frames of
-kind 6 are a signed constant force (-10000 to 10000, above 0 to the right), sent again while it lasts.
-Frames of kind 7 are a vibration (strength up to 10000, frequency in 1/25 Hz). The wheel gets an SDL
-constant force (`FFB_GAIN_CONSTANT`) and an SDL sine (`FFB_GAIN_SINE`). windowsloader adds no spring and no
-damper, and lets the force go after 300 ms without a frame.
+**Force feedback**: a force and a vibration computed by the game, adjusted by `FFB_GAIN_CONSTANT` and
+`FFB_GAIN_SINE`.
 
 **Link**
 
@@ -2456,8 +2311,7 @@ Read from Wahlap's board through `motobikeio.dll`, whose functions windowsloader
 never opened. Its memory (coins per credit, free play, bookkeeping) is kept in `wl_motobikeio.bin`, in the
 write folder when there is one, else beside the game.
 
-**Force feedback**: none. None of the board functions windowsloader emulates (`motobikeio.dll`) drives a
-motor.
+**Force feedback**: none.
 
 **Link**: up to 4 bikes.
 
@@ -2501,13 +2355,7 @@ None. `LINK` and `CABINET` (the cabinet's number) are read from the file only.
 Read through the functions of `SDC2.dll` (a serial board on the cabinet), which windowsloader answers. The
 game does not run without a mouse: a still one is given when the PC has none. No keys of its own.
 
-**Force feedback**
-
-- The cabinet's wheel is a position servo. The game gives `SDC2.dll` a stiffness (`SetForce`) and a target
-  position (`SetSteeringPos`, 16 bits signed).
-- windowsloader computes the force: stiffness x (wheel position - target), towards the target. The damping the
-  game sets (`SetDGain`) is not played.
-- The wheel receives one constant force, under `FFB_GAIN_SPRING`.
+**Force feedback**: the game holds the wheel in a position, played as a spring: `FFB_GAIN_SPRING` adjusts it.
 
 **Link**
 
@@ -2557,17 +2405,13 @@ once a frame. The accelerator is windowsloader's addition; the cabinet only has 
 the game calibrates the handlebar with its motor; windowsloader gives it the positions it expects, so it
 passes with any wheel.
 
-**Force feedback**: computed by the game, sent as a signed torque. It calls `setSteeringBar` of `xio.dll` at
-each frame with 0 for none, or one of seven strengths: odd values 0x0B to 0x17 push the handlebar to the
-left, even values 0x0A to 0x16 to the right. The game makes a pull to the middle with it, harder the further
-and the faster. windowsloader plays it as one SDL constant force, 1/7 to 7/7, with no strength or damper
-option of its own. The game's handlebar vibration (`setVibration`) goes to the network outputs only, not to
-the wheel.
+**Force feedback**: computed by the game, for the handlebar. Its vibration goes to the network outputs only.
+No option of its own: the general settings apply.
 
 **Link**: None: no program or library of the game uses the network.
 
 **Lamps and outputs**: `lamp` (pattern 1, 2, 4, 8), `start_lamp`, `select_lamp` (0 or 1), `vibration` (3 at
-rest), `handlebar_motor` (0, 10 to 23); `RawDrive` gives the force as a Sega servo board's frames.
+rest), `handlebar_motor` (0, 10 to 23); `RawDrive` gives the force.
 
 **Known limits**:
 
@@ -2615,13 +2459,7 @@ No coin and no service button. windowsloader takes the place of the message func
 `GvrIO.dll` and gives the controls as its events, 60 times a second. The race starts with an automatic
 gearbox. No keys of its own.
 
-**Force feedback**
-
-- The race asks `GvrIO.dll` for effects: a spring (message 0x1D: force 0 to 100, centre -90 to 90, 90 fully
-  right) and two sines (0x19 and 0x1B, 0 to 100). Shocks against a wall are the spring with its centre thrown
-  from one side to the other. The damper (0x35) is not played; the race was not seen to ask for it.
-- The wheel receives a spring and a vibration (the stronger sine, period 50 ms), both held by the wheel
-  itself.
+**Force feedback**: the game asks for a spring and a vibration, held by the wheel itself.
 
 **Link**
 
@@ -2670,12 +2508,7 @@ None. windowsloader starts the race with `-nosql`, without its database. Keep th
 No coin and no service button. windowsloader answers the functions of Global VR's `GVRInputRaw.dll`, from
 which the game reads one block of controls. No keys of its own.
 
-**Force feedback**
-
-- The race writes in the same block the strength of a spring (0 to 100, always centred) and of two sines (0 to
-  100).
-- The wheel receives a spring and a vibration (the stronger sine, period 50 ms), both held by the wheel
-  itself.
+**Force feedback**: the game asks for a spring and a vibration, held by the wheel itself.
 
 **Link**
 
