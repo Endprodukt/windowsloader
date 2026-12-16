@@ -24,7 +24,7 @@
 enum
 {
     WL_GAME_PLAYS,  // played, checked in agent mode
-    WL_GAME_PARTLY, // played, with something left (see BILAN.md)
+    WL_GAME_PARTLY, // played, with something left (see GAMES.md)
     WL_GAME_WORK    // being worked on: does not play yet
 };
 
@@ -32,7 +32,7 @@ enum
 enum
 {
     WL_FEATURE_NO,     // not played: the game has none, or windowsloader does not play it
-    WL_FEATURE_PARTLY, // played, not all of it checked (BILAN.md)
+    WL_FEATURE_PARTLY, // played, not all of it checked (GAMES.md)
     WL_FEATURE_YES     // played and checked
 };
 

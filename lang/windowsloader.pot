@@ -2401,7 +2401,7 @@ msgid "oui"
 msgstr ""
 
 #: src/launcher/picker.cpp:605
-msgid "en partie (voir BILAN.md)"
+msgid "en partie (voir GAMES.md)"
 msgstr ""
 
 #: src/launcher/picker.cpp:605

@@ -18,7 +18,7 @@ picture every few seconds, a contact sheet at the end and the force feedback cha
     python scripts/agent/race_check.py GAME [MENUS DRIVE] [wheel]
 
 GAME: bg4 (Battle Gear 4 Tuned), bg4eng (Battle Gear 4, 2006), d1gp (D1GP Arcade), vlimitr (Valve Limit R), chq2 (Chase H.Q. 2), showdown (DiRT Showdown) or gticlub3
-(GTI Club: Supermini Festa!), copied in games/ as BILAN.md says. MENUS and DRIVE: seconds of Start presses and of driving (40 and 30).
+(GTI Club: Supermini Festa!), copied in games/ as GAMES.md says. MENUS and DRIVE: seconds of Start presses and of driving (40 and 30).
 wheel: the controllers are opened too (launcher --controllers), the force feedback goes to the
 player 1 controller (vJoy on the test PC: warn its other users first).
 Environment: PATTERN, the wheel's positions one per STEP seconds, -1..1, +1 the wheel fully left

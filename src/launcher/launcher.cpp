@@ -139,7 +139,7 @@ static void usage(void)
 // --list-games: the games of the table (gamelist.cpp), one line per program it takes: the game, its
 // short name (its settings' [Game.<name>], its WRITE_DIR\<name>), its version ("-" when the copies
 // do not tell it), how far windowsloader plays its force feedback and its link between cabinets
-// (yes, partly, no: BILAN.md), the program, its CRC-32 ("--------" when not known). The CRC-32 is that
+// (yes, partly, no: GAMES.md), the program, its CRC-32 ("--------" when not known). The CRC-32 is that
 // of the known copies, for information: a program with another one is recognized and played the same
 static const char *feature_text(int feature)
 {

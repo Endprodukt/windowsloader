@@ -13,12 +13,12 @@ its hardware ([MinHook](https://github.com/TsudaKageyu/minhook)).
 
 The games it plays, one line per version told apart (the picker's table, `src/launcher/gamelist.cpp`;
 `windowsloader.exe --list-games` prints it with each program's CRC-32; game by game:
-[BILAN.md](BILAN.md)). Version "—": the copies do not tell it, the one played is the known
+[GAMES.md](GAMES.md)). Version "—": the copies do not tell it, the one played is the known
 copies'. CRC32: that of the known copy's program, the one known to play (named
 when the game has several); "—": not known. For information, except for the Raw Thrills
 games (all of them `sdaemon.exe`), Crazy Speed Arcade and Road Fighters 3D, which windowsloader tells
 apart by their program's CRC32. Status "plays": checked in agent mode; "with reservations": something is left
-(BILAN.md); "in progress": does not play yet. Force feedback and link: "partly" when not all of it
+(GAMES.md); "in progress": does not play yet. Force feedback and link: "partly" when not all of it
 is checked. Another version of a game whose versions are told apart is listed by the picker as
 "version not supported".
 
@@ -46,9 +46,9 @@ is checked. Another version of a game whose versions are told apart is listed by
 | GTI Club: Supermini Festa! | — | Konami PC, 2008 | `gti3.exe`, `gti3japkey.exe` | `C0F782AF` (`gti3.exe`) | plays | partly | yes |
 | Wasteland Racers 2071 | 1.6 | Trio Tech PC, 2006 | `Arcade.exe` | `A6CD1034` | plays | yes | yes |
 | Mario Kart Arcade GP DX 1.18 | 1.18 | Namco System ES3 | `MK_AGP3_FINAL.exe` | `280295A6` | plays | partly | yes |
-| Mario Kart Arcade GP DX 1.05 | 1.05 | Namco System ES3 | `MK_AGP3_FINAL.exe` | — | plays, with reservations | partly | partly |
+| Mario Kart Arcade GP DX 1.05 | 1.05 | Namco System ES3 | `MK_AGP3_FINAL.exe` | `C7BD1948`, `3CED423E` | plays, with reservations | partly | partly |
 | Mario Kart Arcade GP DX 1.06.35 | 1.06.35 | Namco System ES3 | `MK_AGP3_FINAL.exe` | `81D94584` | plays, with reservations | partly | partly |
-| Mario Kart Arcade GP DX 1.06 (USA) | 1.06 | Namco System ES3, 2016 | `MK_AGP3_FINAL.exe` | — | plays, with reservations | partly | partly |
+| Mario Kart Arcade GP DX 1.06 (USA) | 1.06 | Namco System ES3, 2016 | `MK_AGP3_FINAL.exe` | `2A5F62F3` | plays, with reservations | partly | partly |
 | Mario Kart Arcade GP DX 1.10 | 1.10 | Namco System ES3 | `MK_AGP3_FINAL.exe` | `4D386327` | plays | partly | yes |
 | Crazy Ride | 1.9.0 | UNIS PC (64 bits) | `CrazyTaxiGame-Win64-Shipping.exe` | `0C97E693` | plays | partly | yes |
 | Storm Racer G | — | Sega (PC) | `racing.exe` | `E5A27313` | plays, with reservations | partly | yes |
@@ -56,6 +56,7 @@ is checked. Another version of a game whose versions are told apart is listed by
 | Initial D Arcade Stage Zero Ver.1.31 | 1.31 | Sega Nu (64 bits), 2017 | `InitialD0_DX11_Nu.exe` | `CF32AFCE` | plays, with reservations | yes | no |
 | Initial D Arcade Stage Zero Ver.2 | 2.30 | Sega Nu (64 bits), 2017 | `InitialD0_DX11_Nu.exe` | `C7F92CFF` | plays, with reservations | yes | no |
 | Frenzy Express | — | Uniana (PC), 2001 | `xwin.exe` | `DBAF1475` | plays | yes | no |
+| Initial D THE ARCADE | — | Sega ALLS (64 bits), 2021 | `GameProject-Win64-Shipping.exe` | — | to try | yes | not checked |
 | Sega World Drivers Championship | — | Sega ALLS (64 bits) | `Todoroki-Win64-Shipping.exe` | `3A971F3C` | plays, with reservations | partly | no |
 | Wangan Midnight Maximum Tune 6 | — | Namco System ES3X (64 bits), 2018 | `wmn6r.exe` | `C4B9C773` | plays, with reservations | yes | yes |
 | Wangan Midnight Maximum Tune 5 DX+ | — | Namco System ES3X (64 bits), 2016 | `wmn5r.exe` | `32E089BC` | plays, with reservations | yes | yes |
@@ -73,7 +74,7 @@ is checked. Another version of a game whose versions are told apart is listed by
 | The Fast and the Furious SuperCars | — | Raw Thrills PC, 2010 | `sdaemon.exe` | `B01B9D7D` | plays | partly | yes |
 | Nicktoons Nitro Racing | — | Raw Thrills PC, 2009 | `sdaemon.exe` | `EC2F7B39` | plays | partly | yes |
 | H2Overdrive | — | Raw Thrills PC, 2009 | `sdaemon.exe` | `30E58AB0` | plays | partly | yes |
-| Dirty Drivin' | 1.14 | Raw Thrills PC, 2011 | `sdaemon.exe` (`-WinPC -Windowed -r 1360x768`) | `A933D4E5` | plays | partly | yes |
+| Dirty Drivin' | 1.14 | Raw Thrills PC, 2011 | `sdaemon.exe` (`-WinPC -Windowed -r 1360x768`) | `A933D4E5`, `2163043D` | plays | partly | yes |
 | Cars | — | Raw Thrills PC, 2012 | `sdaemon.exe` | `E0444E25` | plays | partly | yes |
 | Batman | — | Raw Thrills PC, 2013 | `sdaemon.exe` | `0F66E24E` | plays | yes | yes |
 | Winter X Games SnoCross | 1.58 | Raw Thrills PC, 2022 | `sdaemon.exe` | `873E033B` | plays | partly | yes |
@@ -273,8 +274,8 @@ default; the game's test menu has no coin settings, the cabinet's system menu ha
 Road Fighters 3D is a DLL, `jgt.dll`: `windowsloader "<game folder>\jgt.dll" [--avs-log]` runs it in
 `wl_avsboot.exe`, beside the launcher (32-bit), which boots Konami's AVS and e-Amusement offline from
 the game's `prop\` files (`--avs-log`: AVS's own log in windowsloader's; after the game's path, as the
-game's arguments). Without e-Amusement the game stops on a network warning (5-2002-0000): SERVICE goes
-on. `[Game.rf3d]`: `VIEW = 2D` (the default) starts it in 2D, the sharp picture of an ordinary
+game's arguments). The game's network warning without e-Amusement (5-2002-0000) is left out: it starts
+by itself. `[Game.rf3d]`: `VIEW = 2D` (the default) starts it in 2D, the sharp picture of an ordinary
 screen, `3D` in the cabinet's stereo (two views interlaced line by line, for its polarized screen and
 glasses); the 2D/3D button (action `View1`) changes it during the game. Thrill Drive 4 (`td4.exe`,
 the export build F04:E:A:A:20070330): its PJEI board (`P1_Start`, also the nitro, `GearUp`, `GearDown`,
@@ -359,7 +360,7 @@ cabinet's number) on the network it knows, whatever the PCs' real addresses; its
 the file is left as it is. The link sends the players' pictures to the other cabinets and does not
 hold without a camera: the game's `CAMERA` option (below) gives it the PC's or an emulated one.
 Without `LINK` the cabinet plays alone (cabinet 1 of 1).
-`LINK = AUTO` (every game whose link is described here, Mario Kart DX too; the first cabinet started is the main one) writes no address: each cabinet started so says on its network (UDP
+`LINK = AUTO` (the games whose link is described here, Mario Kart DX too, but not Daytona Championship USA; the first cabinet started is the main one) writes no address: each cabinet started so says on its network (UDP
 broadcast on port 50765, from the PC's card with a gateway, VPNs and virtual cards left out;
 `LINK_NET = 192.168.1` picks the card) that it runs the game, listens 2.5 s (`LINK_WAIT`, ms) and
 takes the smallest free number (1 to 4); cabinets started together take the free numbers in the order
@@ -425,8 +426,7 @@ chosen on each cabinet, as Crazy Speed's IN-STORE TOURNAMENT (its GAME MODE, at 
 Raced linked on one PC (two games, 127.0.0.2 and .3): The Fast and the Furious, its Drift, Super
 Bikes 1 and 2, SuperCars, Nicktoons, Dirty Drivin', Cars, Batman, Road Fighters 3D and Crazy
 Speed, SnoCross (one cabinet starts, the other joins: "JOIN IN NOW!"); H2Overdrive's players
-find each other. All of them race linked (Batman linked, its
-rival not seen yet). SuperCars, Super Bikes 2 and SnoCross read their machine ID (their prefs)
+find each other. All of them race linked. SuperCars, Super Bikes 2 and SnoCross read their machine ID (their prefs)
 from `CABINET`.
 Initial D's in-store battle (Initial D 6, 7, 8: `[Game.initiald6]`, `[Game.initiald7]`,
 `[Game.initiald8]`; Initial D Zero `[Game.idz]`; THE ARCADE `[Game.idac]`): `LINK` and `CABINET` on

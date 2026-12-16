@@ -2408,8 +2408,8 @@ msgid "oui"
 msgstr "yes"
 
 #: src/launcher/picker.cpp:605
-msgid "en partie (voir BILAN.md)"
-msgstr "partly (see BILAN.md, in French)"
+msgid "en partie (voir GAMES.md)"
+msgstr "partly (see GAMES.md)"
 
 #: src/launcher/picker.cpp:605
 msgid "non"

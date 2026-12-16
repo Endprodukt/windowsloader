@@ -602,7 +602,7 @@ static const char *state_text(int state, ImVec4 *color)
 // A feature of the game (gamelist.h's WL_FEATURE_...), for its sheet
 static const char *feature_text(int feature)
 {
-    return feature == WL_FEATURE_YES ? wl_tr("oui") : feature == WL_FEATURE_PARTLY ? wl_tr("en partie (voir BILAN.md)") : wl_tr("non");
+    return feature == WL_FEATURE_YES ? wl_tr("oui") : feature == WL_FEATURE_PARTLY ? wl_tr("en partie (voir GAMES.md)") : wl_tr("non");
 }
 
 // The whole text of a box too narrow for it (a 31 kHz screen's columns), under the mouse
