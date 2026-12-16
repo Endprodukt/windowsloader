@@ -129,6 +129,8 @@ Bugs:
 - The default `controls.ini`'s comments give GRID and Showdown buttons that these games do not have, and name
   only Batman for `P1_Card`. Help texts say `P1_Card` puts the card for Initial D, which reads Insert only.
 - The `CABINET` help of Sega Racing Classic and Sonic still asks for test menu settings that the link now makes.
+- `--list-games` prints only a program's first CRC-32: Dirty Drivin's `2163043D` and Drift's `8DB683D1` are
+  missing from it (both are recognized).
 
 Not checked:
 
@@ -273,6 +275,11 @@ To decide:
   - Bug: black bands on the grass and the road on one PC with an Intel GPU. Perhaps settled by the correction
     made for Intel since (to confirm).
   - Not checked: a race of four.
+- **Drift**
+  - Not supported: Drift 3.09 (`sdaemon.exe` CRC-32 `CD0B374B`, built 2019, with a `gun.exe` boot shell).
+    Its program is wrapped in a Sentinel LDK envelope (sections `.AKS1`/`.AKS2`, encrypted on disk), reads a
+    WinUSB I/O board and drives the wheel motor without PortTalk; its data files are those of 3.03. A port
+    needs the envelope passed at run time, every address found again and the WinUSB board emulated.
 - **Super Bikes**
   - Bug: a crash seen once while a track loads, `sdaemon.exe+0x74391`, the route object being absent. Not
     reproduced in 12 starts. Next: Start at different moments of the loading, then without the second Start.
