@@ -1647,6 +1647,11 @@ static HRESULT WINAPI hCoCreateInstance(REFCLSID cls, LPUNKNOWN outer, DWORD ctx
     }
     wl_busy_enter();
     HRESULT hr = oCoCreateInstance(cls, outer, ctx, iid, out);
+    // The sound outputs' list: Windows' general volume is not the game's to change (volume.cpp)
+    static const GUID outputs = {0xBCDE0395, 0xE52F, 0x467C, {0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x91, 0x69, 0x2E}};
+    static const GUID outputsList = {0xA95664D2, 0x9614, 0x4F35, {0xA7, 0x46, 0xDE, 0x8D, 0xB6, 0x36, 0x17, 0xE6}};
+    if (SUCCEEDED(hr) && out && *out && cls == outputs && iid == outputsList && !nested && !wl_is_system_caller(WL_CALLER))
+        wl_volume_enumerator(*out);
     // DirectSound's I3DL2 reverb, made by DirectSound itself for SetFX, gone from recent Windows
     if (hr == REGDB_E_CLASSNOTREG && !outer && wl_dsfx_is_i3dl2(cls))
         hr = wl_dsfx_i3dl2_create(iid, out, oCoCreateInstance);

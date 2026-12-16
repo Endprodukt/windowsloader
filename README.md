@@ -670,6 +670,11 @@ own file (made from a copy of the file read the first time). `[Launcher] SETTING
 a public cabinet: Tab no longer opens the menu over a running game (the agent's `menu on` still
 does).
 
+### The sound volume
+
+Windows' general volume stays the user's: a game which sets it (Batman, from its test menu's volume) sets its own volume
+in Windows' mixer instead. The log tells it (`sound: the game sets Windows' general volume`).
+
 ### The log
 
 `windowsloader.log`, a text file for debugging (what the game opens, its devices, the link, the

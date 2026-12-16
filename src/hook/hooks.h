@@ -278,6 +278,9 @@ void wl_dinput_hide_controllers(void); // the PC's game controllers kept from th
 void wl_dinput_quiet_keyboard(void);   // the game's DirectInput keyboard sees no key down (its boards drive it)
 void wl_dinput_legacy(void *directInputA); // DirectInput 7 (ANSI) made through COM: its devices handled the same way
 void wl_d3d11_hooks(void);
+// The game made the list of the sound outputs (an IMMDeviceEnumerator): Windows' general volume kept
+// from it (volume.cpp)
+void wl_volume_enumerator(void *enumerator);
 // The large textures D3DX10 loads, without their largest level (d3d11hook.cpp): never, on a GPU
 // without memory of its own, always
 enum

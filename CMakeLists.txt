@@ -170,6 +170,7 @@ add_library(wl_hook SHARED
     src/hook/ffb.cpp
     src/hook/outputs.cpp
     src/hook/pause.cpp
+    src/hook/volume.cpp
     src/hook/menu.cpp
     src/hook/display.cpp
     src/hook/d3d8hook.cpp
