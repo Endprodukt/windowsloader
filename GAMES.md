@@ -988,6 +988,8 @@ build date: 1.05, 1.06 (USA), 1.06.35, 1.10 and 1.18 (1.10 also plays with a Fre
 and 1.10 play alone and were raced on two linked cabinets. 1.06.35 was raced alone on a real cabinet. 1.05
 was raced on a PC only. 1.06 (USA) has its own code changes but was never tried. An unknown version starts
 with the boards only, without the code changes for the key and the network: it may stop on an error.
+1.05's program is limited to 2 GB, too little here: the launcher starts a copy of it without that limit, made in
+`WRITE_DIR\mkdx\large-address` (beside the launcher without a write folder); the game's file is not changed.
 
 | | 1.05 | 1.06 (USA) | 1.06.35 | 1.10 | 1.18 |
 |---|---|---|---|---|---|
@@ -1576,7 +1578,8 @@ from the game. No keys of its own.
 
 Konami PC, 2010, 32 bits, Direct3D 9, `jgt.dll` run by windowsloader's `wl_avsboot.exe`, 60 frames/s.
 `jgt_link_cab2.dll` is accepted too. It plays. Checked on cabinets: full games at 60 frames/s, the force
-feedback and a linked race of two.
+feedback and a linked race of two. Start it with `windowsloader "<game folder>\jgt.dll"`; `--avs-log` after it
+adds Konami AVS's own log to windowsloader's.
 
 **Own options** (`[Game.rf3d]`)
 
@@ -2589,7 +2592,7 @@ not on a wheel.
 | `PICK_TIMEOUT` | 0 to 300 s (0) | Takes the selected track after this time without a choice; 0: waits |
 
 In the list: the wheel or the shift lever moves, Start chooses. It is not shown when the command line has
-`-track`. Team Racing has 13 tracks, NASCAR Racing 6; the fantasy tracks are left out, the race refuses them.
+`-track`. Keep the disc's folders: the race needs `NASCAR\Shell\bin` and `WINDOWS\system32`. Team Racing has 13 tracks, NASCAR Racing 6; the fantasy tracks are left out, the race refuses them.
 
 **Controls**
 
@@ -2644,7 +2647,8 @@ the force feedback was not judged on a wheel.
 
 **Own options** (`[Game.nfsu]`)
 
-None. windowsloader starts the race with `-nosql`, without its database.
+None. windowsloader starts the race with `-nosql`, without its database. Keep the disc's folders: the race needs
+`WINDOWS\system32`.
 
 **Controls**
 
