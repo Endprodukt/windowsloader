@@ -79,7 +79,7 @@ msgstr "The screen size the game believes it has, for a screen smaller than it a
 
 #: src/common/gameoptions.cpp:74
 msgid "Les 20 chiffres de ta carte virtuelle. Insert (ou P1_Card) la pose sur le lecteur : quand le jeu laisse le joueur se connecter, il ouvre ou crée le profil de la carte sans taper son code PIN. Un numéro différent = un autre profil."
-msgstr ""
+msgstr "The 20 digits of your virtual card. Insert (or P1_Card) puts it on the reader: when the game lets the player sign in, it opens or makes the card's profile without typing its PIN. Another number = another profile."
 
 #: src/common/gameoptions.cpp:77 src/common/gameoptions.cpp:652
 msgid "hôte:port d'ArcServer, qui garde les profils sous le numéro de la carte : retrouvés sur toutes les bornes. Vide : les profils restent sur ce PC. Pris au prochain lancement."
@@ -463,7 +463,7 @@ msgstr "ArcServer's HTTP port (8088 in swap, behind the proxy; 80 if Nginx alrea
 
 #: src/common/gameoptions.cpp:443
 msgid "Les 20 chiffres de ta carte. Insert pose ta carte Initial D dans le lecteur : ses données sont sur ArcServer (copie dans le dossier du jeu, cards\\). Vide : pas de carte, on joue en invité (Insert ne fait rien) ; une carte achetée dans le jeu reçoit alors un numéro à elle, écrit ici."
-msgstr ""
+msgstr "Your card's 20 digits. Insert puts your Initial D card in the reader: its data is on ArcServer (a copy in the game's folder, cards\\). Empty: no card, you play as a guest (Insert does nothing); a card bought in the game then gets a number of its own, written here."
 
 #: src/common/gameoptions.cpp:453
 msgid "Les adresses réelles des PC des bornes, la borne 1 d'abord, la même ligne sur chacun : 192.168.1.21,192.168.1.22. Chaque borne a alors sa carte réseau (192.168.1.11, .12...) et parle aux autres ; la server box reste sur le serveur (hôte ci-dessus). AUTO : les bornes se trouvent seules. Vide : la borne reste seule. Pris au prochain lancement."
@@ -813,19 +813,19 @@ msgstr "Aime card (tap)"
 
 #: src/hook/menu.cpp:473
 msgid "Bleu"
-msgstr ""
+msgstr "Blue"
 
 #: src/hook/menu.cpp:474
 msgid "Vert"
-msgstr ""
+msgstr "Green"
 
 #: src/hook/menu.cpp:475
 msgid "Rouge"
-msgstr ""
+msgstr "Red"
 
 #: src/hook/menu.cpp:476
 msgid "Jaune"
-msgstr ""
+msgstr "Yellow"
 
 #: src/hook/menu.cpp:477
 msgid "Choix : haut"
@@ -945,67 +945,67 @@ msgstr "Wiper"
 
 #: src/hook/menu.cpp:530
 msgid "Item"
-msgstr ""
+msgstr "Item"
 
 #: src/hook/menu.cpp:531
 msgid "Mario"
-msgstr ""
+msgstr "Mario"
 
 #: src/hook/menu.cpp:532
 msgid "Interruption"
-msgstr ""
+msgstr "Interruption"
 
 #: src/hook/menu.cpp:533
 msgid "Palette gauche"
-msgstr ""
+msgstr "Left paddle"
 
 #: src/hook/menu.cpp:534
 msgid "Palette droite"
-msgstr ""
+msgstr "Right paddle"
 
 #: src/hook/menu.cpp:535
 msgid "Circuit 1"
-msgstr ""
+msgstr "Course 1"
 
 #: src/hook/menu.cpp:536
 msgid "Circuit 2"
-msgstr ""
+msgstr "Course 2"
 
 #: src/hook/menu.cpp:537
 msgid "Circuit 3"
-msgstr ""
+msgstr "Course 3"
 
 #: src/hook/menu.cpp:538
 msgid "Circuit 4"
-msgstr ""
+msgstr "Course 4"
 
 #: src/hook/menu.cpp:539
 msgid "Klaxon"
-msgstr ""
+msgstr "Horn"
 
 #: src/hook/menu.cpp:540
 msgid "Feu d'artifice"
-msgstr ""
+msgstr "Firework"
 
 #: src/hook/menu.cpp:541
 msgid "Levier haut"
-msgstr ""
+msgstr "Lever up"
 
 #: src/hook/menu.cpp:542
 msgid "Levier bas"
-msgstr ""
+msgstr "Lever down"
 
 #: src/hook/menu.cpp:543
 msgid "Levier gauche"
-msgstr ""
+msgstr "Lever left"
 
 #: src/hook/menu.cpp:544
 msgid "Levier droite"
-msgstr ""
+msgstr "Lever right"
 
 #: src/hook/menu.cpp:545
 msgid "Levier"
-msgstr ""
+msgstr "Lever"
 
 #: src/hook/menu.cpp:546
 msgid "Boost"
@@ -1013,83 +1013,83 @@ msgstr "Boost"
 
 #: src/hook/menu.cpp:547
 msgid "Boules de neige"
-msgstr ""
+msgstr "Snowballs"
 
 #: src/hook/menu.cpp:548
 msgid "Bill"
-msgstr ""
+msgstr "Bill"
 
 #: src/hook/menu.cpp:549 src/hook/menu.cpp:550
 msgid "Musique"
-msgstr ""
+msgstr "Music"
 
 #: src/hook/menu.cpp:551
 msgid "Bouton 2"
-msgstr ""
+msgstr "Button 2"
 
 #: src/hook/menu.cpp:552
 msgid "Bouton 3"
-msgstr ""
+msgstr "Button 3"
 
 #: src/hook/menu.cpp:553
 msgid "Guidon"
-msgstr ""
+msgstr "Handlebar"
 
 #: src/hook/menu.cpp:554
 msgid "Saut"
-msgstr ""
+msgstr "Jump"
 
 #: src/hook/menu.cpp:555
 msgid "Flip"
-msgstr ""
+msgstr "Flip"
 
 #: src/hook/menu.cpp:556
 msgid "Chatter"
-msgstr ""
+msgstr "Chatter"
 
 #: src/hook/menu.cpp:557
 msgid "Tir"
-msgstr ""
+msgstr "Fire"
 
 #: src/hook/menu.cpp:558
 msgid "Crank"
-msgstr ""
+msgstr "Crank"
 
 #: src/hook/menu.cpp:560
 msgid "Vitesse"
-msgstr ""
+msgstr "Gear"
 
 #: src/hook/menu.cpp:561
 msgid "Cheat 1"
-msgstr ""
+msgstr "Cheat 1"
 
 #: src/hook/menu.cpp:562
 msgid "Cheat 2"
-msgstr ""
+msgstr "Cheat 2"
 
 #: src/hook/menu.cpp:563
 msgid "Cheat 3"
-msgstr ""
+msgstr "Cheat 3"
 
 #: src/hook/menu.cpp:564
 msgid "Cheat 4"
-msgstr ""
+msgstr "Cheat 4"
 
 #: src/hook/menu.cpp:565
 msgid "Vue 1"
-msgstr ""
+msgstr "View 1"
 
 #: src/hook/menu.cpp:566
 msgid "Vue 2"
-msgstr ""
+msgstr "View 2"
 
 #: src/hook/menu.cpp:567
 msgid "2D / 3D"
-msgstr ""
+msgstr "2D / 3D"
 
 #: src/hook/menu.cpp:568
 msgid "Drift"
-msgstr ""
+msgstr "Drift"
 
 #: src/hook/menu.cpp:730
 msgid " (moitié)"
