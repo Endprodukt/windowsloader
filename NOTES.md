@@ -79,7 +79,7 @@ More in [README.md](README.md), "Build".
    one of that day plus one), then build both.
 3. Put in the archive the five programs of `bin/Release` (`windowsloader.exe`, `windowsloader64.exe`,
    `windowsloader32.dll`, `windowsloader64.dll`, `wl_avsboot.exe`), `lang/en.po`,
-   `lang/windowsloader.pot`, `README.md`, `LICENSE` and `RELEASE.txt` (what is new, what was not
+   `lang/windowsloader.pot`, `README.md`, `GAMES.md`, `LICENSE` and `RELEASE.txt` (what is new, what was not
    tested). Its name: `windowsloader-<version>-<yyyymmdd>-<n>-njz3-windows.zip`.
 4. Unpack it elsewhere, compare it with the source files, and run `--list-games` with both launchers.
 5. Note its size and SHA-256.
@@ -96,7 +96,7 @@ More in [README.md](README.md), "Build".
 
 ### To fix first
 
-- The picker's and the menu's texts that are out of date (see Shared code).
+- The menu's texts that are out of date (see Shared code).
 
 ### To check next
 
@@ -126,11 +126,9 @@ Bugs:
 - `LINK` is missing from the options page of several games that take it: Daytona, Ford Racing, GRID, Showdown,
   Storm Racer G, Storm Rider, Crazy Ride, Crazy Speed, Mario Kart DX 1.05 and 1.06, the Raw Thrills games but
   Dirty Drivin'. Battle Gear 4 (first edition) and Wasteland Racers have no options page, so no `CABINET`.
-- The picker's list (src/launcher/gamelist.cpp) is out of date: no link for Initial D 6 to 8, Zero, THE ARCADE
-  and SWDC; force feedback "partly" for Sega Racing Classic and Chase H.Q. 2, judged good at the wheel; the
-  notes of Wangan 6 and Initial D Zero (cards said to be missing) and of Road Fighters 3D (network warning).
 - The default `controls.ini`'s comments give GRID and Showdown buttons that these games do not have, and name
   only Batman for `P1_Card`. Help texts say `P1_Card` puts the card for Initial D, which reads Insert only.
+- The `CABINET` help of Sega Racing Classic and Sonic still asks for test menu settings that the link now makes.
 
 Not checked:
 

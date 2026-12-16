@@ -1256,7 +1256,7 @@ Buttons and pedals are read on an emulated JVS board (COM2); steering on the emu
 ### Chase H.Q. 2 (`chasehq2`)
 
 Taito Type X2, 2007, 32 bits, Direct3D 9 (RenderWare), `game.exe` with `chq2.ini`, 800x600, 60 frames/s.
-It plays; the force feedback is still marked partial. Checked on cabinets: a full game, the force feedback
+It plays. Checked on cabinets: a full game, the force feedback
 (its default strength was chosen on a wheel) and a linked duel at 60 frames/s.
 
 **Native resolution**: 800x600.

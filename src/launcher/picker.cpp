@@ -595,7 +595,7 @@ static const char *state_text(int state, ImVec4 *color)
         return wl_tr("Jouable, avec des réserves");
     default:
         *color = ImVec4(0.9f, 0.45f, 0.4f, 1);
-        return wl_tr("En cours : ne se joue pas encore");
+        return wl_tr("En cours : seule la course se joue");
     }
 }
 

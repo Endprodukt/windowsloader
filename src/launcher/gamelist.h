@@ -25,7 +25,7 @@ enum
 {
     WL_GAME_PLAYS,  // played, checked in agent mode
     WL_GAME_PARTLY, // played, with something left (see GAMES.md)
-    WL_GAME_WORK    // being worked on: does not play yet
+    WL_GAME_WORK    // being worked on: the race alone
 };
 
 // How far windowsloader plays one of the game's features (--list-games, the picker's sheet)

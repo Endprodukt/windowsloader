@@ -24,37 +24,37 @@
 
 const WlKnownGame g_wlKnownGames[] = {
     {"Sega Rally 3", "segarally3", "", {L"Rally.exe"}, {0x9228B72E}, {NULL}, 0, NULL, "Sega Europa-R", "2008", WL_GAME_PLAYS,
-     WL_N("Carte d'E/S USB émulée ; moteur du volant par le port d'E/S 0x1020."), WL_FEATURE_YES, WL_FEATURE_YES},
+     WL_N("Carte d'E/S USB émulée ; force du volant calculée par le jeu."), WL_FEATURE_YES, WL_FEATURE_YES},
     {"Daytona Championship USA", "daytona3", "171221", {L"Daytona.exe"}, {0x08823BEF}, {NULL}, 0, NULL, "Sega (PC)", "2017", WL_GAME_PLAYS,
-     WL_N("Carte d'E/S DirectInput « SEGA IO Controller », Shell de Sega (crédits) ; moteur par le port parallèle."),
-     WL_FEATURE_YES, WL_FEATURE_YES},
+     WL_N("Carte d'E/S DirectInput « SEGA IO Controller », Shell de Sega (crédits) ; carte moteur de la borne, simulée, ou force calculée par le jeu (option FFB)."),
+     WL_FEATURE_PARTLY, WL_FEATURE_YES},
     // The New Season Edition (2019): its own program, the same name. Told apart by the DLL from its
     // Install.ini; here the line above comes first and the picker shows both editions as it
     {"Daytona Championship USA New Season Edition", "daytona3nse", "190306", {L"Daytona.exe"}, {0x9650CBB4}, {NULL}, 0, NULL, "Sega (PC)",
-     "2019", WL_GAME_PLAYS, WL_N("Carte d'E/S DirectInput « SEGA IO Controller », Shell de Sega (crédits) ; moteur par le port parallèle."),
-     WL_FEATURE_YES, WL_FEATURE_YES},
+     "2019", WL_GAME_PLAYS, WL_N("Carte d'E/S DirectInput « SEGA IO Controller », Shell de Sega (crédits) ; carte moteur de la borne, simulée, ou force calculée par le jeu (option FFB)."),
+     WL_FEATURE_PARTLY, WL_FEATURE_YES},
     {"Ford Racing Full Blown", "fordracing", "", {L"fordracing.exe"}, {0xEB788677}, {NULL}, 0, NULL, "Sega (PC)", "2006", WL_GAME_PLAYS,
-     WL_N("Carte d'E/S USB (Happ UGCI) ; moteur par le port parallèle. Menu de service : GameShell.exe."), WL_FEATURE_YES, WL_FEATURE_YES},
+     WL_N("Carte d'E/S USB (Happ UGCI) ; moteur par le port parallèle."), WL_FEATURE_YES, WL_FEATURE_YES},
     {"Initial D Arcade Stage 6 AA", "initiald6", "", {L"id6_dump_.exe", L"InitialD6_GLW_RE_SBUU.exe"}, {0x0C422DA1, 0xBF55277C}, {NULL}, 0, NULL, "Sega RingEdge", "2011",
      WL_GAME_PLAYS, WL_N("Carte JVS, clé de la borne, carte de pilotage sur COM1. Menu de service : le jeu avec -t."),
-     WL_FEATURE_PARTLY, WL_FEATURE_NO},
+     WL_FEATURE_PARTLY, WL_FEATURE_PARTLY},
     {"Initial D Arcade Stage 7 AAX", "initiald7", "", {L"InitialD7_GLW_RE_SBYD_dumped_.exe", L"InitialD7_GLW_RE_SBYD.exe"}, {0x2B7DF1BC, 0x9C7449DD}, {L"SBYD_Table.dat"}, 0, NULL,
      "Sega RingEdge", "2012", WL_GAME_PLAYS, WL_N("Carte JVS (pilote mxjvs), carte de pilotage ; lecteur de cartes derrière picodaemon.exe."),
-     WL_FEATURE_PARTLY, WL_FEATURE_NO},
+     WL_FEATURE_PARTLY, WL_FEATURE_PARTLY},
     {"Initial D Arcade Stage 8 Infinity", "initiald8", "", {L"InitialD8_GLW_RE_SBZZ_redumped_.exe", L"InitialD8_GLW_RE_SBZZ_redumped4k_.exe"}, {0x56544E57, 0x8C985DE5},
      {L"SBZZ_Table.dat"}, 0, NULL, "Sega RingEdge", "2014", WL_GAME_PLAYS,
-     WL_N("Carte JVS (pilote mxjvs), carte de pilotage ; lecteur de cartes derrière picodaemon.exe."), WL_FEATURE_PARTLY, WL_FEATURE_NO},
+     WL_N("Carte JVS (pilote mxjvs), carte de pilotage ; lecteur de cartes derrière picodaemon.exe."), WL_FEATURE_PARTLY, WL_FEATURE_PARTLY},
     {"GRID", "grid", "1.1", {L"GRID.exe"}, {0x264E2CCF}, {NULL}, 0, NULL, "Sega Europa-R", "2008", WL_GAME_PLAYS,
-     WL_N("Carte d'E/S DirectInput « SEGA IO Controller » ; moteur par le port parallèle."), WL_FEATURE_YES, WL_FEATURE_YES},
+     WL_N("Carte d'E/S DirectInput « SEGA IO Controller » ; force du volant calculée par le jeu."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
     {"DiRT Showdown", "showdown", "1.2", {L"Showdown.exe"}, {0x879BB2CD}, {NULL}, 0, NULL, "Sega Amusements (PC)", "2015", WL_GAME_PLAYS,
-     WL_N("Carte d'E/S DirectInput « SEGA IO Controller » ; moteur par le port parallèle."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
+     WL_N("Carte d'E/S DirectInput « SEGA IO Controller » ; moteur par le port parallèle."), WL_FEATURE_YES, WL_FEATURE_YES},
     {"K.O. Drive", "kodrive", "", {L"M-DriveR_RingWide.exe", L"M-DriveR_RingWide 1080P.exe", L"M-DriveR_RingWide original.exe"}, {0x0C2B0515, 0x9B1CC57C, 0x0C2B0515}, {NULL}, 0, NULL,
      "Sega RingWide", "2013", WL_GAME_PLAYS, WL_N("Carte JVS (pilote mxjvs), carte de pilotage. Menu de service : TestMode.exe."),
      WL_FEATURE_PARTLY, WL_FEATURE_YES},
     {"Sonic & Sega All-Stars Racing", "ssasr", "", {L"game.exe"}, {0xCEDBD852}, {L"SBVH_Table.dat"}, 0, NULL, "Sega RingWide", "2011", WL_GAME_PLAYS,
      WL_N("Carte JVS (pilote mxjvs), carte de pilotage. Menu de service : gametest.exe."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
     {"Sega Racing Classic", "src", "", {L"d1a.exe"}, {0xFC87F309}, {L"rom\\SBTN_Table.dat"}, 0, NULL, "Sega RingEdge", "2009", WL_GAME_PLAYS,
-     WL_N("Carte JVS, levier en H ; la carte moteur de Sega Rally (Model 2) jouée d'après la commande du jeu."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
+     WL_N("Carte JVS, levier en H ; la carte moteur de la borne, simulée."), WL_FEATURE_YES, WL_FEATURE_YES},
     {"Let's Go Safari", "lgs", "", {L"GameSampR_RingWide.exe"}, {0x02E0DDB6}, {NULL}, 0, NULL, "Sega RingWide", "2014", WL_GAME_PLAYS,
      WL_N("Carte JVS 837-14895 ; la vibration jouée en secousse. Menu de service : GameTestR_RingWide.exe."), WL_FEATURE_PARTLY, WL_FEATURE_NO},
     {"Battle Gear 4 Tuned", "bg4", "2.8", {L"game.exe", L"game4.exe"}, {0xD379A14B, 0x041ABD56}, {L"game.inf", L"data\\drivedata"}, 0x4675EF6F, L"_MTS_FULL_SCREEN_", "Taito Type X+",
@@ -62,7 +62,7 @@ const WlKnownGame g_wlKnownGames[] = {
     {"Battle Gear 4", "bg4eng", "", {L"game.exe", L"game4.exe"}, {0x282C6BB7}, {L"game.inf", L"data\\drivedata"}, 0x446D0EFA, L"_MTS_FULL_SCREEN_", "Taito Type X+", "2006",
      WL_GAME_PLAYS, WL_N("Carte JVS, volant Taito sur COM1."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
     {"Chase H.Q. 2", "chasehq2", "", {L"game.exe"}, {0xBE64D00F}, {L"chq2.ini"}, 0, NULL, "Taito Type X2", "2007", WL_GAME_PLAYS,
-     WL_N("Carte JVS ; le moteur par les sorties de la carte JVS."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
+     WL_N("Carte JVS ; le moteur par les sorties de la carte JVS."), WL_FEATURE_YES, WL_FEATURE_YES},
     {"D1GP Arcade", "d1gp", "", {L"game.exe"}, {0x55A0BD9D}, {L"IFC23.dll", L"game.inf"}, 0, NULL, "Taito Type X2", "2009", WL_GAME_PLAYS,
      WL_N("Carte JVS ; volant DirectInput « Immersion » avec ses effets de retour de force."), WL_FEATURE_PARTLY, WL_FEATURE_YES},
     {"Valve Limit R", "vlimitr", "", {L"launcher.exe"}, {0x919C4D69}, {L"game.inf", L"data\\bin2"}, 0, NULL, "Taito Type X", "2005", WL_GAME_PLAYS,
@@ -74,8 +74,8 @@ const WlKnownGame g_wlKnownGames[] = {
     // Its program is a DLL, run in wl_avsboot.exe (the launcher's); cabinet 2's build of it (jgt_link_cab2.dll) too
     {"Road Fighters 3D", "rf3d", "", {L"jgt.dll", L"jgt_link_cab2.dll"}, {0x68306E6F, 0x94023423}, {L"libavs-win32.dll"}, 0, NULL, "Konami PC", "2010",
      WL_GAME_PLAYS,
-     WL_N("Programme jgt.dll lancé par wl_avsboot.exe (AVS, e-Amusement hors ligne : SERVICE sur l'avertissement réseau). Cartes "
-          "ACIO de Konami : HBHI (boutons, levier de vitesses, monnayeur) et HGTH (volant, pédales, moteur du volant), lecteur de "
+     WL_N("Programme jgt.dll lancé par wl_avsboot.exe (AVS, e-Amusement hors ligne). Cartes ACIO de Konami : HBHI "
+          "(boutons, levier de vitesses, monnayeur) et HGTH (volant, pédales, moteur du volant), lecteur de "
           "cartes. Vue 2D au lancement (option)."),
      WL_FEATURE_YES, WL_FEATURE_YES, 1},
     // The export build F04:E:A:A:20070330 (td4_go.exe, a patched copy of it, not played)
@@ -153,29 +153,30 @@ const WlKnownGame g_wlKnownGames[] = {
      WL_FEATURE_NO, WL_FEATURE_YES},
     {"Initial D Arcade Stage Zero Ver.1.31", "idz", "1.31", {L"InitialD0_DX11_Nu.exe"}, {0xCF32AFCE}, {L"amdaemon.exe"}, 0x5BAB5915, NULL, WL_N("Sega Nu (64 bits)"), "2017",
      WL_GAME_PARTLY,
-     WL_N("Plateforme Nu (amdaemon, carte AMEX), carte JVS, levier en H, moteur du volant (COM1), lampes (COM11), server box du magasin : "
-     "partie invité ; les cartes Aime attendent le serveur en ligne du jeu."), WL_FEATURE_YES, WL_FEATURE_NO},
+     WL_N("Plateforme Nu (amdaemon, carte AMEX), carte JVS, levier en H, carte du volant (COM1), lampes (COM11), "
+          "server box du magasin. Cartes Aime et profils avec un serveur (TITLE_HOST) ; sans lui, partie invité."), WL_FEATURE_YES, WL_FEATURE_PARTLY},
     {"Initial D Arcade Stage Zero Ver.2", "idz", "2.30", {L"InitialD0_DX11_Nu.exe"}, {0xC7F92CFF}, {L"amdaemon.exe"}, 0, NULL, WL_N("Sega Nu (64 bits)"), "2017", WL_GAME_PARTLY,
-     WL_N("Plateforme Nu (amdaemon, carte AMEX), carte JVS, levier en H, moteur du volant (COM1), lampes (COM11), server box du magasin : "
-     "partie invité ; les cartes Aime attendent le serveur en ligne du jeu."), WL_FEATURE_YES, WL_FEATURE_NO},
+     WL_N("Plateforme Nu (amdaemon, carte AMEX), carte JVS, levier en H, carte du volant (COM1), lampes (COM11), "
+          "server box du magasin. Cartes Aime et profils avec un serveur (TITLE_HOST) ; sans lui, partie invité."), WL_FEATURE_YES, WL_FEATURE_YES},
     {"Frenzy Express", "frenzyexpress", "", {L"xwin.exe"}, {0xDBAF1475}, {L"xio.dll"}, 0, NULL, "Uniana (PC)", "2001", WL_GAME_PLAYS,
      WL_N("Trottinette. Carte par xio.dll : guidon, poussées gauche et droite (l'accélérateur les alterne), frein, moteur du guidon."),
-     WL_FEATURE_YES, WL_FEATURE_NO},
+     WL_FEATURE_PARTLY, WL_FEATURE_NO},
     {"Sega World Drivers Championship", "swdc", "", {L"Todoroki-Win64-Shipping.exe"}, {0x3A971F3C}, {NULL}, 0, L"-windowed", WL_N("Sega ALLS (64 bits)"), "", WL_GAME_PARTLY,
-     WL_N("Plateforme ALLS (amdaemon), borne seule, complète (tableau de bord : boutons du volant, vitesse ; carte LED) ou mini "
-     "(option CABINET) ; ALL.Net, Aime et le serveur de titre joués sur ce PC : partie invité (course, résultats, game "
-     "over), retour de force par la carte du volant sur COM1. Reste le serveur de matching (GAME SERVER BAD, pas de "
-     "course en réseau)."), WL_FEATURE_PARTLY, WL_FEATURE_NO},
+     WL_N("Plateforme ALLS (amdaemon), borne complète (tableau de bord : boutons du volant, vitesse ; carte LED) "
+          "ou mini (option CABINET), retour de force par la carte du volant sur COM1. Cartes Aime et profils avec "
+          "un serveur (TITLE_HOST) ; sans lui, partie invité. Le serveur de matching ne trouve pas d'adversaire : "
+          "pas de course en ligne."), WL_FEATURE_PARTLY, WL_FEATURE_PARTLY},
     {"Initial D THE ARCADE", "idac", "", {L"GameProject-Win64-Shipping.exe"}, {0}, {L"..\\..\\..\\..\\AMDaemon\\amdaemon.exe"}, 0,
      L"launch=Cabinet ABSLOG=\"..\\..\\..\\..\\..\\Userdata\\GameProject.log\" -Master -UserDir=\"..\\..\\..\\Userdata\" -NotInstalled -UNATTENDED",
      WL_N("Sega ALLS (64 bits)"), "2021", WL_GAME_PARTLY,
-     WL_N("Plateforme ALLS (amdaemon), carte d'E/S IO4, levier en H, lecteur Aime (COM3), carte moteur 838-15069 (COM1 : couple, "
-          "vibration, amortisseur), lampes (COM2) ; en ligne sur ArcServer ou ARTEMiS (TITLE_SERVER). À essayer."),
-     WL_FEATURE_YES, WL_FEATURE_NO},
+     WL_N("Plateforme ALLS (amdaemon), carte d'E/S IO4, levier en H, lecteur Aime (COM3), carte moteur (COM1), "
+          "lampes (COM2). Cartes et profils avec un serveur, ArcServer ou ARTEMiS (TITLE_HOST) ; sans lui, ALL.Net "
+          "et Aime répondus sur ce PC. À essayer."),
+     WL_FEATURE_PARTLY, WL_FEATURE_PARTLY},
     {"Wangan Midnight Maximum Tune 6", "wmmt6", "", {L"wmn6r.exe"}, {0xC4B9C773}, {NULL}, 0, NULL, WL_N("Namco System ES3X (64 bits)"), "2018", WL_GAME_PARTLY,
-     WL_N("Clé HASP (identifiant 2808), carte JVS Namco, terminal de salle joué, lecteur Banapass sans carte, hors ligne (sans "
-     "ALL.Net) : course en mode Story. Retour de force par la carte du volant sur COM1, une fois STEERING POWER mis à ON "
-     "dans le menu de test. Restent les cartes et la caméra."), WL_FEATURE_YES, WL_FEATURE_YES},
+     WL_N("Clé HASP (identifiant 2808), carte JVS Namco, terminal de salle joué, lecteur Banapass (carte émulée ou vraie) : course en mode "
+          "Story, levier en H. Retour de force par la carte du volant sur COM1, une fois STEERING POWER mis à ON "
+          "dans le menu de test. Reste la caméra ; le jeu en ligne (cartes, profils) n'est pas vérifié."), WL_FEATURE_YES, WL_FEATURE_YES},
     {"Wangan Midnight Maximum Tune 5 DX+", "wmmt5dxp", "", {L"wmn5r.exe"}, {0x32E089BC}, {L"hasp_windows_x64_106482.dll"}, 0, NULL, WL_N("Namco System ES3X (64 bits)"), "2016",
      WL_GAME_PARTLY,
      WL_N("Clé HASP (identifiant 2783), carte JVS Namco, terminal de salle joué : course en mode Story, levier en H. Retour de "

@@ -34,7 +34,7 @@ msgstr ""
 msgid "Image fixe"
 msgstr ""
 
-#: src/common/gameoptions.cpp:46 src/hook/games/namco.cpp:3798 src/hook/games/namco.cpp:3823 src/hook/games/namco.cpp:3834
+#: src/common/gameoptions.cpp:46 src/hook/games/namco.cpp:3797 src/hook/games/namco.cpp:3822 src/hook/games/namco.cpp:3833
 msgid "Lecteur de cartes"
 msgstr ""
 
@@ -1933,7 +1933,7 @@ msgstr ""
 msgid "intensité (0-15)"
 msgstr ""
 
-#: src/hook/games/namco.cpp:3623 src/hook/games/namco.cpp:3709
+#: src/hook/games/namco.cpp:3622 src/hook/games/namco.cpp:3708
 msgid "Carte du moteur du volant"
 msgstr ""
 
@@ -2152,15 +2152,15 @@ msgid "Carte d'E/S"
 msgstr ""
 
 #: src/launcher/gamelist.cpp:27
-msgid "Carte d'E/S USB émulée ; moteur du volant par le port d'E/S 0x1020."
+msgid "Carte d'E/S USB émulée ; force du volant calculée par le jeu."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:29 src/launcher/gamelist.cpp:34
-msgid "Carte d'E/S DirectInput « SEGA IO Controller », Shell de Sega (crédits) ; moteur par le port parallèle."
+msgid "Carte d'E/S DirectInput « SEGA IO Controller », Shell de Sega (crédits) ; carte moteur de la borne, simulée, ou force calculée par le jeu (option FFB)."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:37
-msgid "Carte d'E/S USB (Happ UGCI) ; moteur par le port parallèle. Menu de service : GameShell.exe."
+msgid "Carte d'E/S USB (Happ UGCI) ; moteur par le port parallèle."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:39
@@ -2171,7 +2171,11 @@ msgstr ""
 msgid "Carte JVS (pilote mxjvs), carte de pilotage ; lecteur de cartes derrière picodaemon.exe."
 msgstr ""
 
-#: src/launcher/gamelist.cpp:48 src/launcher/gamelist.cpp:50
+#: src/launcher/gamelist.cpp:48
+msgid "Carte d'E/S DirectInput « SEGA IO Controller » ; force du volant calculée par le jeu."
+msgstr ""
+
+#: src/launcher/gamelist.cpp:50
 msgid "Carte d'E/S DirectInput « SEGA IO Controller » ; moteur par le port parallèle."
 msgstr ""
 
@@ -2184,7 +2188,7 @@ msgid "Carte JVS (pilote mxjvs), carte de pilotage. Menu de service : gametest.e
 msgstr ""
 
 #: src/launcher/gamelist.cpp:57
-msgid "Carte JVS, levier en H ; la carte moteur de Sega Rally (Model 2) jouée d'après la commande du jeu."
+msgid "Carte JVS, levier en H ; la carte moteur de la borne, simulée."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:59
@@ -2216,7 +2220,7 @@ msgid "Carte ACIO de Konami, son volant."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:77
-msgid "Programme jgt.dll lancé par wl_avsboot.exe (AVS, e-Amusement hors ligne : SERVICE sur l'avertissement réseau). Cartes ACIO de Konami : HBHI (boutons, levier de vitesses, monnayeur) et HGTH (volant, pédales, moteur du volant), lecteur de cartes. Vue 2D au lancement (option)."
+msgid "Programme jgt.dll lancé par wl_avsboot.exe (AVS, e-Amusement hors ligne). Cartes ACIO de Konami : HBHI (boutons, levier de vitesses, monnayeur) et HGTH (volant, pédales, moteur du volant), lecteur de cartes. Vue 2D au lancement (option)."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:83
@@ -2320,7 +2324,7 @@ msgid "Sega Nu (64 bits)"
 msgstr ""
 
 #: src/launcher/gamelist.cpp:156 src/launcher/gamelist.cpp:159
-msgid "Plateforme Nu (amdaemon, carte AMEX), carte JVS, levier en H, moteur du volant (COM1), lampes (COM11), server box du magasin : partie invité ; les cartes Aime attendent le serveur en ligne du jeu."
+msgid "Plateforme Nu (amdaemon, carte AMEX), carte JVS, levier en H, carte du volant (COM1), lampes (COM11), server box du magasin. Cartes Aime et profils avec un serveur (TITLE_HOST) ; sans lui, partie invité."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:162
@@ -2332,26 +2336,26 @@ msgid "Sega ALLS (64 bits)"
 msgstr ""
 
 #: src/launcher/gamelist.cpp:165
-msgid "Plateforme ALLS (amdaemon), borne seule, complète (tableau de bord : boutons du volant, vitesse ; carte LED) ou mini (option CABINET) ; ALL.Net, Aime et le serveur de titre joués sur ce PC : partie invité (course, résultats, game over), retour de force par la carte du volant sur COM1. Reste le serveur de matching (GAME SERVER BAD, pas de course en réseau)."
+msgid "Plateforme ALLS (amdaemon), borne complète (tableau de bord : boutons du volant, vitesse ; carte LED) ou mini (option CABINET), retour de force par la carte du volant sur COM1. Cartes Aime et profils avec un serveur (TITLE_HOST) ; sans lui, partie invité. Le serveur de matching ne trouve pas d'adversaire : pas de course en ligne."
 msgstr ""
 
 #: src/launcher/gamelist.cpp:172
-msgid "Plateforme ALLS (amdaemon), carte d'E/S IO4, levier en H, lecteur Aime (COM3), carte moteur 838-15069 (COM1 : couple, vibration, amortisseur), lampes (COM2) ; en ligne sur ArcServer ou ARTEMiS (TITLE_SERVER). À essayer."
+msgid "Plateforme ALLS (amdaemon), carte d'E/S IO4, levier en H, lecteur Aime (COM3), carte moteur (COM1), lampes (COM2). Cartes et profils avec un serveur, ArcServer ou ARTEMiS (TITLE_HOST) ; sans lui, ALL.Net et Aime répondus sur ce PC. À essayer."
 msgstr ""
 
-#: src/launcher/gamelist.cpp:175 src/launcher/gamelist.cpp:179 src/launcher/gamelist.cpp:184
+#: src/launcher/gamelist.cpp:176 src/launcher/gamelist.cpp:180 src/launcher/gamelist.cpp:185
 msgid "Namco System ES3X (64 bits)"
 msgstr ""
 
-#: src/launcher/gamelist.cpp:176
-msgid "Clé HASP (identifiant 2808), carte JVS Namco, terminal de salle joué, lecteur Banapass sans carte, hors ligne (sans ALL.Net) : course en mode Story. Retour de force par la carte du volant sur COM1, une fois STEERING POWER mis à ON dans le menu de test. Restent les cartes et la caméra."
+#: src/launcher/gamelist.cpp:177
+msgid "Clé HASP (identifiant 2808), carte JVS Namco, terminal de salle joué, lecteur Banapass (carte émulée ou vraie) : course en mode Story, levier en H. Retour de force par la carte du volant sur COM1, une fois STEERING POWER mis à ON dans le menu de test. Reste la caméra ; le jeu en ligne (cartes, profils) n'est pas vérifié."
 msgstr ""
 
-#: src/launcher/gamelist.cpp:181
+#: src/launcher/gamelist.cpp:182
 msgid "Clé HASP (identifiant 2783), carte JVS Namco, terminal de salle joué : course en mode Story, levier en H. Retour de force par la carte du volant sur COM1, une fois STEERING POWER mis à ON dans le menu de test. Restent le lecteur de cartes et la caméra."
 msgstr ""
 
-#: src/launcher/gamelist.cpp:185
+#: src/launcher/gamelist.cpp:186
 msgid "Clé HASP, carte JVS Namco, terminal de salle joué : course en mode Story, levier en H. Retour de force par la carte du volant sur COM1, une fois « ステアリング反力の使用 » mis à ON dans le menu de test. Restent le lecteur de cartes et la caméra."
 msgstr ""
 
@@ -2393,7 +2397,7 @@ msgid "Jouable, avec des réserves"
 msgstr ""
 
 #: src/launcher/picker.cpp:598
-msgid "En cours : ne se joue pas encore"
+msgid "En cours : seule la course se joue"
 msgstr ""
 
 #: src/launcher/picker.cpp:605
