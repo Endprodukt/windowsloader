@@ -5,6 +5,7 @@
 
 #include "d3dx9.hpp"
 #include "d3d8to9.hpp"
+#include "d3d8to9_scale.hpp" // windowsloader: the picture drawn at another size
 #include <regex>
 #include <assert.h>
 
@@ -72,8 +73,37 @@ Direct3DDevice8::Direct3DDevice8(Direct3D8 *d3d, IDirect3DDevice9 *ProxyInterfac
 	const float DepthBias = -0.0f;
 	ProxyInterface->SetRenderState(D3DRS_DEPTHBIAS, *(const DWORD *)&DepthBias);
 }
+// windowsloader: the vertex buffer of stream 0 as the game set it, and its vertices' place (its
+// copy of a write only buffer, d3d8to9_scale.cpp's wide screen)
+static Direct3DVertexBuffer8 *g_rsStream;
+static UINT g_rsStride;
+
+static UINT rs_count(D3DPRIMITIVETYPE type, UINT prims)
+{
+	switch (type)
+	{
+	case D3DPT_POINTLIST: return prims;
+	case D3DPT_LINELIST: return prims * 2;
+	case D3DPT_LINESTRIP: return prims + 1;
+	case D3DPT_TRIANGLELIST: return prims * 3;
+	default: return prims + 2;
+	}
+}
+
+static const void *rs_vertices(INT first, UINT count)
+{
+	if (!wl_rs_wide() || !g_rsStream || !g_rsStride || first < 0)
+		return nullptr;
+	const BYTE *data = g_rsStream->ShadowData();
+	if (!data || ((size_t)first + count) * g_rsStride > g_rsStream->ShadowSize())
+		return nullptr;
+	return data + (size_t)first * g_rsStride;
+}
+
 Direct3DDevice8::~Direct3DDevice8()
 {
+	wl_rs_device_gone(ProxyInterface); // windowsloader
+	g_rsStream = nullptr;
 	delete ProxyAddressLookupTable;
 }
 
@@ -102,7 +132,8 @@ ULONG STDMETHODCALLTYPE Direct3DDevice8::AddRef()
 	ULONG LastRefCount = ProxyInterface->AddRef();
 
 	// Shaders and state blocks increase ref counter in d3d9 but not in d3d8
-	DWORD ExtraRefs = VertexShaderAndDeclarationCount + PixelShaderHandles.size() + StateBlockTokens.size();
+	DWORD ExtraRefs = VertexShaderAndDeclarationCount + PixelShaderHandles.size() + StateBlockTokens.size() +
+		wl_rs_device_refs(ProxyInterface); // windowsloader: the render scale's shaders
 	if (ExtraRefs <= LastRefCount)
 	{
 		LastRefCount = LastRefCount - ExtraRefs;
@@ -119,7 +150,8 @@ ULONG STDMETHODCALLTYPE Direct3DDevice8::Release()
 
 	// Shaders and StateBlocks are destroyed alongside the device that created them in D3D8 but not in D3D9
 	// so we need to Release any remaining shaders or state blocks when the device is released to mirror that behaviour
-	DWORD ExtraRefs = VertexShaderAndDeclarationCount + PixelShaderHandles.size() + StateBlockTokens.size();
+	DWORD ExtraRefs = VertexShaderAndDeclarationCount + PixelShaderHandles.size() + StateBlockTokens.size() +
+		wl_rs_device_refs(ProxyInterface); // windowsloader: the render scale's shaders
 	if (ExtraRefs <= LastRefCount)
 	{
 		LastRefCount = LastRefCount - ExtraRefs;
@@ -127,6 +159,7 @@ ULONG STDMETHODCALLTYPE Direct3DDevice8::Release()
 		{
 			// Release shaders and state blocks when only one reference is left
 			ReleaseShadersAndStateBlocks();
+			wl_rs_device_gone(ProxyInterface); // windowsloader
 		}
 	}
 
@@ -249,11 +282,14 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::Reset(D3DPRESENT_PARAMETERS8 *pPresen
 
 	D3DPRESENT_PARAMETERS PresentParams;
 	ConvertPresentParameters(*pPresentationParameters, PresentParams);
+	wl_rs_present(PresentParams); // windowsloader: its back buffer at the size chosen
 
 	const HRESULT hr = ProxyInterface->Reset(&PresentParams);
 
 	if (SUCCEEDED(hr))
 	{
+		wl_rs_device_reset(); // windowsloader
+		wl_rs_target_changed(ProxyInterface);
 		// The default value of D3DRS_POINTSIZE_MIN is 0.0f in D3D8,
 		// whereas in D3D9 it is 1.0f, so adjust it as needed
 		ProxyInterface->SetRenderState(D3DRS_POINTSIZE_MIN, (DWORD) 0.0f);
@@ -269,6 +305,15 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::Present(const RECT *pSourceRect, cons
 {
 	UNREFERENCED_PARAMETER(pDirtyRegion);
 
+	wl_rs_before_present(ProxyInterface); // windowsloader: wide screen's menus, its race or not
+	// windowsloader: the part of the back buffer shown, in its pixels
+	RECT Source;
+	if (pSourceRect != nullptr && wl_rs_active())
+	{
+		Source = *pSourceRect;
+		wl_rs_scale_rect(Source, true);
+		pSourceRect = &Source;
+	}
 	return ProxyInterface->Present(pSourceRect, pDestRect, hDestWindowOverride, nullptr);
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::GetBackBuffer(UINT iBackBuffer, D3DBACKBUFFER_TYPE Type, IDirect3DSurface8 **ppBackBuffer)
@@ -309,6 +354,10 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateTexture(UINT Width, UINT Height
 		return D3DERR_INVALIDCALL;
 
 	*ppTexture = nullptr;
+
+	// windowsloader: a render target of the game's size at the size chosen
+	if (Usage & (D3DUSAGE_RENDERTARGET | D3DUSAGE_DEPTHSTENCIL))
+		wl_rs_create(Width, Height);
 
 	if (Pool == D3DPOOL_DEFAULT)
 	{
@@ -433,6 +482,7 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateRenderTarget(UINT Width, UINT H
 
 	IDirect3DSurface9 *SurfaceInterface = nullptr;
 
+	wl_rs_create(Width, Height); // windowsloader
 	const HRESULT hr = ProxyInterface->CreateRenderTarget(Width, Height, Format, MultiSample, 0, Lockable, &SurfaceInterface, nullptr);
 	if (FAILED(hr))
 		return hr;
@@ -453,6 +503,7 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateDepthStencilSurface(UINT Width,
 
 	IDirect3DSurface9 *SurfaceInterface = nullptr;
 
+	wl_rs_create(Width, Height); // windowsloader
 	const HRESULT hr = ProxyInterface->CreateDepthStencilSurface(Width, Height, Format, MultiSample, 0, ZBufferDiscarding, &SurfaceInterface, nullptr);
 	if (FAILED(hr))
 		return hr;
@@ -519,6 +570,10 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CopyRects(IDirect3DSurface8 *pSourceS
 	{
 		RECT SourceRect, DestinationRect;
 
+		// windowsloader: the rectangles in the game's pixels, then each in its surface's
+		UINT SourceWidth = SourceDesc.Width, SourceHeight = SourceDesc.Height;
+		wl_rs_desc(SourceWidth, SourceHeight);
+
 		if (pSourceRectsArray != nullptr)
 		{
 			SourceRect = pSourceRectsArray[i];
@@ -526,9 +581,9 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CopyRects(IDirect3DSurface8 *pSourceS
 		else
 		{
 			SourceRect.left = 0;
-			SourceRect.right = SourceDesc.Width;
+			SourceRect.right = SourceWidth;
 			SourceRect.top = 0;
-			SourceRect.bottom = SourceDesc.Height;
+			SourceRect.bottom = SourceHeight;
 		}
 
 		if (pDestPointsArray != nullptr)
@@ -543,12 +598,19 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CopyRects(IDirect3DSurface8 *pSourceS
 			DestinationRect = SourceRect;
 		}
 
+		const bool SourceScaled = wl_rs_scaled(SourceDesc.Width, SourceDesc.Height), DestinationScaled = wl_rs_scaled(DestinationDesc.Width, DestinationDesc.Height);
+		if (SourceScaled)
+			wl_rs_scale_rect(SourceRect);
+		if (DestinationScaled)
+			wl_rs_scale_rect(DestinationRect);
+		const bool Stretched = SourceScaled != DestinationScaled;
+
 		if (SourceDesc.Pool == D3DPOOL_MANAGED || DestinationDesc.Pool != D3DPOOL_DEFAULT)
 		{
 			hr = D3DERR_INVALIDCALL;
 			if (D3DXLoadSurfaceFromSurface != nullptr)
 			{
-				if (SUCCEEDED(D3DXLoadSurfaceFromSurface(pDestinationSurfaceImpl->GetProxyInterface(), nullptr, &DestinationRect, pSourceSurfaceImpl->GetProxyInterface(), nullptr, &SourceRect, D3DX_FILTER_NONE, 0)))
+				if (SUCCEEDED(D3DXLoadSurfaceFromSurface(pDestinationSurfaceImpl->GetProxyInterface(), nullptr, &DestinationRect, pSourceSurfaceImpl->GetProxyInterface(), nullptr, &SourceRect, Stretched ? D3DX_FILTER_LINEAR : D3DX_FILTER_NONE, 0)))
 				{
 					// Explicitly call AddDirtyRect on the surface
 					void *pContainer = nullptr;
@@ -564,7 +626,12 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CopyRects(IDirect3DSurface8 *pSourceS
 		}
 		else if (SourceDesc.Pool == D3DPOOL_DEFAULT)
 		{
-			hr = ProxyInterface->StretchRect(pSourceSurfaceImpl->GetProxyInterface(), &SourceRect, pDestinationSurfaceImpl->GetProxyInterface(), &DestinationRect, D3DTEXF_NONE);
+			hr = ProxyInterface->StretchRect(pSourceSurfaceImpl->GetProxyInterface(), &SourceRect, pDestinationSurfaceImpl->GetProxyInterface(), &DestinationRect, Stretched ? D3DTEXF_LINEAR : D3DTEXF_NONE);
+		}
+		else if (SourceDesc.Pool == D3DPOOL_SYSTEMMEM && Stretched && D3DXLoadSurfaceFromSurface != nullptr)
+		{
+			// windowsloader: a copy between sizes (UpdateSurface does not stretch)
+			hr = D3DXLoadSurfaceFromSurface(pDestinationSurfaceImpl->GetProxyInterface(), nullptr, &DestinationRect, pSourceSurfaceImpl->GetProxyInterface(), nullptr, &SourceRect, D3DX_FILTER_LINEAR, 0);
 		}
 		else if (SourceDesc.Pool == D3DPOOL_SYSTEMMEM)
 		{
@@ -653,6 +720,7 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::SetRenderTarget(IDirect3DSurface8 *pR
 		hr = ProxyInterface->SetRenderTarget(0, pRenderTargetImpl->GetProxyInterface());
 		if (FAILED(hr))
 			return hr;
+		wl_rs_target_changed(ProxyInterface); // windowsloader
 	}
 
 	if (pNewZStencil != nullptr)
@@ -716,14 +784,27 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::EndScene()
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::Clear(DWORD Count, const D3DRECT *pRects, DWORD Flags, D3DCOLOR Color, float Z, DWORD Stencil)
 {
+	// windowsloader: its rectangles in the scaled target's pixels
+	std::vector<D3DRECT> Rects;
+	if (Count != 0 && pRects != nullptr && wl_rs_target(ProxyInterface))
+	{
+		Rects.assign(pRects, pRects + Count);
+		for (D3DRECT &Rect : Rects)
+			wl_rs_scale_d3drect(Rect);
+		pRects = Rects.data();
+	}
 	return ProxyInterface->Clear(Count, pRects, Flags, Color, Z, Stencil);
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::SetTransform(D3DTRANSFORMSTATETYPE State, const D3DMATRIX *pMatrix)
 {
+	if (State == D3DTS_PROJECTION && pMatrix != nullptr)
+		wl_rs_projection(*pMatrix); // windowsloader
 	return ProxyInterface->SetTransform(State, pMatrix);
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::GetTransform(D3DTRANSFORMSTATETYPE State, D3DMATRIX *pMatrix)
 {
+	if (State == D3DTS_PROJECTION && pMatrix != nullptr && wl_rs_game_projection(*pMatrix))
+		return D3D_OK; // windowsloader: the one the game set
 	return ProxyInterface->GetTransform(State, pMatrix);
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::MultiplyTransform(D3DTRANSFORMSTATETYPE State, const D3DMATRIX *pMatrix)
@@ -740,14 +821,22 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::SetViewport(const D3DVIEWPORT8 *pView
 
 		pCurrentRenderTarget->Release();
 
+		// windowsloader: checked against the target's size as the game knows it
+		wl_rs_desc(Desc.Width, Desc.Height);
 		if (pViewport->Y + pViewport->Height > Desc.Height || pViewport->X + pViewport->Width > Desc.Width)
 			return D3DERR_INVALIDCALL;
 	}
 
-	return ProxyInterface->SetViewport(pViewport);
+	// windowsloader: into a scaled target, scaled (the game's own kept for GetViewport)
+	D3DVIEWPORT9 Viewport = *pViewport;
+	wl_rs_viewport(ProxyInterface, Viewport);
+	return ProxyInterface->SetViewport(&Viewport);
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::GetViewport(D3DVIEWPORT8 *pViewport)
 {
+	// windowsloader: the one the game set
+	if (pViewport != nullptr && wl_rs_game_viewport(*pViewport))
+		return D3D_OK;
 	return ProxyInterface->GetViewport(pViewport);
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::SetMaterial(const D3DMATERIAL8 *pMaterial)
@@ -1194,25 +1283,37 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::GetCurrentTexturePalette(UINT *pPalet
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType, UINT StartVertex, UINT PrimitiveCount)
 {
 	ApplyClipPlanes();
+	WlRsDraw Scaled; // windowsloader: pretransformed vertices placed in the scaled target
+	wl_rs_draw_begin(ProxyInterface, Scaled, rs_vertices(StartVertex, rs_count(PrimitiveType, PrimitiveCount)), g_rsStride, rs_count(PrimitiveType, PrimitiveCount));
 	ProxyInterface->DrawPrimitive(PrimitiveType, StartVertex, PrimitiveCount);
+	wl_rs_draw_end(ProxyInterface, Scaled);
 	return D3D_OK;
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::DrawIndexedPrimitive(D3DPRIMITIVETYPE PrimitiveType, UINT MinIndex, UINT NumVertices, UINT StartIndex, UINT PrimitiveCount)
 {
 	ApplyClipPlanes();
+	WlRsDraw Scaled; // windowsloader
+	wl_rs_draw_begin(ProxyInterface, Scaled, rs_vertices(CurrentBaseVertexIndex + MinIndex, NumVertices), g_rsStride, NumVertices);
 	ProxyInterface->DrawIndexedPrimitive(PrimitiveType, CurrentBaseVertexIndex, MinIndex, NumVertices, StartIndex, PrimitiveCount);
+	wl_rs_draw_end(ProxyInterface, Scaled);
 	return D3D_OK;
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::DrawPrimitiveUP(D3DPRIMITIVETYPE PrimitiveType, UINT PrimitiveCount, const void *pVertexStreamZeroData, UINT VertexStreamZeroStride)
 {
 	ApplyClipPlanes();
+	WlRsDraw Scaled; // windowsloader
+	wl_rs_draw_begin(ProxyInterface, Scaled, pVertexStreamZeroData, VertexStreamZeroStride, rs_count(PrimitiveType, PrimitiveCount));
 	ProxyInterface->DrawPrimitiveUP(PrimitiveType, PrimitiveCount, pVertexStreamZeroData, VertexStreamZeroStride);
+	wl_rs_draw_end(ProxyInterface, Scaled);
 	return D3D_OK;
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::DrawIndexedPrimitiveUP(D3DPRIMITIVETYPE PrimitiveType, UINT MinVertexIndex, UINT NumVertexIndices, UINT PrimitiveCount, const void *pIndexData, D3DFORMAT IndexDataFormat, const void *pVertexStreamZeroData, UINT VertexStreamZeroStride)
 {
 	ApplyClipPlanes();
+	WlRsDraw Scaled; // windowsloader
+	wl_rs_draw_begin(ProxyInterface, Scaled, pVertexStreamZeroData ? (const char *)pVertexStreamZeroData + (size_t)MinVertexIndex * VertexStreamZeroStride : nullptr, VertexStreamZeroStride, NumVertexIndices);
 	ProxyInterface->DrawIndexedPrimitiveUP(PrimitiveType, MinVertexIndex, NumVertexIndices, PrimitiveCount, pIndexData, IndexDataFormat, pVertexStreamZeroData, VertexStreamZeroStride);
+	wl_rs_draw_end(ProxyInterface, Scaled);
 	return D3D_OK;
 }
 HRESULT STDMETHODCALLTYPE Direct3DDevice8::ProcessVertices(UINT SrcStartIndex, UINT DestIndex, UINT VertexCount, IDirect3DVertexBuffer8 *pDestBuffer, DWORD Flags)
@@ -1830,6 +1931,8 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::SetStreamSource(UINT StreamNumber, ID
 	IDirect3DVertexBuffer9 *pStreamDataImpl = nullptr;
 	if (pStreamData != nullptr)
 		pStreamDataImpl = static_cast<Direct3DVertexBuffer8 *>(pStreamData)->GetProxyInterface();
+	if (StreamNumber == 0 && wl_rs_wide()) // windowsloader: where its pretransformed vertices lie (wl_rs_draw_begin)
+		g_rsStream = static_cast<Direct3DVertexBuffer8 *>(pStreamData), g_rsStride = Stride;
 
 	return ProxyInterface->SetStreamSource(StreamNumber, pStreamDataImpl, 0, Stride);
 }

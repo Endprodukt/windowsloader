@@ -300,6 +300,17 @@ To decide:
   - Bug: a crash in Windows' heap seen once in a link.
 - **Dirty Drivin'**
   - Limit: CRANK FORWARD only comes from the cabinet's own board.
+- **The Fast and the Furious, Drift, SuperCars: internal resolution and wide screen** (d3d8to9_scale.cpp)
+  - Not checked: objects culled by the game at the race's widened sides (none seen in the shots); the service
+    menu, the high score entry and a linked race at a larger size; SuperCars' demo race (its mode not seen yet).
+  - Limit: a race piece is placed by where its draw lies (left third, right third, middle, whole width), as
+    OutRun 2's in linuxloader; a draw that holds pieces of both sides would stay in the middle.
+  - Limit (d3d8to9_scale.cpp, from the review): a state block that records a viewport or the projection
+    keeps the menu's or the race's mapping of its recording; a pretransformed draw whose texture stage reads
+    another stage's coordinates (D3DTSS_TEXCOORDINDEX) gets none through our shader; a render target texture
+    of the game's size drawn full screen out of the race, in wide screen, would show the bars. None seen in
+    the three games.
+  - Limit: SuperCars at a larger size draws one screen (its triple screen width, 4080, not kept).
 - **All**
   - Not done: the volume buttons are kept to the service menu in five games only (Dirty Drivin', The Fast and the
     Furious, Drift, Super Bikes and Super Bikes 2).

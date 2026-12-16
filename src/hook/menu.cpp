@@ -1517,8 +1517,9 @@ static void page_display(void)
         aspects[i] = wl_tr(aspectTexts[i]);
     for (int i = 0; i < WL_MODE_COUNT; i++)
         modes[i] = wl_tr(modeTexts[i]);
-    static const int sizes[][2] = {{0, 0},     {640, 480},   {800, 600},   {1024, 768},  {1280, 720},  {1280, 1024}, {1360, 768},
-                                   {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
+    static const int sizes[][2] = {{0, 0},      {640, 480},   {800, 600},   {1024, 768},  {1280, 720},  {1280, 1024},
+                                   {1360, 768},  {1366, 768},  {1600, 900},  {1600, 1200}, {1920, 1080}, {1920, 1440},
+                                   {2560, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}, {5120, 2160}};
     int aspect = wl_display_aspect(), mode = wl_display_mode(), choice = 0;
     for (int i = 0; i < (int)(sizeof choices / sizeof choices[0]); i++)
         if (choices[i] == (aspect == WL_ASPECT_4_3_LETTERBOX ? WL_ASPECT_4_3 : aspect))
@@ -1612,8 +1613,14 @@ static void page_display(void)
                 snprintf(name, sizeof name, "%dx%d", sizes[i][0], sizes[i][1]);
             else
                 snprintf(name, sizeof name, "%s", wl_tr("Native"));
-            if (ImGui::Selectable(name, i == current))
+            // wider than 16:9: only for the games whose wide picture was tested
+            const bool ultraWide = sizes[i][0] * 9 > sizes[i][1] * 16 * 101 / 100;
+            if (ImGui::Selectable(name, i == current, ultraWide && !wl_display_wide_supported() ? ImGuiSelectableFlags_Disabled : 0))
                 wl_display_set_internal(sizes[i][0], sizes[i][1]);
+            if (ultraWide && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("%s", wl_display_wide_supported()
+                                            ? wl_tr("Avec l'option du jeu « Écran large » : la course à cette largeur.")
+                                            : wl_tr("Pas d'image plus large que 16:9 pour ce jeu."));
         }
         ImGui::EndCombo();
     }

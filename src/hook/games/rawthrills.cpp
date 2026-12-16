@@ -81,6 +81,7 @@
 #include "link.h"
 #include "log.h"
 #include "rtprofiles.h"
+#include "settings.h"
 #include "vdev.h"
 #include "vscreen.h"
 #include "wlshared.h"
@@ -1326,6 +1327,69 @@ static DWORD WINAPI sc_thread(void *)
     }
 }
 
+// Its picture: 1360x768 (0x730F24, its -res1 to -res5760 arguments' choice; its 2D laid out in
+// those pixels), drawn in the top left corner of a 1920x1080 device in its -stretch mode (+0xabc2e;
+// 3x as wide with its triple screen flag) and presented from there (+0xac7a2, a source rectangle of
+// 1360x768). [Display] WIDTH x HEIGHT: its device made at its picture's size (the copy of 0x730F24
+// in its display's +0x744, +0x748), then that drawn larger by d3d8to9 (wl_d3d8_render_scale)
+static const Site SC_PICTURE_SIZE = {0x730f24, {0x50, 0x05, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00}, 8};
+static const Site SC_STRETCH_W = {0x4abc33, {0xf7, 0xd8, 0x1b, 0xc0, 0x25, 0x00, 0x0f, 0x00, 0x00, 0x05, 0x80, 0x07, 0x00, 0x00}, 14};
+static const Site SC_STRETCH_H = {0x4abc46, {0xc7, 0x05, 0x3c, 0x03, 0x78, 0x04, 0x38, 0x04, 0x00, 0x00}, 10};
+
+static int g_scResolution; // its sites found: [Display] WIDTH x HEIGHT taken once the settings are read
+
+// Wide screen's race (d3d8to9_scale.cpp): each game's mode, the one its race is drawn in (its demo's
+// too); found by its values at each screen (attract, track choice, upgrades, race, results)
+static int fnf_race(void)
+{
+    return *(volatile int *)0x5ab0ac == 13; // 0 high scores, 4 track choice, 13 race, 14 results, 15 continue
+}
+
+static int drift_race(void)
+{
+    return *(volatile int *)0x59a3d0 == 12; // 0 attract, 3 stage choice, 6 upgrades, 12 race
+}
+
+static int sc_race(void)
+{
+    return *(volatile int *)0x76f1b4 == 13; // 0 attract, 3 stage choice, 6 upgrades, 13 race
+}
+
+static void sc_resolution(void)
+{
+    const Site *sites[] = {&SC_PICTURE_SIZE, &SC_STRETCH_W, &SC_STRETCH_H};
+    g_scResolution = sites_ok(sites, 3);
+    if (g_scResolution)
+    {
+        wl_display_set_internal_supported(1);
+        wl_display_set_wide_supported(1); // its WIDE_SCREEN option (rt_settings)
+    }
+}
+
+// With the settings read (after the patches): its device at its picture's size, drawn larger
+static void sc_resolution_settings(void)
+{
+    int w = wl_settings_get_int("Display", "WIDTH", 0);
+    int h = wl_settings_get_int("Display", "HEIGHT", 0);
+    if (!g_scResolution || w < 320 || h < 240)
+        return;
+    // an argument of its own, " -res..." (not a path that holds it)
+    const char *cmd = GetCommandLineA(), *res = cmd;
+    while ((res = strstr(res, "-res")) != NULL && res > cmd && res[-1] != ' ' && res[-1] != '\t')
+        res += 4;
+    if (res)
+    {
+        wl_log("rawthrills: %s: started with its own -res argument: [Display] WIDTH x HEIGHT not applied", g_title);
+        return;
+    }
+    // mov eax, [esi+0x744]; mov edx, [esi+0x748]; nop; nop; (its mov [0x4780338], eax); mov [0x478033c], edx
+    static const unsigned char width[14] = {0x8b, 0x86, 0x44, 0x07, 0x00, 0x00, 0x8b, 0x96, 0x48, 0x07, 0x00, 0x00, 0x90, 0x90};
+    static const unsigned char height[10] = {0x89, 0x15, 0x3c, 0x03, 0x78, 0x04, 0x90, 0x90, 0x90, 0x90};
+    put(SC_STRETCH_W.va, width, sizeof width, "-stretch device at its picture's size (width)");
+    put(SC_STRETCH_H.va, height, sizeof height, "-stretch device at its picture's size (height)");
+    wl_d3d8_render_scale(1360, 768, w, h, wl_game_option_bool("WIDE_SCREEN") ? sc_race : NULL);
+}
+
 static int install_supercars(void)
 {
     const Site *sites[] = {&SC_SET_CONTROL, &SC_INPUT_INIT, &SC_BOARD_ON, &SC_BOARD_SEND, &SC_BASE_PATH, &SC_FFB};
@@ -1337,6 +1401,7 @@ static int install_supercars(void)
     put(SC_BOARD_SEND.va, &ret, 1, "USB board's messages (dropped)");
     put(SC_BASE_PATH.va, RET0, 3, "files' base path (left empty)");
     redirect(SC_FFB.va, (void *)sc_force, "force board's force");
+    sc_resolution();
     CloseHandle(CreateThread(NULL, 0, sc_thread, NULL, 0, NULL));
     wl_inputs_set_table(g_scInputs, SC_COUNT);
     wl_game_set_boards("Controls on Raw Thrills H2O USB board (the game's SetControl called)",
@@ -2566,6 +2631,15 @@ static int rt_card_held(void)
 
 static void rt_settings(void)
 {
+    if (g_family == FAM_SUPERCARS)
+        sc_resolution_settings();
+    // The Fast and the Furious and Drift: their 640x480 drawn at [Display] WIDTH x HEIGHT
+    if (g_family == FAM_JAMMA && (g_jamma == &g_fnf || g_jamma == &g_drift))
+    {
+        int w = wl_settings_get_int("Display", "WIDTH", 0), h = wl_settings_get_int("Display", "HEIGHT", 0);
+        if (w >= 320 && h >= 240)
+            wl_d3d8_render_scale(640, 480, w, h, !wl_game_option_bool("WIDE_SCREEN") ? NULL : g_jamma == &g_fnf ? fnf_race : drift_race);
+    }
     int linked = wl_link_settings(GetModuleHandleW(NULL));
     if (g_family == FAM_DIRTYDRIVIN)
         dd_machine_id(linked);
@@ -2680,6 +2754,11 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
     case FAM_JAMMA:
     case FAM_NICKTOONS:
         ok = install_jamma(k->jamma, k->family == FAM_NICKTOONS);
+        if (ok && (k->jamma == &g_fnf || k->jamma == &g_drift))
+        {
+            wl_display_set_internal_supported(1); // drawn larger by d3d8to9 (rt_settings)
+            wl_display_set_wide_supported(1);     // its WIDE_SCREEN option
+        }
         if (ok && k->jamma == &g_superbikes)
         {
             // as Drift's (+0x4c251, the volume change at the buttons' repeat; its menus: VIEW up,

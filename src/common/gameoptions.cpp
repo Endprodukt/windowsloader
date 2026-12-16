@@ -693,6 +693,12 @@ static const WlGameOption g_batmanOptions[] = {
 // rawthrills.cpp's The Fast and the Furious, Drift, SuperCars: the link, the Aime card
 static const WlGameOption g_rtcardOptions[] = {
     LINK_OPTION(8),
+    // rawthrills.cpp's wide screen (d3d8to9_scale.cpp), as linuxloader's OutRun 2's WIDE_SCREEN
+    {"WIDE_SCREEN", WL_N("Écran large"),
+     WL_N("Avec une résolution interne plus large que le jeu (16:9, 21:9) : en course, la vue 3D montre plus sur les côtés et "
+          "les côtés du HUD vont aux bords de l'écran ; les menus gardent la forme du jeu au milieu, bandes noires sur les "
+          "côtés. Décoché : l'image du jeu, à sa forme."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 1, NULL},
     {"AIME_ACCESS_CODE", WL_N("Numéro de carte Aime"), g_aimeCodeHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 0, NULL},
     WL_CARD_READER_OPTIONS,
     {"ARCSERVER", WL_N("Serveur des profils (ArcServer)"), g_arcserverHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},

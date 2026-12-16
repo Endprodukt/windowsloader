@@ -578,6 +578,18 @@ int wl_display_internal_supported(void)
     return g_internalSupported;
 }
 
+static int g_wideSupported;
+
+void wl_display_set_wide_supported(int supported)
+{
+    g_wideSupported = supported;
+}
+
+int wl_display_wide_supported(void)
+{
+    return g_wideSupported;
+}
+
 void wl_display_internal(int *width, int *height)
 {
     *width = g_width;
