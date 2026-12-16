@@ -1063,16 +1063,48 @@ static void binding_row(int section, int i, const char *name)
     ImGui::PopID();
 }
 
+// The game's own name of a row's input, or ""
+static const char *row_input_name(int section, int i)
+{
+    const WlInput *in = input_for_key(g_rows[section][i].key);
+    return in && in->name ? in->name : "";
+}
+
+// The view buttons kept together: a game whose input View1 also has Button2 and Button3 (The Fast and
+// the Furious, Drift, SuperCars: Vue 1 to 3 on keys apart, ViewChange, View2 or Nitro, View3) lists
+// them under View1's row, in that order.
+static const char *const g_viewFollowers[] = {"Button2", "Button3"};
+
+// The listed row of the game's input name, or -1
+static int row_of_input(int section, const char *name)
+{
+    for (int i = 0; i < g_rowCounts[section]; i++)
+        if (row_kept(g_rows[section][i].key) && !_stricmp(row_input_name(section, i), name))
+            return i;
+    return -1;
+}
+
+static int view_follower(const char *name)
+{
+    for (int k = 0; k < (int)(sizeof g_viewFollowers / sizeof g_viewFollowers[0]); k++)
+        if (!_stricmp(name, g_viewFollowers[k]))
+            return 1;
+    return 0;
+}
+
 // One section's rows on the device's page. A race cabinet is one player, so player 2 is left out
 // and player 1 shares the section's title. Only the actions this game reads are listed.
 static void draw_bindings(int section)
 {
     static const char *labels[2] = {WL_N("Tous les jeux"), WL_N("Conduite")};
     int tableOpen = 0;
+    int viewRow = row_of_input(section, "View1");
     for (int i = 0; i < g_rowCounts[section]; i++)
     {
         if (!row_kept(g_rows[section][i].key))
             continue;
+        if (viewRow >= 0 && view_follower(row_input_name(section, i)))
+            continue; // listed under View1
         int player;
         const char *name = generic_name(g_rows[section][i].key, &player);
         if (!tableOpen)
@@ -1091,6 +1123,13 @@ static void draw_bindings(int section)
         }
         if (tableOpen)
             binding_row(section, i, name);
+        if (tableOpen && i == viewRow)
+            for (int k = 0; k < (int)(sizeof g_viewFollowers / sizeof g_viewFollowers[0]); k++)
+            {
+                int f = row_of_input(section, g_viewFollowers[k]);
+                if (f >= 0)
+                    binding_row(section, f, generic_name(g_rows[section][f].key, &player));
+            }
     }
     if (tableOpen)
         ImGui::EndTable();
