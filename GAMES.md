@@ -12,6 +12,8 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
   and the picker show most of them. `LINK` is not shown for every game: then write it in the file.
 - **Controls**: each key belongs to `controls.ini`. `P1_Steer` also takes `P1_Steer_Left` and
   `P1_Steer_Right`, a pedal `<key>_Digital`, for a keyboard.
+- **Native resolution**: the size the game draws at on its original cabinet, read in its program, its settings
+  or its picture. "To confirm": the copies at hand do not settle it.
 - **Force feedback**, in the table, says where it comes from: *game's torque* (the game computes the force),
   *Sega servoboard* and *drive board, simulated* (the cabinet's board is emulated), *position servo* (the game
   holds the wheel in a position) or *DirectInput effects*. The general settings are in README.md.
@@ -24,57 +26,57 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
 
 ## The games
 
-| Game | `--game` | Platform | State | Force feedback | Local link | Server |
-|---|---|---|---|---|---|---|
-| [Sega Rally 3 (and Revo's tracks)](#sega-rally-3-segarally3) | `segarally3` | Europa-R, 2008 | plays | game's torque | 4 | — |
-| [Sega Racing Classic](#sega-racing-classic-src) | `src` | RingEdge, 2009 | plays | drive board, simulated | 4 | — |
-| [Daytona Championship USA](#daytona-championship-usa-daytona3-and-new-season-edition-daytona3nse) | `daytona3` | Sega PC, 2017 | plays | drive board, simulated, or game's torque | 8 | — |
-| [Daytona Championship USA New Season Edition](#daytona-championship-usa-daytona3-and-new-season-edition-daytona3nse) | `daytona3nse` | Sega PC, 2019 | plays | as above | 8 | — |
-| [Ford Racing Full Blown](#ford-racing-full-blown-fordracing) | `fordracing` | Sega PC, 2006 | plays | game's torque | 8 | — |
-| [GRID](#grid-grid) | `grid` | Europa-R, 2008 | plays | game's torque | 6 | — |
-| [DiRT Showdown](#dirt-showdown-showdown) | `showdown` | Sega PC, 2015 | plays | game's torque | 8 | — |
-| [Sonic & Sega All-Stars Racing](#sonic--sega-all-stars-racing-ssasr) | `ssasr` | RingWide, 2011 | plays | Sega servoboard | 8 | — |
-| [K.O. Drive](#ko-drive-kodrive) | `kodrive` | RingWide, 2013 | plays | Sega servoboard | 6 | — |
-| [Let's Go Safari](#lets-go-safari-lgs) | `lgs` | RingWide, 2014 | plays | vibration only | — | — |
-| [Initial D Arcade Stage 6 AA](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald6` | RingEdge, 2011 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
-| [Initial D Arcade Stage 7 AAX](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald7` | RingEdge, 2012 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
-| [Initial D Arcade Stage 8 Infinity](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald8` | RingEdge, 2014 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
-| [Initial D Arcade Stage Zero Ver.1.31, Ver.2](#initial-d-arcade-stage-zero-ver131-and-ver2-idz) | `idz` | Nu, 2017 | plays, with reservations | Sega servoboard | 2 (in-store battle) | cards |
-| [Initial D THE ARCADE](#initial-d-the-arcade-idac) | `idac` | ALLS, 2021 | to try | Sega motor board | 4, not checked | cards, matching |
-| [Sega World Drivers Championship](#sega-world-drivers-championship-swdc) | `swdc` | ALLS | plays, with reservations | Sega servoboard | not checked | cards |
-| [Storm Racer G](#storm-racer-g-srg) | `srg` | Sega PC | plays, with reservations | position servo | 8 | — |
-| [Mario Kart Arcade GP DX 1.10, 1.18](#mario-kart-arcade-gp-dx-mkdx) | `mkdx` | System ES3 | plays | position servo and vibration | 4 | 1.18 only |
-| [Mario Kart Arcade GP DX 1.05, 1.06, 1.06.35](#mario-kart-arcade-gp-dx-mkdx) | `mkdx` | System ES3 | plays, with reservations (1.06 USA never tried) | position servo and vibration | 4, not checked | — |
-| [Wangan Midnight Maximum Tune 5](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt5` | System ES3X, 2014 | plays, with reservations | position servo and vibration | 4 | — |
-| [Wangan Midnight Maximum Tune 5 DX+](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt5dxp` | System ES3X, 2016 | plays, with reservations | position servo and vibration | 4 | — |
-| [Wangan Midnight Maximum Tune 6](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt6` | System ES3X, 2018 | plays, with reservations | position servo and vibration | 4 | see its sheet |
-| [Battle Gear 4](#battle-gear-4-bg4eng) | `bg4eng` | Type X+, 2006 | plays | game's torque | 4 | — |
-| [Battle Gear 4 Tuned, Pro](#battle-gear-4-tuned-bg4) | `bg4` | Type X+, 2007 | plays | game's torque | 4 | NESYS, not checked |
-| [Chase H.Q. 2](#chase-hq-2-chasehq2) | `chasehq2` | Type X2, 2007 | plays | game's torque | 2 | — |
-| [D1GP Arcade](#d1gp-arcade-d1gp) | `d1gp` | Type X2, 2009 | plays | DirectInput effects | 2 | — |
-| [Valve Limit R](#valve-limit-r-vlimitr) | `vlimitr` | Type X, 2005 | plays | effects of the Taito steering board | 4 | — |
-| [Wacky Races](#wacky-races-wacky) | `wacky` | Type X2 | plays, with reservations | game's torque | 4 | passwords kept |
-| [GTI Club: Supermini Festa!](#gti-club-supermini-festa-gticlub3) | `gticlub3` | Konami PC, 2008 | plays | game's torque | 8 | — |
-| [Road Fighters 3D](#road-fighters-3d-rf3d) | `rf3d` | Konami PC, 2010 | plays | game's torque | 4 | — |
-| [Thrill Drive 4: Crazy Streets](#thrill-drive-4-crazy-streets-td4) | `td4` | Konami PC, 2007 | plays | game's torque and vibration | — | — |
-| [The Fast and the Furious](#the-fast-and-the-furious-fnf) | `fnf` | Raw Thrills PC, 2004 | plays | game's torque | 8 | card profiles |
-| [The Fast and the Furious Drift](#the-fast-and-the-furious-drift-fnfdrift) | `fnfdrift` | Raw Thrills PC, 2007 | plays | game's torque | 8 | card profiles |
-| [The Fast and the Furious Super Bikes](#the-fast-and-the-furious-super-bikes-fnfsb) | `fnfsb` | Raw Thrills PC, 2006 | plays | none | 8 | — |
-| [The Fast and the Furious Super Bikes 2](#the-fast-and-the-furious-super-bikes-2-fnfsb2) | `fnfsb2` | Raw Thrills PC, 2010 | plays | none | 8 | — |
-| [The Fast and the Furious SuperCars](#the-fast-and-the-furious-supercars-fnfsc) | `fnfsc` | Raw Thrills PC, 2010 | plays | game's torque | 8 | card profiles |
-| [Nicktoons Nitro Racing](#nicktoons-nitro-racing-nicktoons) | `nicktoons` | Raw Thrills PC, 2009 | plays | game's torque | 8 | — |
-| [H2Overdrive](#h2overdrive-h2overdrive) | `h2overdrive` | Raw Thrills PC, 2009 | plays | game's torque | 8 | — |
-| [Dirty Drivin'](#dirty-drivin-dirtydrivin) | `dirtydrivin` | Raw Thrills PC, 2011 | plays | game's torque | 8 | card profiles |
-| [Cars](#cars-cars) | `cars` | Raw Thrills PC, 2012 | plays | game's torque | 8 | — |
-| [Batman](#batman-batman) | `batman` | Raw Thrills PC, 2013 | plays | game's torque | 8 | card profiles |
-| [Winter X Games SnoCross](#winter-x-games-snocross-snocross) | `snocross` | Raw Thrills PC, 2022 | plays | game's torque | 8 | — |
-| [Crazy Ride](#crazy-ride-crazyride) | `crazyride` | UNIS PC | plays | spring and shake | 8 | — |
-| [Crazy Speed Arcade](#crazy-speed-arcade-crazyspeed) | `crazyspeed` | UNIS PC, 2010 | plays | game's torque and vibration | 8 | — |
-| [Storm Rider](#storm-rider-stormrider) | `stormrider` | Wahlap PC, 2013 | plays | none | 4 | — |
-| [Wasteland Racers 2071](#wasteland-racers-2071-wasteland) | `wasteland` | Trio Tech PC, 2006 | plays | position servo | 8 | — |
-| [Frenzy Express](#frenzy-express-frenzyexpress) | `frenzyexpress` | Uniana PC, 2001 | plays | game's torque | — | — |
-| [NASCAR Team Racing, NASCAR Racing](#nascar-team-racing-nascar-racing-nascar) | `nascar` | Global VR PC, 2009 and 2007 | in progress: the race alone | spring and sines | — | — |
-| [Need for Speed Underground](#need-for-speed-underground-nfsu) | `nfsu` | Global VR PC, 2005 | in progress: the race alone | spring and sines | — | — |
+| Game | `--game` | Platform | Native resolution | State | Force feedback | Local link | Server |
+|---|---|---|---|---|---|---|---|
+| [Sega Rally 3 (and Revo's tracks)](#sega-rally-3-segarally3) | `segarally3` | Europa-R, 2008 | 1280x720 (to confirm) | plays | game's torque | 4 | — |
+| [Sega Racing Classic](#sega-racing-classic-src) | `src` | RingEdge, 2009 | 1280x720 | plays | drive board, simulated | 4 | — |
+| [Daytona Championship USA](#daytona-championship-usa-daytona3-and-new-season-edition-daytona3nse) | `daytona3` | Sega PC, 2017 | 1920x1080 | plays | drive board, simulated, or game's torque | 8 | — |
+| [Daytona Championship USA New Season Edition](#daytona-championship-usa-daytona3-and-new-season-edition-daytona3nse) | `daytona3nse` | Sega PC, 2019 | 1920x1080 | plays | as above | 8 | — |
+| [Ford Racing Full Blown](#ford-racing-full-blown-fordracing) | `fordracing` | Sega PC, 2006 | 640x480 | plays | game's torque | 8 | — |
+| [GRID](#grid-grid) | `grid` | Europa-R, 2008 | not known | plays | game's torque | 6 | — |
+| [DiRT Showdown](#dirt-showdown-showdown) | `showdown` | Sega PC, 2015 | 1280x720 | plays | game's torque | 8 | — |
+| [Sonic & Sega All-Stars Racing](#sonic--sega-all-stars-racing-ssasr) | `ssasr` | RingWide, 2011 | 1280x720 | plays | Sega servoboard | 8 | — |
+| [K.O. Drive](#ko-drive-kodrive) | `kodrive` | RingWide, 2013 | 1024x600 | plays | Sega servoboard | 6 | — |
+| [Let's Go Safari](#lets-go-safari-lgs) | `lgs` | RingWide, 2014 | 1280x720 | plays | vibration only | — | — |
+| [Initial D Arcade Stage 6 AA](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald6` | RingEdge, 2011 | 1360x768 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
+| [Initial D Arcade Stage 7 AAX](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald7` | RingEdge, 2012 | 1360x768 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
+| [Initial D Arcade Stage 8 Infinity](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald8` | RingEdge, 2014 | 1360x768 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
+| [Initial D Arcade Stage Zero Ver.1.31, Ver.2](#initial-d-arcade-stage-zero-ver131-and-ver2-idz) | `idz` | Nu, 2017 | 1920x1080 (to confirm) | plays, with reservations | Sega servoboard | 2 (in-store battle) | cards |
+| [Initial D THE ARCADE](#initial-d-the-arcade-idac) | `idac` | ALLS, 2021 | not known | to try | Sega motor board | 4, not checked | cards, matching |
+| [Sega World Drivers Championship](#sega-world-drivers-championship-swdc) | `swdc` | ALLS | 1920x1080 (to confirm) | plays, with reservations | Sega servoboard | not checked | cards |
+| [Storm Racer G](#storm-racer-g-srg) | `srg` | Sega PC | 1360x768 | plays, with reservations | position servo | 8 | — |
+| [Mario Kart Arcade GP DX 1.10, 1.18](#mario-kart-arcade-gp-dx-mkdx) | `mkdx` | System ES3 | 1360x768 | plays | position servo and vibration | 4 | 1.18 only |
+| [Mario Kart Arcade GP DX 1.05, 1.06, 1.06.35](#mario-kart-arcade-gp-dx-mkdx) | `mkdx` | System ES3 | 1360x768 | plays, with reservations (1.06 USA never tried) | position servo and vibration | 4, not checked | — |
+| [Wangan Midnight Maximum Tune 5](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt5` | System ES3X, 2014 | not known | plays, with reservations | position servo and vibration | 4 | — |
+| [Wangan Midnight Maximum Tune 5 DX+](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt5dxp` | System ES3X, 2016 | 1360x768 | plays, with reservations | position servo and vibration | 4 | — |
+| [Wangan Midnight Maximum Tune 6](#wangan-midnight-maximum-tune-5-5-dx-and-6-wmmt5-wmmt5dxp-wmmt6) | `wmmt6` | System ES3X, 2018 | 1360x768 | plays, with reservations | position servo and vibration | 4 | see its sheet |
+| [Battle Gear 4](#battle-gear-4-bg4eng) | `bg4eng` | Type X+, 2006 | 800x600 | plays | game's torque | 4 | — |
+| [Battle Gear 4 Tuned, Pro](#battle-gear-4-tuned-bg4) | `bg4` | Type X+, 2007 | 800x600, Pro 1360x768 | plays | game's torque | 4 | NESYS, not checked |
+| [Chase H.Q. 2](#chase-hq-2-chasehq2) | `chasehq2` | Type X2, 2007 | 800x600 | plays | game's torque | 2 | — |
+| [D1GP Arcade](#d1gp-arcade-d1gp) | `d1gp` | Type X2, 2009 | 1360x768 | plays | DirectInput effects | 2 | — |
+| [Valve Limit R](#valve-limit-r-vlimitr) | `vlimitr` | Type X, 2005 | 640x480 | plays | effects of the Taito steering board | 4 | — |
+| [Wacky Races](#wacky-races-wacky) | `wacky` | Type X2 | 800x600 | plays, with reservations | game's torque | 4 | passwords kept |
+| [GTI Club: Supermini Festa!](#gti-club-supermini-festa-gticlub3) | `gticlub3` | Konami PC, 2008 | 1360x768 | plays | game's torque | 8 | — |
+| [Road Fighters 3D](#road-fighters-3d-rf3d) | `rf3d` | Konami PC, 2010 | 1920x1080 (to confirm) | plays | game's torque | 4 | — |
+| [Thrill Drive 4: Crazy Streets](#thrill-drive-4-crazy-streets-td4) | `td4` | Konami PC, 2007 | 640x480 | plays | game's torque and vibration | — | — |
+| [The Fast and the Furious](#the-fast-and-the-furious-fnf) | `fnf` | Raw Thrills PC, 2004 | 640x480 | plays | game's torque | 8 | card profiles |
+| [The Fast and the Furious Drift](#the-fast-and-the-furious-drift-fnfdrift) | `fnfdrift` | Raw Thrills PC, 2007 | 640x480 | plays | game's torque | 8 | card profiles |
+| [The Fast and the Furious Super Bikes](#the-fast-and-the-furious-super-bikes-fnfsb) | `fnfsb` | Raw Thrills PC, 2006 | 640x480 | plays | none | 8 | — |
+| [The Fast and the Furious Super Bikes 2](#the-fast-and-the-furious-super-bikes-2-fnfsb2) | `fnfsb2` | Raw Thrills PC, 2010 | 1366x768 | plays | none | 8 | — |
+| [The Fast and the Furious SuperCars](#the-fast-and-the-furious-supercars-fnfsc) | `fnfsc` | Raw Thrills PC, 2010 | 1360x768 | plays | game's torque | 8 | card profiles |
+| [Nicktoons Nitro Racing](#nicktoons-nitro-racing-nicktoons) | `nicktoons` | Raw Thrills PC, 2009 | 640x480 | plays | game's torque | 8 | — |
+| [H2Overdrive](#h2overdrive-h2overdrive) | `h2overdrive` | Raw Thrills PC, 2009 | 1360x768 | plays | game's torque | 8 | — |
+| [Dirty Drivin'](#dirty-drivin-dirtydrivin) | `dirtydrivin` | Raw Thrills PC, 2011 | 1360x768 | plays | game's torque | 8 | card profiles |
+| [Cars](#cars-cars) | `cars` | Raw Thrills PC, 2012 | 1360x768 | plays | game's torque | 8 | — |
+| [Batman](#batman-batman) | `batman` | Raw Thrills PC, 2013 | 1360x768 | plays | game's torque | 8 | card profiles |
+| [Winter X Games SnoCross](#winter-x-games-snocross-snocross) | `snocross` | Raw Thrills PC, 2022 | 1366x768 | plays | game's torque | 8 | — |
+| [Crazy Ride](#crazy-ride-crazyride) | `crazyride` | UNIS PC | 1920x1080 (to confirm) | plays | spring and shake | 8 | — |
+| [Crazy Speed Arcade](#crazy-speed-arcade-crazyspeed) | `crazyspeed` | UNIS PC, 2010 | 1360x768 | plays | game's torque and vibration | 8 | — |
+| [Storm Rider](#storm-rider-stormrider) | `stormrider` | Wahlap PC, 2013 | 1360x768 | plays | none | 4 | — |
+| [Wasteland Racers 2071](#wasteland-racers-2071-wasteland) | `wasteland` | Trio Tech PC, 2006 | not known | plays | position servo | 8 | — |
+| [Frenzy Express](#frenzy-express-frenzyexpress) | `frenzyexpress` | Uniana PC, 2001 | 640x480 | plays | game's torque | — | — |
+| [NASCAR Team Racing, NASCAR Racing](#nascar-team-racing-nascar-racing-nascar) | `nascar` | Global VR PC, 2009 and 2007 | 1360x768 | in progress: the race alone | spring and sines | — | — |
+| [Need for Speed Underground](#need-for-speed-underground-nfsu) | `nfsu` | Global VR PC, 2005 | 800x600 | in progress: the race alone | spring and sines | — | — |
 
 ## Sega
 
@@ -84,6 +86,8 @@ Sega Europa-R, 2008, 32-bit, Direct3D 9, `Rally.exe` (known copy CRC-32 `9228B72
 and championship, alone and with two cabinets linked, checked on real cabinets. It can also race Sega Rally
 Revo's tracks (PC, same engine) from a folder of that game; linked Revo quick races were checked on two
 cabinets, the Revo championships only in part.
+
+**Native resolution**: 1280x720 according to Wikipedia, to confirm; the known copy is set to 1920x1080.
 
 **Own options** (`[Game.segarally3]`):
 
@@ -162,6 +166,8 @@ Sega RingEdge, 2009, 32 bits, Direct3D 9, `d1a.exe` (CRC32 `FC87F309`; service m
 Plays alone and linked; both were checked on real cabinets, as was the wheel's force, judged right by its
 driver.
 
+**Native resolution**: 1280x720.
+
 **Own options** (`[Game.src]`)
 
 | Option | Values (default) | What it does |
@@ -216,6 +222,8 @@ Sega PC, 2017 and 2019, 32-bit, Direct3D 11, `Daytona.exe` (CRC-32 `08823BEF`, v
 `9650CBB4`, version 190306; told apart by `Install.ini`). Both editions play, and both raced linked on two
 real cabinets. Differences: the program's addresses, and the New Season Edition waits for the cabinet's SKU
 from the shell, which windowsloader gives.
+
+**Native resolution**: 1920x1080.
 
 **Own options** (`[Game.daytona3]` or `[Game.daytona3nse]`, the same table):
 
@@ -286,6 +294,8 @@ Sega PC, 2006, 32-bit, Direct3D 9, `fordracing.exe` (known copy CRC-32 `EB788677
 service program. It plays whole races, in 4:3. Force feedback and a linked race were checked on real
 cabinets.
 
+**Native resolution**: 640x480.
+
 **Own options** (`[Game.fordracing]`):
 
 | Option | Values (default) | What it does |
@@ -344,6 +354,8 @@ Online: none.
 Codemasters for Sega Europa-R, 2008, 32-bit, Direct3D 9, `GRID.exe` (known copy CRC-32 `264E2CCF`, version
 1.1). It plays alone and linked, the link checked on two real cabinets. The force feedback was checked
 through vJoy; a check at a real wheel is not recorded.
+
+**Native resolution**: not known: the settings of the known copies (1280x720, 1920x1080) were changed.
 
 **Own options** (`[Game.grid]`):
 
@@ -406,6 +418,8 @@ Codemasters for Sega Amusements, PC, 2015, 32-bit, Direct3D 11, `Showdown.exe` (
 `879BB2CD`, version 1.2). It plays alone and linked; the force feedback was set at a real wheel and the link
 checked on two real cabinets.
 
+**Native resolution**: 1280x720, on a 1920x1080 screen.
+
 **Own options** (`[Game.showdown]`):
 
 | Option | Values (default) | What it does |
@@ -466,6 +480,8 @@ Online: none.
 Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x720. Service menu:
 `gametest.exe`, started separately. Plays; raced alone, and linked with two real cabinets.
 
+**Native resolution**: 1280x720.
+
 **Own options** (`[Game.ssasr]`)
 
 | Option | Values (default) | What it does |
@@ -512,6 +528,8 @@ own.
 Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B0515`; service menu:
 `TestMode.exe`, with `-t`). Plays; raced alone, and linked with two real cabinets.
 
+**Native resolution**: 1024x600, that of `M-DriveR_RingWide original.exe`; the other programs are changed to 1920x1080.
+
 **Own options** (`[Game.kodrive]`)
 
 | Option | Values (default) | What it does |
@@ -557,6 +575,8 @@ Sega RingWide, 2014, 32 bits, Direct3D 9, `GameSampR_RingWide.exe` (CRC32 `02E0D
 `GameTestR_RingWide.exe`. Plays on a PC (course choice, driving, quiz, next zone). On a real cabinet it starts
 and its key bindings were read in the log; a game played there is not recorded.
 
+**Native resolution**: 1280x720.
+
 **Own options** (`[Game.lgs]`): None.
 
 **Controls**
@@ -597,6 +617,8 @@ Sega RingEdge, 32 bits, OpenGL, one module for the three games. 6 AA (2011): `id
 8 Infinity (2014): `InitialD8_GLW_RE_SBZZ_redumped_.exe`, `InitialD8_GLW_RE_SBZZ_redumped4k_.exe`.
 Races played. On real cabinets the games start and find each other (see Link); no linked race was played to
 its end. The player's card was checked on a PC.
+
+**Native resolution**: 1360x768 for the three; 640x480 was accepted too.
 
 **Own options** (`[Game.initiald6]`, `[Game.initiald7]`, `[Game.initiald8]`, the same for the three)
 
@@ -663,6 +685,9 @@ strength.
 Sega Nu, 2017, 64 bits, Direct3D 11, `InitialD0_DX11_Nu.exe` (CRC32 `CF32AFCE` for 1.31, `C7F92CFF` for 2.30).
 The launcher also starts `amdaemon.exe` and the shop's `ServerBoxD8_Nu_x64.exe`. Both versions were raced as a
 guest on a PC and start without a server on real cabinets; 2.30's in-store battle was played on two of them.
+
+**Native resolution**: 1920x1080 for 1.31, to confirm: its cabinet settings ask for it, the model of its game settings says
+1360x768. Ver.2: only that model is known, 1360x768.
 
 **Own options** (`[Game.idz]`, for both versions)
 
@@ -732,6 +757,8 @@ Sega ALLS, 2021, 64 bits, Unreal Engine 4 (graphics API not known), `GameProject
 race, 1.70 its attract mode and menu; 2.71 and 3.21 were run too, how far is not recorded. The game list marks
 it "to try".
 
+**Native resolution**: not known.
+
 **Own options** (`[Game.idac]`)
 
 | Option | Values (default) | What it does |
@@ -795,6 +822,8 @@ Sega ALLS, year not recorded, 64 bits, Unreal Engine 4 (graphics API not known),
 `Todoroki-Win64-Shipping.exe` (CRC32 `3A971F3C`), started 5 s after `amdaemon.exe`. Plays alone as a guest
 (race, results, game over) on a PC; its start, its steering adjustment and its inputs were checked on a real
 cabinet. The game's texts are Japanese.
+
+**Native resolution**: 1920x1080, to confirm: the game draws at the screen's size and names none.
 
 **Own options** (`[Game.swdc]`)
 
@@ -862,6 +891,8 @@ Sega "Arcade PC Based", year not known, 32-bit, Direct3D 9, OpenAL, `racing.exe`
 `E5A27313`). It plays with reservations: coin, Start, menus and race work, and a linked race was checked on
 two real cabinets, but its videos are black without their decoder and some buttons are not identified.
 
+**Native resolution**: 1360x768.
+
 **Own options** (`[Game.srg]`):
 
 | Option | Values (default) | What it does |
@@ -927,6 +958,8 @@ was raced on a PC only. 1.06 (USA) has its own code changes but was never tried.
 with the boards only, without the code changes for the key and the network: it may stop on an error.
 1.05's program is limited to 2 GB, too little here: the launcher starts a copy of it without that limit, made in
 `WRITE_DIR\mkdx\large-address` (beside the launcher without a write folder); the game's file is not changed.
+
+**Native resolution**: 1360x768, for all the versions (1.05 and 1.06 USA not checked).
 
 | | 1.05 | 1.06 (USA) | 1.06.35 | 1.10 | 1.18 |
 |---|---|---|---|---|---|
@@ -1035,6 +1068,8 @@ two-player VS was raced on two real cabinets. 5 DX+ is told from 5 by its key li
 
 In the three, the HASP key and the arcade's terminal (the hall's card machine) are emulated, in free play.
 
+**Native resolution**: 1360x768 for 5 DX+ and 6; 5 not checked.
+
 **Own options** (`[Game.wmmt5]`, `[Game.wmmt5dxp]`, `[Game.wmmt6]`)
 
 | Option | Values (default) | What it does |
@@ -1112,6 +1147,8 @@ Taito Type X+, 2006, 32 bits, Direct3D 9, `game.exe` (v2.03, export version), 80
 It plays; the force feedback is partly checked. Checked on cabinets: a linked race of two. The force
 feedback's direction on a real wheel is not confirmed.
 
+**Native resolution**: 800x600.
+
 **Own options** (`[Game.bg4eng]`)
 
 None. `LINK` and `CABINET` (the cabinet's number) are read from the file only.
@@ -1156,6 +1193,8 @@ Taito Type X+, 2007, 32 bits, Direct3D 9, `game.exe` or `game4.exe` (v2.08, "2.8
 It plays, as the standard cabinet and as the Pro cabinet; the force feedback is partly checked. Checked on
 cabinets: a full game and a linked race of two. The force feedback's direction on a real wheel is not
 confirmed.
+
+**Native resolution**: 800x600 for the standard cabinet, 1360x768 for the Professional one.
 
 **Own options** (`[Game.bg4]`)
 
@@ -1220,6 +1259,8 @@ Taito Type X2, 2007, 32 bits, Direct3D 9 (RenderWare), `game.exe` with `chq2.ini
 It plays; the force feedback is still marked partial. Checked on cabinets: a full game, the force feedback
 (its default strength was chosen on a wheel) and a linked duel at 60 frames/s.
 
+**Native resolution**: 800x600.
+
 **Own options** (`[Game.chasehq2]`)
 
 | Option | Values (default) | What it does |
@@ -1272,6 +1313,8 @@ Taito Type X2, 2009, 32 bits, Direct3D 9, `game.exe` (v2.02, export version), 13
 It plays; the force feedback is partly checked. Checked on cabinets: games, the spring's return to the centre
 and a linked battle. The link has not been tried again since DirectPlay runs without its NAT helper.
 
+**Native resolution**: 1360x768.
+
 **Own options** (`[Game.d1gp]`)
 
 | Option | Values (default) | What it does |
@@ -1320,6 +1363,8 @@ Taito Type X, 2005, 32 bits, Direct3D 9, `launcher.exe` (VL1.34JA), 640x480 in 1
 Also known as Virtua R-Limit. It plays; the force feedback is partly checked. Checked on cabinets: games and a
 linked race of two.
 
+**Native resolution**: 640x480.
+
 **Own options** (`[Game.vlimitr]`)
 
 | Option | Values (default) | What it does |
@@ -1367,6 +1412,8 @@ general gain.
 Taito Type X2, year not known, 32 bits, Direct3D 9, `launcher.exe` with `wr.ini`, made for 800x600.
 It plays with reservations: at other sizes its 2D screens are enlarged and centred, the 3D fills the screen.
 The force feedback is partly checked. Checked on cabinets: games and a linked race of two.
+
+**Native resolution**: 800x600.
 
 **Own options** (`[Game.wacky]`)
 
@@ -1421,6 +1468,8 @@ Konami PC, 2008, 32 bits, Direct3D 9, `gti3.exe` or `gti3japkey.exe`, 1360x768, 
 It plays; the force feedback is partly checked. Checked on cabinets: games and a linked race of two players
 with two computer cars.
 
+**Native resolution**: 1360x768.
+
 **Own options** (`[Game.gticlub3]`)
 
 | Option | Values (default) | What it does |
@@ -1470,6 +1519,8 @@ Konami PC, 2010, 32 bits, Direct3D 9, `jgt.dll` run by windowsloader's `wl_avsbo
 feedback and a linked race of two. Start it with `windowsloader "<game folder>\jgt.dll"`; `--avs-log` after it
 adds Konami AVS's own log to windowsloader's.
 
+**Native resolution**: 1920x1080, to confirm: the size the known copy draws at on any screen.
+
 **Own options** (`[Game.rf3d]`)
 
 | Option | Values (default) | What it does |
@@ -1518,6 +1569,8 @@ absent.
 Konami PC, 2007, 32 bits, Direct3D 9, `td4.exe` (export version), 640x480, about 30 frames/s.
 It plays, but the race can freeze (see the limits). Checked on cabinets: races and the force feedback. The
 other program of the game's folder, `td4_go.exe`, is not supported.
+
+**Native resolution**: 640x480.
 
 **Own options** (`[Game.td4]`)
 
@@ -1605,6 +1658,8 @@ race. A profile that could not be sent is tried again every 30 s. Checked on a P
 Raw Thrills PC, 2004 (built 2006), 32 bits, Direct3D 8, `sdaemon.exe` (CRC-32 `9AEBF60F`). Plays. On a
 cabinet: solo race, linked race, every input in the game's switch test (simulated inputs).
 
+**Native resolution**: 640x480.
+
 **Own options** (`[Game.fnf]`)
 
 | Option | Values (default) | What it does |
@@ -1658,6 +1713,8 @@ only.
 
 Raw Thrills PC, 2007 (built 2010), 32 bits, Direct3D 8, `sdaemon.exe` (CRC-32 `8467C744`). Plays. On a
 cabinet: solo race, linked race, force feedback in the right direction, inputs in the switch test.
+
+**Native resolution**: 640x480.
 
 **Own options** (`[Game.fnfdrift]`)
 
@@ -1713,6 +1770,8 @@ known copy. Raced with two cabinets. Online: ArcServer, for the card profiles on
 Raw Thrills PC, 2006 (built 2010), 32 bits, Direct3D 8, `sdaemon.exe` (CRC-32 `25ED956B`). A motorbike game.
 Plays. On a cabinet: solo race, linked race, inputs in the switch test.
 
+**Native resolution**: 640x480.
+
 **Own options** (`[Game.fnfsb]`)
 
 | Option | Values (default) | What it does |
@@ -1763,6 +1822,8 @@ its start). Raced with two cabinets. Online: none.
 
 Raw Thrills PC, 2010, 32 bits, Direct3D 8, `sdaemon.exe` (CRC-32 `66E8AD40`). A motorbike game. Plays. On a
 cabinet: solo race, linked race, inputs in the switch test, LED bars.
+
+**Native resolution**: 1366x768.
 
 **Own options** (`[Game.fnfsb2]`)
 
@@ -1815,6 +1876,8 @@ of LEDs lit (0-255): `speedo` (48 LEDs), `brake` (32), `tailpipe1` and `tailpipe
 
 Raw Thrills PC, 2010 (2014 build), 32 bits, Direct3D 8, `sdaemon.exe` (CRC-32 `B01B9D7D`). Plays. On a
 cabinet: solo race, linked race, inputs in the switch test.
+
+**Native resolution**: 1360x768.
 
 **Own options** (`[Game.fnfsc]`)
 
@@ -1869,6 +1932,8 @@ wheel is calibrated in the test menu at the first start. On a cabinet: solo race
 switch test. Its 3DNow! calculations, which today's processors lack, are translated to SSE2; its HASP key
 check is answered.
 
+**Native resolution**: 640x480.
+
 **Own options** (`[Game.nicktoons]`)
 
 | Option | Values (default) | What it does |
@@ -1912,6 +1977,8 @@ none.
 Raw Thrills PC, 2009 (2010 build), 32 bits, Direct3D 9, `sdaemon.exe` (CRC-32 `30E58AB0`). A boat game. Plays,
 once the throttle lever is calibrated at the first start (forward: accelerator, back: brake, then the middle;
 Boost confirms each step). On a cabinet: solo race, linked race, inputs in the switch test.
+
+**Native resolution**: 1360x768.
 
 **Own options** (`[Game.h2overdrive]`)
 
@@ -1959,6 +2026,8 @@ from `CABINET`, and the PC's network card settings are left alone. Raced with tw
 Raw Thrills PC, 2011 (build 1.14), 32 bits, Direct3D 9, `sdaemon.exe` started with
 `-WinPC -Windowed -r 1360x768` (CRC-32 `A933D4E5`; `2163043D`, another copy of the same program). Plays; its
 loading takes 2 to 3 minutes. On a cabinet: solo race, linked race, force feedback received, coins and keypad.
+
+**Native resolution**: 1360x768.
 
 **Own options** (`[Game.dirtydrivin]`)
 
@@ -2015,6 +2084,8 @@ Raw Thrills PC, 2012, 32 bits, Direct3D 9, `sdaemon.exe` (CRC-32 `E0444E25`). Pl
 first start. On a cabinet: solo race, linked race, inputs in the switch test, intro videos. Its HASP key is
 answered.
 
+**Native resolution**: 1360x768.
+
 **Own options** (`[Game.cars]`)
 
 | Option | Values (default) | What it does |
@@ -2062,6 +2133,8 @@ none.
 Raw Thrills PC, 2013, 32 bits, Direct3D 11, `sdaemon.exe` (CRC-32 `0F66E24E`). Plays. On a cabinet: a mission
 with its race, linked play, force feedback, inputs in the switch test. The check of the cabinet's HASP key is
 answered.
+
+**Native resolution**: 1360x768.
 
 **Own options** (`[Game.batman]`)
 
@@ -2113,6 +2186,8 @@ Raw Thrills PC, 2022 (build 1.58), 32 bits, Direct3D 8, `sdaemon.exe` (CRC-32 `8
 Plays. On a cabinet: solo race, linked race, inputs in the switch test. The launcher runs it from a copy of
 its program, kept in the write folder, that may use more than 2 GB: its textures did not load otherwise.
 
+**Native resolution**: 1366x768.
+
 **Own options** (`[Game.snocross]`)
 
 | Option | Values (default) | What it does |
@@ -2161,6 +2236,8 @@ two cabinets. Online: none.
 UNIS PC, version 1.9.0, year not known, 64 bits, Direct3D 11 (Unreal Engine 4.19),
 `CrazyTaxiGame-Win64-Shipping.exe`. It plays alone and linked: a race with two linked cabinets was checked
 on real cabinets.
+
+**Native resolution**: 1920x1080, to confirm: the game draws at the screen's size, and its 3D view is whole from this size only.
 
 **Own options** (`[Game.crazyride]`)
 
@@ -2223,6 +2300,8 @@ UNIS PC, 2010, 32 bits, Direct3D 9 (Ogre engine), `release\Client_r.exe` (CRC32 
 offline (Tournament and Time Attack) and linked: both were raced on real cabinets. The code changes for its
 dongle, licence and network are made only for that program; another build is left as it is.
 
+**Native resolution**: 1360x768.
+
 **Own options** (`[Game.crazyspeed]`)
 
 | Option | Values (default) | What it does |
@@ -2282,6 +2361,8 @@ Wahlap PC, 2013, 32-bit, Direct3D 9, OpenAL, `motobike.exe` (known copy CRC-32 `
 motorbike. It plays, alone and linked, checked on real cabinets. The cabinet's HASP key is answered by
 windowsloader (`Lock.dll`).
 
+**Native resolution**: 1360x768.
+
 **Own options** (`[Game.stormrider]`):
 
 | Option | Values (default) | What it does |
@@ -2334,6 +2415,8 @@ Online: none.
 Trio Tech PC, 2006, 32 bits, Direct3D 8 (played on Direct3D 9 by d3d8to9), `Arcade.exe` (1.6).
 It plays. Checked on cabinets: races, the force feedback and a linked race of two.
 
+**Native resolution**: not known: the game draws at the screen's size.
+
 **Own options** (`[Game.wasteland]`)
 
 None. `LINK` and `CABINET` (the cabinet's number) are read from the file only.
@@ -2382,6 +2465,8 @@ pedals pushed in turn, left and right. It plays: controls, test menu and a game 
 in agent mode; it also starts and calibrates on a real cabinet. A real handlebar with its motor was not
 checked.
 
+**Native resolution**: 640x480.
+
 **Own options**: None.
 
 **Controls**:
@@ -2425,6 +2510,8 @@ Global VR PC, 32 bits, Direct3D 9, `NASCAR_GVR.exe`: NASCAR Team Racing 2.0.2 (2
 (2007). Marked in progress: the race alone plays, one race for each start, without the cabinet's own menus.
 Checked on cabinets: the track list and races starting. The force feedback was only checked by what is sent,
 not on a wheel.
+
+**Native resolution**: 1360x768, the race's size in the logs left on Team Racing's disc.
 
 **Own options** (`[Game.nascar]`)
 
@@ -2482,6 +2569,8 @@ Global VR PC, 2005, 32 bits, Direct3D 9, `UndergroundGVR.exe` (1.1), 800x600, 60
 Marked in progress: the race alone plays, one race for each start, without the cabinet's own menus. It needs
 Windows' .NET Framework 3.5 feature. Checked on a cabinet: the picture, the frame rate and the effects sent;
 the force feedback was not judged on a wheel.
+
+**Native resolution**: 800x600.
 
 **Own options** (`[Game.nfsu]`)
 
