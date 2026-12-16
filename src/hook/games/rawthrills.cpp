@@ -410,8 +410,8 @@ static const unsigned NT_BOARD_STATE = 0x1e57b08;
 static const RtGame *g_jamma;
 static WlInput *g_jammaInputs;
 
-static int g_lever, g_leverUp, g_leverDown; // the lever kept here, 0 = 1st
-static int g_leverH; // the lever last set by Gear1..Gear4 (an H shifter): in neutral once they are released
+static int g_lever = -1, g_leverUp, g_leverDown; // the lever kept here, 0 = 1st, -1 neutral (at the start)
+static int g_leverH; // a gear of Gear1..Gear4 held at the last report (an H shifter): neutral once released
 
 static const unsigned char LEVER_4[4] = {0x10, 0x20, 0x40, 0x80};
 // Drift's 6 speed gate: its column (0x10 left, 0x20 right) and row (0x40 up, 0x80 down)
@@ -498,9 +498,7 @@ static void make_reports(unsigned char r[3][4])
     {
         int six = g_jamma->sixSpeed && *(volatile unsigned *)at(g_jamma->sixSpeed) == 0;
         int last = six ? 5 : 3;
-        // stepped by GearUp / GearDown (from neutral, from the last gear), the gear kept
-        if ((up && !g_leverUp) || (down && !g_leverDown))
-            g_leverH = 0;
+        // stepped by GearUp / GearDown, the gear kept (from neutral, GearUp gives the 1st)
         if (up && !g_leverUp && g_lever < last)
             g_lever++;
         if (down && !g_leverDown && g_lever > 0)
@@ -511,10 +509,13 @@ static void make_reports(unsigned char r[3][4])
             if (jamma_pressed(RT_GEAR1 + g))
                 h = g;
         if (h >= 0)
-            g_lever = h, g_leverH = 1;
+            g_lever = h;
+        else if (g_leverH)
+            g_lever = -1;
+        g_leverH = h >= 0;
         if (g_lever > last)
             g_lever = last;
-        if (!g_leverH || h >= 0)
+        if (g_lever >= 0)
             bike |= six ? LEVER_6[g_lever] : LEVER_4[g_lever];
     }
     g_leverUp = up;
@@ -1268,7 +1269,7 @@ static DWORD WINAPI sc_thread(void *)
     static const unsigned keypadCodes[12] = {0x10081, 0x10082, 0x10083, 0x10084, 0x10085, 0x10086, 0x10087, 0x10088, 0x10089, 0x1008a, 0x10080, 0x1008b};
     unsigned sent = 0xFFFFFFFF; // every switch sent the first time
     unsigned sentKey = 0;
-    int gear = 0, sentGear = -2, upHeld = 0, downHeld = 0, hShifter = 0; // sent -1: neutral
+    int gear = -1, sentGear = -2, upHeld = 0, downHeld = 0, hHeld = 0; // -1 neutral (at the start)
     for (;;)
     {
         unsigned now = 0;
@@ -1284,11 +1285,9 @@ static DWORD WINAPI sc_thread(void *)
                 set(switches[i].code, (now & bit) != 0);
         }
         sent = now;
-        // the 4 position lever, stepped by the shifts (the gear kept), or held by Gear1..Gear4 (an H
-        // shifter: all released, neutral)
+        // the 4 position lever, stepped by the shifts (the gear kept; from neutral, GearUp gives the
+        // 1st), or held by Gear1..Gear4 (an H shifter: all released, neutral)
         int up = held(g_scInputs, SC_GEARUP), down = held(g_scInputs, SC_GEARDOWN);
-        if ((up && !upHeld) || (down && !downHeld))
-            hShifter = 0;
         if (up && !upHeld && gear < 3)
             gear++;
         if (down && !downHeld && gear > 0)
@@ -1298,14 +1297,16 @@ static DWORD WINAPI sc_thread(void *)
             if (held(g_scInputs, SC_GEAR1 + g))
                 h = g;
         if (h >= 0)
-            gear = h, hShifter = 1;
+            gear = h;
+        else if (hHeld)
+            gear = -1;
+        hHeld = h >= 0;
         upHeld = up, downHeld = down;
-        int lever = hShifter && h < 0 ? -1 : gear;
-        if (lever != sentGear)
+        if (gear != sentGear)
         {
             for (int i = 0; i < 4; i++)
-                set(0x10005 + i, i == lever);
-            sentGear = lever;
+                set(0x10005 + i, i == gear);
+            sentGear = gear;
         }
         unsigned char k = keypad_key();
         unsigned key = k == KEYPAD_NONE ? 0 : keypadCodes[k];
