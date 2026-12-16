@@ -548,8 +548,8 @@ static const struct
     {"Bill", WL_N("Bill")},
     {"Tunes", WL_N("Musique")},
     {"Music", WL_N("Musique")},
-    {"Button2", WL_N("Bouton 2")},
-    {"Button3", WL_N("Bouton 3")},
+    {"Button2", WL_N("Vue 2")}, // the Raw Thrills panel's button 2 (The Fast and the Furious: View 2)
+    {"Button3", WL_N("Vue 3")},
     {"Handlebar", WL_N("Guidon")},
     {"Jump", WL_N("Saut")},
     {"Flip", WL_N("Flip")},
