@@ -274,8 +274,8 @@ To decide:
     made for Intel since (to confirm).
   - Not checked: a race of four.
 - **Drift**
-  - Not checked: Gear1..Gear4 and the view buttons in its switch test (checked in The Fast and the Furious
-    and SuperCars, the same code for Drift), nor with `-6speed`.
+  - Gear1..Gear4 (neutral when none is held) tried with a real 4-speed H shifter in The Fast and the
+    Furious, Drift and SuperCars. Not checked: Drift's `-6speed`.
 - **Super Bikes**
   - Bug: a crash seen once while a track loads, `sdaemon.exe+0x74391`, the route object being absent. Not
     reproduced in 12 starts. Next: Start at different moments of the loading, then without the second Start.
