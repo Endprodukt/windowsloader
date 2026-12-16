@@ -258,7 +258,13 @@ enum
     RT_BUTTON2, // the panel's buttons 2 and 3 (Drift's switch test "2", "3"; its menus' navigation)
     RT_BUTTON3,
     RT_CARD, // the Aime card (rtprofiles.cpp)
-    RT_COUNT
+    RT_COUNT,
+    // The Fast and the Furious and its Drift only (g_carInputs): the 4 position lever set at once
+    RT_GEAR1 = RT_COUNT,
+    RT_GEAR2,
+    RT_GEAR3,
+    RT_GEAR4,
+    RT_CAR_COUNT
 };
 
 static WlInput g_inputs[RT_COUNT] = {
@@ -279,6 +285,33 @@ static WlInput g_inputs[RT_COUNT] = {
     {"Button2", "View2", WL_INPUT_SWITCH, 0, 1, 0},
     {"Button3", "View3", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+};
+
+// The Fast and the Furious and its Drift: g_inputs' order, their panel's view buttons View1 to
+// View3 (the switch test's names), then the lever's 4 positions held (an H shifter); GearUp and
+// GearDown still step it
+static WlInput g_carInputs[RT_CAR_COUNT] = {
+    {"Steering", "P1_Steer", WL_INPUT_AXIS, 0, 255, 128},
+    {"Accelerator", "P1_Gas", WL_INPUT_ANALOG, 1, 255, 1},
+    {"Brake", "P1_Brake", WL_INPUT_ANALOG, 1, 255, 1},
+    {"Coin", "P1_Coin", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Start", "P1_Start", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Service", "P1_Service", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Test", "Test", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Handbrake", "Handbrake", WL_INPUT_SWITCH, 0, 1, 0},
+    {"View1", "ViewChange", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Tunes", "MusicUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"GearUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"GearDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"VolumeUp", "VolumeUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"VolumeDown", "VolumeDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Button2", "View2", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Button3", "View3", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear1", "Gear1", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear2", "Gear2", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear3", "Gear3", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear4", "Gear4", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 // Nicktoons, a kart: no handbrake, no gears, no tunes
@@ -383,19 +416,20 @@ static const unsigned char LEVER_4[4] = {0x10, 0x20, 0x40, 0x80};
 // Drift's 6 speed gate: its column (0x10 left, 0x20 right) and row (0x40 up, 0x80 down)
 static const unsigned char LEVER_6[6] = {0x50, 0x60, 0x10, 0x20, 0x90, 0xa0};
 
-// An input of the JAMMA games' tables by its name (Nicktoons' has fewer)
+// An input of the JAMMA games' tables (g_carInputs in g_inputs' order), by its name in Nicktoons'
+// (it has fewer)
 static int jamma_pressed(int i)
 {
-    if (g_jammaInputs == g_inputs)
-        return held(g_inputs, i);
+    if (g_jammaInputs != g_kartInputs)
+        return held(g_jammaInputs, i);
     WlInput *in = wl_input_find(g_inputs[i].name);
     return in && wl_input_get(in) != 0;
 }
 
 static int jamma_value(int i)
 {
-    if (g_jammaInputs == g_inputs)
-        return wl_input_get(&g_inputs[i]);
+    if (g_jammaInputs != g_kartInputs)
+        return wl_input_get(&g_jammaInputs[i]);
     WlInput *in = wl_input_find(g_inputs[i].name);
     return in ? wl_input_get(in) : g_inputs[i].rawRest;
 }
@@ -467,6 +501,10 @@ static void make_reports(unsigned char r[3][4])
             g_lever++;
         if (down && !g_leverDown && g_lever > 0)
             g_lever--;
+        // Gear1..Gear4 held: that position (with -6speed, Drift's 1st to 4th), kept once released
+        for (int g = 0; g < 4; g++)
+            if (jamma_pressed(RT_GEAR1 + g))
+                g_lever = g;
         if (g_lever > last)
             g_lever = last;
         bike |= six ? LEVER_6[g_lever] : LEVER_4[g_lever];
@@ -858,9 +896,11 @@ static int install_jamma(const RtGame *g, int nicktoons)
         memcpy(code + g->io.length - 4, &board, 4);
         put(g->io.va, code, g->io.length, "keyboard and mouse controls (off)");
     }
-    g_jammaInputs = nicktoons ? g_kartInputs : g_inputs;
+    g_jammaInputs = nicktoons ? g_kartInputs : g->gears == GEARS_LEVER ? g_carInputs : g_inputs;
     if (nicktoons)
         wl_inputs_set_table(g_kartInputs, (int)(sizeof g_kartInputs / sizeof g_kartInputs[0]));
+    else if (g_jammaInputs == g_carInputs)
+        wl_inputs_set_table(g_carInputs, RT_CAR_COUNT);
     else
         wl_inputs_set_table(g_inputs, RT_COUNT);
     wl_game_set_boards("Controls on Raw Thrills JAMMA USB board (its reports given to the game's parser)",
@@ -1160,6 +1200,10 @@ enum
     SC_VOLUP,
     SC_VOLDOWN,
     SC_CARD,
+    SC_GEAR1, // the lever's 4 positions held (an H shifter); GearUp and GearDown still step it
+    SC_GEAR2,
+    SC_GEAR3,
+    SC_GEAR4,
     SC_COUNT
 };
 
@@ -1171,7 +1215,7 @@ static WlInput g_scInputs[SC_COUNT] = {
     {"Start", "P1_Start", WL_INPUT_SWITCH, 0, 1, 0},
     {"Service", "P1_Service", WL_INPUT_SWITCH, 0, 1, 0},
     {"Test", "Test", WL_INPUT_SWITCH, 0, 1, 0},
-    {"View", "ViewChange", WL_INPUT_SWITCH, 0, 1, 0},
+    {"View1", "ViewChange", WL_INPUT_SWITCH, 0, 1, 0},
     {"Button2", "Nitro", WL_INPUT_SWITCH, 0, 1, 0},
     {"Music", "MusicUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"Button3", "View3", WL_INPUT_SWITCH, 0, 1, 0},
@@ -1181,6 +1225,10 @@ static WlInput g_scInputs[SC_COUNT] = {
     {"VolumeUp", "VolumeUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"VolumeDown", "VolumeDown", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear1", "Gear1", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear2", "Gear2", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear3", "Gear3", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear4", "Gear4", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 static const Site SC_SET_CONTROL = {0x4a9510, {0x8b, 0x44, 0x24, 0x04, 0xa9, 0x00, 0x00, 0x01, 0x00}, 9};
@@ -1228,12 +1276,15 @@ static DWORD WINAPI sc_thread(void *)
                 set(switches[i].code, (now & bit) != 0);
         }
         sent = now;
-        // the 4 position lever, moved by the shifts
+        // the 4 position lever, moved by the shifts, or set by Gear1..Gear4 held (kept once released)
         int up = held(g_scInputs, SC_GEARUP), down = held(g_scInputs, SC_GEARDOWN);
         if (up && !upHeld && gear < 3)
             gear++;
         if (down && !downHeld && gear > 0)
             gear--;
+        for (int g = 0; g < 4; g++)
+            if (held(g_scInputs, SC_GEAR1 + g))
+                gear = g;
         upHeld = up, downHeld = down;
         if (gear != sentGear)
         {
