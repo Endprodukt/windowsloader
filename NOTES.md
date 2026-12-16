@@ -276,6 +276,8 @@ To decide:
     made for Intel since (to confirm).
   - Not checked: a race of four.
 - **Drift**
+  - Not checked: Gear1..Gear4 and the view buttons in its switch test (checked in The Fast and the Furious
+    and SuperCars, the same code for Drift), nor with `-6speed`.
   - Bug: the 3.03 copy (`8DB683D1`) crashes in its wheel calibration (asked at the first start with an empty
     write folder): the wheel moved at "Turn Right Then Hit Test/Start", or the screen left alone about a
     minute, gives a write to address 0 at `sdaemon.exe+0x57292` (called from `+0x57431`, `+0x57693`,
