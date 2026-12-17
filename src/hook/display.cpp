@@ -20,6 +20,7 @@
 
 #include <windows.h>
 #include <d3d9.h>
+#include <dwmapi.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -978,6 +979,7 @@ static void paint_bars(void)
 // Not in agent mode: its inputs are not the keyboard's, and a test must not take the desktop.
 #define FOCUS_MS 10000
 static void front_window(char *out, size_t n);
+static void describe_window(HWND wnd, char *out, size_t n);
 
 // HIDE_CURSOR: no pointer over the picture in the full screen and borderless modes, the menu closed
 static int cursor_hidden(void)
@@ -995,6 +997,50 @@ static int focus_is_ours(void)
     DWORD pid = 0;
     GetWindowThreadProcessId(GetForegroundWindow(), &pid);
     return pid == GetCurrentProcessId();
+}
+
+// Another program's window over the game's, the whole of it or a part. The focus does not tell: a
+// window may have it and stay under another. The topmost ones are left alone (an overlay, the
+// taskbar), and those Windows does not draw (cloaked)
+static HWND window_over(HWND wnd, int whole)
+{
+    RECT mine, r, both;
+    if (!IsWindowVisible(wnd) || IsIconic(wnd) || !GetWindowRect(wnd, &mine))
+        return NULL;
+    int n = 0;
+    for (HWND w = GetWindow(wnd, GW_HWNDPREV); w && n < 500; w = GetWindow(w, GW_HWNDPREV), n++)
+    {
+        DWORD pid = 0, cloaked = 0;
+        if (!IsWindowVisible(w) || IsIconic(w) || (GetWindowLongW(w, GWL_EXSTYLE) & (WS_EX_TOPMOST | WS_EX_TRANSPARENT)))
+            continue;
+        GetWindowThreadProcessId(w, &pid);
+        if (pid == GetCurrentProcessId() || !GetWindowRect(w, &r) || !IntersectRect(&both, &mine, &r) || (whole && !EqualRect(&both, &mine)))
+            continue;
+        if (SUCCEEDED(DwmGetWindowAttribute(w, DWMWA_CLOAKED, &cloaked, sizeof cloaked)) && cloaked)
+            continue;
+        return w;
+    }
+    return NULL;
+}
+
+// Put over the window that hides it, on its own thread. Windows does it with the activation, but
+// display_wndproc keeps the window's place: D1GP and Dirty Drivin' hide their window to go full
+// screen, the front end comes up, and they had the focus back under it
+static void raise_window(HWND wnd, int whole)
+{
+    HWND over = GetForegroundWindow() == wnd ? window_over(wnd, whole) : NULL;
+    if (!over)
+        return;
+    wl_busy_enter();
+    SetWindowPos(wnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    wl_busy_leave();
+    static int told;
+    if (told++ < 5)
+    {
+        char what[160];
+        describe_window(over, what, sizeof what);
+        wl_log("display: the game's window had the focus under another (%s): %s", what, window_over(wnd, whole) ? "it stays there" : "raised");
+    }
 }
 
 // On the window's own thread (SetForegroundWindow activates it there)
@@ -1065,6 +1111,15 @@ static void focus_step(void)
     if (focus_is_ours())
     {
         lostSince = 0;
+        if (now < g_focusNext)
+            return;
+        g_focusNext = now + 500;
+        if (GetForegroundWindow() != g_wnd || !window_over(g_wnd, 1))
+            return;
+        if (owns(g_wnd))
+            raise_window(g_wnd, 1);
+        else
+            PostMessageW(g_wnd, g_focusMsg, 1, 0);
         return;
     }
     // KEEP_FRONT, past the start: put back in front once another window has kept it 3 seconds
@@ -1096,10 +1151,9 @@ static void focus_step(void)
 // The window procedure: the settings menu's input, Alt+Enter, repainting the bars
 // ------------------------------------------------------------------------------
 
-// The window in front, for the log: its program and class
-static void front_window(char *out, size_t n)
+// A window, for the log: its program and class
+static void describe_window(HWND fg, char *out, size_t n)
 {
-    HWND fg = GetForegroundWindow();
     DWORD pid = 0;
     GetWindowThreadProcessId(fg, &pid);
     char cls[64] = "";
@@ -1119,6 +1173,11 @@ static void front_window(char *out, size_t n)
         CloseHandle(p);
     }
     _snprintf_s(out, n, _TRUNCATE, "%p, %s, class '%s'%s", (void *)fg, exe, cls, pid == GetCurrentProcessId() ? ", the game's" : "");
+}
+
+static void front_window(char *out, size_t n)
+{
+    describe_window(GetForegroundWindow(), out, n);
 }
 
 // What ends or puts aside the game's window, logged (Battle Gear 4 Pro and Tuned, one start in
@@ -1301,7 +1360,10 @@ static LRESULT CALLBACK display_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     }
     if (msg == g_focusMsg && g_focusMsg)
     {
-        take_focus(h);
+        if (wp) // raised only: the player may have gone to another program since
+            raise_window(h, 1);
+        else
+            take_focus(h);
         return 0;
     }
     // HIDE_CURSOR: over the picture, no pointer (Windows asks at each move); on the frame, Windows's
@@ -1312,6 +1374,8 @@ static LRESULT CALLBACK display_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     }
     if (msg == WM_ACTIVATE && LOWORD(wp) != WA_INACTIVE && cursor_hidden())
         SetCursor(NULL);
+    if (msg == WM_ACTIVATE && LOWORD(wp) != WA_INACTIVE && h == g_wnd)
+        raise_window(h, 0);
     if (wl_menu_wndproc(h, msg, wp, lp, &result))
         return result;
     if (msg == WM_SYSKEYDOWN && wp == VK_RETURN && (lp & (1 << 29)))
@@ -1361,6 +1425,8 @@ static LRESULT CALLBACK display_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     if (msg == WM_WINDOWPOSCHANGING && lp && !wl_busy())
     {
         WINDOWPOS *pos = (WINDOWPOS *)lp;
+        // Its place in the pile kept, whatever is asked (the message does not tell up from down):
+        // raise_window puts it back on top, and apply_mode when it was hidden
         pos->flags |= SWP_NOZORDER;
         if (pos->flags & SWP_HIDEWINDOW)
             pos->flags &= ~SWP_HIDEWINDOW;
