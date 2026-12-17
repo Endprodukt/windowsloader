@@ -106,6 +106,23 @@ More in [README.md](README.md), "Build".
 - Initial D and SWDC without a server: a whole race.
 - The picker, the Tab menu and the games at 320x240.
 - AMD graphics cards.
+- The picker's right-click menu, settings window and "Afficher les jeux absents" (17/12/2026): built in 32
+  and 64 bits without warnings, translations complete, not yet seen on screen. To try: each page, Save and
+  "Sauvegarder pour ce jeu" (the `<short name>.ini` copy), the `.bat` launch file, opening the folder and the
+  ini, a write folder (both files copied there, nothing saved when it cannot be written), the missing games
+  greyed and never started (Enter, double click, menu), Escape in an open list closing only the list.
+- The picker's settings window offers sizes wider than 16:9 only to games whose options have `WIDE_SCREEN`,
+  and the internal resolution to every game (the menu knows which modules take it; the picker does not).
+- `[Launcher] SHOW_MISSING_GAMES` is not yet in the default `windowsloader.ini` text (display.cpp).
+- The picker's binding by pressing (17/12/2026): the Tab menu's binding page moved to `src/common/bindui.cpp`,
+  drawn by both; controls.ini's syntax, defaults, player numbering and capture moved from controls.cpp to
+  `src/common/controlsini.cpp`; the picker reads the controllers with SDL3 (`src/launcher/pads.cpp`) while its
+  settings window is open. Built 32 and 64 bits without warnings. Seen on screen in the picker (64-bit): the
+  devices listed (keyboard, three controllers as JOY0 to JOY2), the keyboard's page, Map, Add, Default, Escape
+  cancelling the capture only, Enter captured (also by WM_KEYDOWN: a press too short for the polling), the
+  text fields taking the new values. Not yet tried: a controller's capture (its axes, buttons, a pedal),
+  Unmap and Reset, the JOY numbers against a game's log, a controller plugged in while the window is open,
+  and the Tab menu's controls page after the move.
 
 ### To finish
 
