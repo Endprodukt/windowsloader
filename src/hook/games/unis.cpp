@@ -707,13 +707,14 @@ static BOOL speed_read(void *buffer, DWORD size, DWORD *read, LONGLONG offset)
 // The wheel's force: GAME232::cFeedbackInterface's frames (the game's CForceFeedbackEffect_Game232,
 // its OIS effects made the board's), after AA AA, their length (the kind, the data, the CRC):
 //   kind 6, a constant force (+0x53dcc0): two durations (u16, 1/900 s: 0.15 s each frame), the
-//          force (s16, -10000..10000, the game's gain applied), resent while it lasts
+//          force (s16, -10000..10000, the game's gain applied)
 //   kind 7, a vibration (+0x53dd10): its duration (u16, 1/900 s, 70 s and more: until stopped),
 //          a second time, its strength (s16, -10000..10000) and its frequency (u16, 1/25 Hz,
 //          0.1..9 Hz)
-// The force > 0 pushes the wheel to the right as the board reads it (the wheel 0 at its left end):
-// made windowsloader's (> 0 to the left). The game resends it while it lasts (0.15 s a frame): with
-// no frame for 300 ms, it is let go (the last one was kept, the wheel pulled to one side)
+// The force > 0 pushes the wheel to the left, as windowsloader's: the operator's menu plays 5000 for
+// its "Left turn Test" and -5000 for its "Right turn Test" (+0xff3f0). In a race the game gives it at
+// the car's shocks only, away from the side hit (+0x44250): one frame, lasting 0.15 s and
+// 0.15 s. With no frame for 300 ms it is let go (the last one was kept, the wheel pulled to one side)
 static volatile LONG g_speedForceTick, g_speedForceHeld;
 
 static DWORD WINAPI speed_force_stale(LPVOID)
@@ -746,7 +747,36 @@ static void speed_force(const unsigned char *f)
         CloseHandle(t);
     InterlockedExchange(&g_speedForceTick, (LONG)GetTickCount());
     InterlockedExchange(&g_speedForceHeld, force != 0);
-    wl_ffb_set(-force / 10000.0);
+    wl_ffb_set(force / 10000.0);
+}
+
+// [Game.crazyspeed] FFB_CENTERING and FFB_DAMPER (percent): the game gives no spring (its effects are
+// the shocks and the vibrations), these are the wheel's own: one pulling it to its centre and a
+// damper against its speed, for a wheel the spring would swing
+static int g_speedSpring, g_speedDamper;
+
+static void speed_conditions(void)
+{
+    wl_log("unis: Crazy Speed: the wheel's centring spring %d%%, its damper %d%%", g_speedSpring, g_speedDamper);
+    wl_ffb_set_conditions(g_speedSpring / 100.0, 0, g_speedSpring / 100.0, g_speedDamper / 100.0);
+}
+
+static int speed_percent(int v)
+{
+    return v < 0 ? 0 : v > 100 ? 100 : v;
+}
+
+// From the menu: the value shown, not yet in the settings file
+static void speed_spring_apply(const char *value)
+{
+    g_speedSpring = speed_percent(atoi(value));
+    speed_conditions();
+}
+
+static void speed_damper_apply(const char *value)
+{
+    g_speedDamper = speed_percent(atoi(value));
+    speed_conditions();
 }
 
 static void speed_vibration(const unsigned char *f)
@@ -827,6 +857,9 @@ static int WINAPI speed_connect(SOCKET s, const struct sockaddr *addr, int len)
 // refused (speed_connect, under the link's)
 static void speed_settings(void)
 {
+    g_speedSpring = speed_percent(wl_game_option_int("FFB_CENTERING"));
+    g_speedDamper = speed_percent(wl_game_option_int("FFB_DAMPER"));
+    speed_conditions();
     int n = wl_link_settings(GetModuleHandleW(NULL));
     if (n)
         wl_log("game: Crazy Speed linked: cabinet %d of %d (its LAN mode)", wl_link_cabinet(), n);
@@ -962,6 +995,8 @@ static int crazy_speed(const wchar_t *exePath, const wchar_t *base, const char *
     if (wl_patch_iat((HMODULE)exe, "WS2_32.dll", MAKEINTRESOURCEA(4), (void *)speed_connect, (void **)&oSpeedConnect))
         wl_log("game: %s: connections outside the PC and its LAN refused (offline)", *title);
     wl_game_use_options("crazyspeed");
+    wl_game_option_hooks("FFB_CENTERING", speed_spring_apply, NULL);
+    wl_game_option_hooks("FFB_DAMPER", speed_damper_apply, NULL);
     wl_game_on_settings(speed_settings);
     wl_vscreen_minimum(1360, 768);
     // Its 2D is laid out for 1360x768 whatever its picture's size: kept at that size. Ogre would reset

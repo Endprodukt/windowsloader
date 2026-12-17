@@ -82,7 +82,7 @@ msgstr ""
 msgid "Les 20 chiffres de ta carte virtuelle. Insert (ou P1_Card) la pose sur le lecteur : quand le jeu laisse le joueur se connecter, il ouvre ou crée le profil de la carte sans taper son code PIN. Un numéro différent = un autre profil."
 msgstr ""
 
-#: src/common/gameoptions.cpp:77 src/common/gameoptions.cpp:652
+#: src/common/gameoptions.cpp:77 src/common/gameoptions.cpp:658
 msgid "hôte:port d'ArcServer, qui garde les profils sous le numéro de la carte : retrouvés sur toutes les bornes. Vide : les profils restent sur ce PC. Pris au prochain lancement."
 msgstr ""
 
@@ -171,7 +171,7 @@ msgstr ""
 msgid "Port HTTP du titre ABaaS, 80 en général. Pris au prochain lancement."
 msgstr ""
 
-#: src/common/gameoptions.cpp:133 src/common/gameoptions.cpp:175 src/common/gameoptions.cpp:237 src/common/gameoptions.cpp:442 src/common/gameoptions.cpp:588 src/common/gameoptions.cpp:688 src/common/gameoptions.cpp:696 src/common/gameoptions.cpp:704
+#: src/common/gameoptions.cpp:133 src/common/gameoptions.cpp:175 src/common/gameoptions.cpp:237 src/common/gameoptions.cpp:442 src/common/gameoptions.cpp:594 src/common/gameoptions.cpp:694 src/common/gameoptions.cpp:702 src/common/gameoptions.cpp:710
 msgid "Numéro de carte Aime"
 msgstr ""
 
@@ -355,15 +355,15 @@ msgstr ""
 msgid "Sa place dans LINK ; 0 : trouvée par l'adresse du PC dans LINK. Siège laissé sur Seul : le siège est ce numéro (1 à 4). Pris au prochain lancement."
 msgstr ""
 
-#: src/common/gameoptions.cpp:263 src/common/gameoptions.cpp:277 src/common/gameoptions.cpp:301 src/common/gameoptions.cpp:310 src/common/gameoptions.cpp:326 src/common/gameoptions.cpp:470 src/common/gameoptions.cpp:483 src/common/gameoptions.cpp:494 src/common/gameoptions.cpp:511 src/common/gameoptions.cpp:536 src/common/gameoptions.cpp:556 src/common/gameoptions.cpp:610
+#: src/common/gameoptions.cpp:263 src/common/gameoptions.cpp:277 src/common/gameoptions.cpp:301 src/common/gameoptions.cpp:310 src/common/gameoptions.cpp:326 src/common/gameoptions.cpp:470 src/common/gameoptions.cpp:483 src/common/gameoptions.cpp:494 src/common/gameoptions.cpp:511 src/common/gameoptions.cpp:536 src/common/gameoptions.cpp:562 src/common/gameoptions.cpp:616
 msgid "Numéro de la borne (link)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:264 src/common/gameoptions.cpp:278 src/common/gameoptions.cpp:302 src/common/gameoptions.cpp:311 src/common/gameoptions.cpp:327 src/common/gameoptions.cpp:537 src/common/gameoptions.cpp:557 src/common/gameoptions.cpp:611
+#: src/common/gameoptions.cpp:264 src/common/gameoptions.cpp:278 src/common/gameoptions.cpp:302 src/common/gameoptions.cpp:311 src/common/gameoptions.cpp:327 src/common/gameoptions.cpp:537 src/common/gameoptions.cpp:563 src/common/gameoptions.cpp:617
 msgid "Sa place dans le link, chaque borne la sienne ; 0 : trouvée par l'adresse du PC dans LINK (la liste des adresses des bornes, dans le fichier)."
 msgstr ""
 
-#: src/common/gameoptions.cpp:267 src/common/gameoptions.cpp:318 src/common/gameoptions.cpp:529 src/common/gameoptions.cpp:667
+#: src/common/gameoptions.cpp:267 src/common/gameoptions.cpp:318 src/common/gameoptions.cpp:529 src/common/gameoptions.cpp:556 src/common/gameoptions.cpp:673
 #, c-format
 msgid "Amortisseur du volant (%)"
 msgstr ""
@@ -372,7 +372,7 @@ msgstr ""
 msgid "Un amortisseur joué par le volant lui-même, contre sa vitesse : le volant d'une borne, lourd, ne se balance pas sous le ressort raide du jeu ; un volant rapide, si. 0 : aucun."
 msgstr ""
 
-#: src/common/gameoptions.cpp:271 src/common/gameoptions.cpp:314 src/common/gameoptions.cpp:661
+#: src/common/gameoptions.cpp:271 src/common/gameoptions.cpp:314 src/common/gameoptions.cpp:667
 #, c-format
 msgid "Force du jeu (%)"
 msgstr ""
@@ -518,7 +518,7 @@ msgstr ""
 msgid "Drone"
 msgstr ""
 
-#: src/common/gameoptions.cpp:506 src/common/gameoptions.cpp:582
+#: src/common/gameoptions.cpp:506 src/common/gameoptions.cpp:588
 msgid "Link entre bornes (LAN)"
 msgstr ""
 
@@ -554,148 +554,161 @@ msgstr ""
 msgid "Le bouton de changement de vue passe aussi par les caméras du jeu absentes de la version arcade : poursuite éloignée, cockpit (côté passager, comme le jeu la place), place du pilote, roue. Leur nom s'affiche à chaque changement."
 msgstr ""
 
-#: src/common/gameoptions.cpp:530 src/common/gameoptions.cpp:668
+#: src/common/gameoptions.cpp:530 src/common/gameoptions.cpp:674
 msgid "Un amortisseur joué par le volant lui-même, contre sa vitesse : un volant plus lourd à tourner. 0 : aucun."
 msgstr ""
 
-#: src/common/gameoptions.cpp:565
-msgid "2D"
+#: src/common/gameoptions.cpp:553
+#, c-format
+msgid "Ressort de centrage (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:566
-msgid "3D (écran polarisé)"
+#: src/common/gameoptions.cpp:554
+msgid "Un ressort joué par le volant lui-même, qui le ramène au centre ; le jeu n'en a pas. 0 : aucun."
 msgstr ""
 
-#: src/common/gameoptions.cpp:570
-msgid "Vue au lancement"
+#: src/common/gameoptions.cpp:557
+msgid "Un amortisseur joué par le volant lui-même, contre sa vitesse : à monter si le ressort fait osciller le volant. 0 : aucun."
 msgstr ""
 
 #: src/common/gameoptions.cpp:571
+msgid "2D"
+msgstr ""
+
+#: src/common/gameoptions.cpp:572
+msgid "3D (écran polarisé)"
+msgstr ""
+
+#: src/common/gameoptions.cpp:576
+msgid "Vue au lancement"
+msgstr ""
+
+#: src/common/gameoptions.cpp:577
 msgid "2D : l'image nette d'un écran ordinaire. 3D : les deux vues entrelacées ligne par ligne, pour l'écran polarisé de la borne et ses lunettes. Le bouton 2D/3D change la vue pendant la partie, jusqu'au lancement suivant."
 msgstr ""
 
-#: src/common/gameoptions.cpp:583
+#: src/common/gameoptions.cpp:589
 msgid "AUTO : les bornes qui lancent le jeu en LAN se trouvent seules sur le réseau et prennent les numéros 1 à 8 libres, son Network.MachineId, dans n'importe quel ordre et en n'importe quel nombre. Vide ou OFF : la borne seule, son réseau coupé. Sinon la liste des adresses des bornes (192.168.1.4, 192.168.1.5), la même sur chacune."
 msgstr ""
 
-#: src/common/gameoptions.cpp:590 src/common/gameoptions.cpp:651 src/common/gameoptions.cpp:690 src/common/gameoptions.cpp:698 src/common/gameoptions.cpp:706
+#: src/common/gameoptions.cpp:596 src/common/gameoptions.cpp:657 src/common/gameoptions.cpp:696 src/common/gameoptions.cpp:704 src/common/gameoptions.cpp:712
 msgid "Serveur des profils (ArcServer)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:595
+#: src/common/gameoptions.cpp:601
 msgid "Circuit"
 msgstr ""
 
-#: src/common/gameoptions.cpp:596
+#: src/common/gameoptions.cpp:602
 msgid "Le circuit de la course (-track), un dossier de GameData\\Tracks : daytona, talladega, bristol, atlanta, phoenix, richmond, dover, michigan, texas, indianapolis, infineon, watkinsglen..."
 msgstr ""
 
-#: src/common/gameoptions.cpp:599
+#: src/common/gameoptions.cpp:605
 msgid "Voiture"
 msgstr ""
 
-#: src/common/gameoptions.cpp:599
+#: src/common/gameoptions.cpp:605
 msgid "Le numéro de la voiture (-car)."
 msgstr ""
 
-#: src/common/gameoptions.cpp:600
+#: src/common/gameoptions.cpp:606
 msgid "Choix du circuit"
 msgstr ""
 
-#: src/common/gameoptions.cpp:601
+#: src/common/gameoptions.cpp:607
 msgid "Avant chaque course, un écran de windowsloader fait choisir le circuit (volant ou levier, Start), comme le menu de la borne ; Circuit est celui choisi au départ."
 msgstr ""
 
-#: src/common/gameoptions.cpp:604
+#: src/common/gameoptions.cpp:610
 msgid "Délai du choix du circuit"
 msgstr ""
 
-#: src/common/gameoptions.cpp:605
+#: src/common/gameoptions.cpp:611
 msgid "Secondes après lesquelles le circuit sélectionné est pris sans Start ; 0 attend."
 msgstr ""
 
-#: src/common/gameoptions.cpp:618
+#: src/common/gameoptions.cpp:624
 msgid "Standard"
 msgstr ""
 
-#: src/common/gameoptions.cpp:619
+#: src/common/gameoptions.cpp:625
 msgid "Pro"
 msgstr ""
 
-#: src/common/gameoptions.cpp:623
+#: src/common/gameoptions.cpp:629
 msgid "Comme la borne (7.1)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:624
+#: src/common/gameoptions.cpp:630
 msgid "Stéréo"
 msgstr ""
 
-#: src/common/gameoptions.cpp:628
+#: src/common/gameoptions.cpp:634
 msgid "Borne"
 msgstr ""
 
-#: src/common/gameoptions.cpp:629
+#: src/common/gameoptions.cpp:635
 msgid "Standard : 4:3, boîte AT ou MT séquentielle. Pro : écran large, embrayage et levier en H (une seconde carte d'E/S). Le jeu change ses propres réglages au lancement suivant et se ferme une fois : le relancer."
 msgstr ""
 
-#: src/common/gameoptions.cpp:632
+#: src/common/gameoptions.cpp:638
 msgid "Garder le rapport (borne Pro)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:633
+#: src/common/gameoptions.cpp:639
 msgid "Le rapport reste engagé quand le levier en H est lâché, pour un levier dont les positions ne tiennent pas."
 msgstr ""
 
-#: src/common/gameoptions.cpp:634
+#: src/common/gameoptions.cpp:640
 msgid "Haut-parleurs"
 msgstr ""
 
-#: src/common/gameoptions.cpp:635
+#: src/common/gameoptions.cpp:641
 msgid "Comme la borne : le jeu joue en 7.1, Windows ramène le son aux haut-parleurs du PC ; sa musique en dépend. Stéréo : l'ancien réglage, sans la musique."
 msgstr ""
 
-#: src/common/gameoptions.cpp:638
+#: src/common/gameoptions.cpp:644
 msgid "Serveur NESYS"
 msgstr ""
 
-#: src/common/gameoptions.cpp:639
+#: src/common/gameoptions.cpp:645
 msgid "Adresse[:port] du serveur NESYS (le jeu en ligne), le port 80 par défaut ; 124.146.156.106 par défaut. OFF : le jeu ne sort pas du PC, NESYS hors ligne."
 msgstr ""
 
-#: src/common/gameoptions.cpp:643
+#: src/common/gameoptions.cpp:649
 msgid "Identifiant de la clé NESYS"
 msgstr ""
 
-#: src/common/gameoptions.cpp:644
+#: src/common/gameoptions.cpp:650
 msgid "Les 7 lettres ou chiffres de la clé (par exemple AAT1234), lus par le jeu à chaque lecture de la clé ; l'action « EntryKey » (K par défaut) met la clé ou la retire. Vide : ceux d'OpenParrot\\KeyId.txt du dossier du jeu (le fichier du KeyManager de NESYS Revival), sinon une clé créée par windowsloader."
 msgstr ""
 
-#: src/common/gameoptions.cpp:661
+#: src/common/gameoptions.cpp:667
 msgid "La force que le jeu envoie au moteur du volant, réduite ou renforcée."
 msgstr ""
 
-#: src/common/gameoptions.cpp:663
+#: src/common/gameoptions.cpp:669
 msgid "Moyenne de la force (ms)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:664
+#: src/common/gameoptions.cpp:670
 msgid "La force du jeu moyennée sur cette durée : ses coups à pleine force une image sur deux deviennent leur force moyenne. 0 : telle quelle."
 msgstr ""
 
-#: src/common/gameoptions.cpp:670
+#: src/common/gameoptions.cpp:676
 #, c-format
 msgid "Volume du jeu (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:671
+#: src/common/gameoptions.cpp:677
 msgid "Le volume du jeu dans le mélangeur de Windows ; le jeu y met lui-même celui de son menu de test, très bas sur une borne. 0 : celui du jeu."
 msgstr ""
 
-#: src/common/gameoptions.cpp:674
+#: src/common/gameoptions.cpp:680
 msgid "Gain du son (dB)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:675
+#: src/common/gameoptions.cpp:681
 msgid "Les sons du jeu plus forts d'autant (jusqu'au plein volume de DirectSound). Monter d'abord BGM et SE VOLUME dans le menu de test du jeu (plein volume à 18 ; 8 en usine, 17 dB en dessous). 0 : tels quels."
 msgstr ""
 
@@ -2147,7 +2160,7 @@ msgstr ""
 msgid "SetStartLightState, la lampe de Start (UsbPluginsDll_R.dll)"
 msgstr ""
 
-#: src/hook/games/unis.cpp:954
+#: src/hook/games/unis.cpp:992
 msgid "Carte d'E/S"
 msgstr ""
 

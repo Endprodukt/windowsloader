@@ -550,6 +550,12 @@ static const WlGameOption g_srgOptions[] = {
 // told as it is, they filled 71% of the picture in a corner (1360/1920). Always 1360x768
 static const WlGameOption g_crazyspeedOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
+    {"FFB_CENTERING", WL_N("Ressort de centrage (%)"),
+     WL_N("Un ressort joué par le volant lui-même, qui le ramène au centre ; le jeu n'en a pas. 0 : aucun."), WL_OPTION_INT, NULL, 0, 100,
+     "50", 0, NULL},
+    {"FFB_DAMPER", WL_N("Amortisseur du volant (%)"),
+     WL_N("Un amortisseur joué par le volant lui-même, contre sa vitesse : à monter si le ressort fait osciller le volant. 0 : aucun."),
+     WL_OPTION_INT, NULL, 0, 100, "0", 0, NULL},
     LINK_OPTION(8),
 };
 static const WlGameOption g_crazyrideOptions[] = {

@@ -2307,6 +2307,8 @@ dongle, licence and network are made only for that program; another build is lef
 | Option | Values (default) | What it does |
 |---|---|---|
 | `VIRTUAL_DISPLAY` | a size, `AUTO`, `OFF` (`1360x768`) | The screen told to the game, whose 2D screens are drawn for 1360x768 only |
+| `FFB_CENTERING` | 0 to 100 % (`50`) | A spring the wheel plays by itself, pulling it to its centre; 0: none. Taken at once |
+| `FFB_DAMPER` | 0 to 100 % (`0`) | A damper the wheel plays against its own speed: raise it if the spring swings the wheel. Taken at once |
 | `CABINET` | 0 to 8 (`0`) | The cabinet's number in the link; 0: found from the PC's address in `LINK` |
 | `LINK` | addresses, `AUTO`, `OFF` (empty) | Read from the settings file, not shown in the menu: the cabinets' PCs, cabinet 1 first |
 
@@ -2329,8 +2331,9 @@ Read through UNIS's "game232" board, emulated on COM1 (19200 bauds, frames `AA A
 CRC-16/Modbus). The PC's controllers are hidden from the game's DirectInput. The board's operator button,
 which quits the game, is not given.
 
-**Force feedback**: a force and a vibration computed by the game, adjusted by `FFB_GAIN_CONSTANT` and
-`FFB_GAIN_SINE`.
+**Force feedback**: the car's shocks and vibrations, computed by the game, adjusted by `FFB_GAIN_CONSTANT` and
+`FFB_GAIN_SINE`. The game has no centring: `FFB_CENTERING` adds it, under
+`FFB_GAIN_SPRING`.
 
 **Link**
 
@@ -2349,8 +2352,8 @@ which quits the game, is not given.
 **Known limits**
 
 - The camera during the race was reported wrong; not understood yet.
-- The direction of the force was not confirmed by hand on a cabinet. A pull to one side was reported; the
-  force left on after the last frame was corrected since, and the result is not known.
+- The shocks' direction was wrong up to 20261216-3; corrected from the game's program, not felt on a wheel since.
+- The centring spring brings a real wheel back to its centre; its best strength has still to be set.
 - 48 to 58 frames/s in a race on an older PC (Core i5-4590), limited by the game itself; 60 in the menus.
 - A white rectangle in the race display comes from a picture missing in the game's data.
 - No test menu.
