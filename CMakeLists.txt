@@ -193,6 +193,7 @@ add_library(wl_hook SHARED
     src/hook/games/allnet.cpp
     src/hook/games/stormracer.cpp
     src/hook/games/rawthrills.cpp
+    src/hook/games/rawthrills_ffb.cpp
     src/hook/games/wahlap.cpp
     src/hook/games/uniana.cpp
     src/hook/games/cardrw.cpp

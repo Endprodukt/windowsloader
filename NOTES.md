@@ -311,6 +311,21 @@ To decide:
     of the game's size drawn full screen out of the race, in wide screen, would show the bars. None seen in
     the three games.
   - Limit: SuperCars at a larger size draws one screen (its triple screen width, 4080, not kept).
+- **The Fast and the Furious, Drift, SuperCars: physics force feedback** (rawthrills_ffb.cpp, `FFB_PHYSICS`)
+  - Not checked: on a real wheel. Tried in the agent mode only (2026-12-17): the effects logged in races of the
+    three games (spring 0.15-0.3 at speed, counter-steer centre to 0.35, knocks, landings, gear changes);
+    their strengths are first guesses from the logged telemetry, to tune on a wheel.
+  - To check on a wheel: the game's own force (a centring by position) stays in the sum and pulls against the
+    spring's centre moved to the counter-steer in a slide (FFB_PHYSICS_GAME lowers it).
+  - Limit: the options are also shown for Drift 3.09, where they do nothing.
+  - Limit: the car's fields were found in the CRCs 9AEBF60F, 8DB683D1 and B01B9D7D; another build gets them only
+    when its code reading the car is the same (checked at the start). Drift 3.09 (CD0B374B) reads it elsewhere:
+    no physics there; Drift 8467C744 not checked.
+  - Limit: the ground's material is read under each wheel in The Fast and the Furious only; Drift and SuperCars
+    give the polygons the car touched, both sides the same (no pull to the grass's side).
+  - Limit: the player's race is told by the mode after a choice of the player's (track, upgrades); a race
+    entered otherwise (a continue straight into the next race is fine, it keeps the choice) gets no effects
+    until mode 0.
 - **All**
   - Not done: the volume buttons are kept to the service menu in five games only (Dirty Drivin', The Fast and the
     Furious, Drift, Super Bikes and Super Bikes 2).

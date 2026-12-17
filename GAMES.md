@@ -16,7 +16,8 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
   or its picture. "To confirm": the copies at hand do not settle it.
 - **Force feedback**, in the table, says where it comes from: *game's torque* (the game computes the force),
   *Sega servoboard* and *drive board, simulated* (the cabinet's board is emulated), *position servo* (the game
-  holds the wheel in a position) or *DirectInput effects*. The general settings are in README.md.
+  holds the wheel in a position) or *DirectInput effects*; *physics*: effects worked out from the car's
+  physics added, an option of the game's. The general settings are in README.md.
 - **Local link**: the most cabinets `LINK` takes. Links were checked with two real cabinets, unless the sheet
   says otherwise.
 - **Link settings**, for all games: the same `LINK = address,address` line on every PC, cabinet 1 first,
@@ -59,11 +60,11 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
 | [GTI Club: Supermini Festa!](#gti-club-supermini-festa-gticlub3) | `gticlub3` | Konami PC, 2008 | 1360x768 | plays | game's torque | 8 | — |
 | [Road Fighters 3D](#road-fighters-3d-rf3d) | `rf3d` | Konami PC, 2010 | 1920x1080 (to confirm) | plays | game's torque | 4 | — |
 | [Thrill Drive 4: Crazy Streets](#thrill-drive-4-crazy-streets-td4) | `td4` | Konami PC, 2007 | 640x480 | plays | game's torque and vibration | — | — |
-| [The Fast and the Furious](#the-fast-and-the-furious-fnf) | `fnf` | Raw Thrills PC, 2004 | 640x480 | plays | game's torque | 8 | card profiles |
-| [The Fast and the Furious Drift](#the-fast-and-the-furious-drift-fnfdrift) | `fnfdrift` | Raw Thrills PC, 2007 | 640x480 | plays | game's torque | 8 | card profiles |
+| [The Fast and the Furious](#the-fast-and-the-furious-fnf) | `fnf` | Raw Thrills PC, 2004 | 640x480 | plays | game's torque, physics | 8 | card profiles |
+| [The Fast and the Furious Drift](#the-fast-and-the-furious-drift-fnfdrift) | `fnfdrift` | Raw Thrills PC, 2007 | 640x480 | plays | game's torque, physics | 8 | card profiles |
 | [The Fast and the Furious Super Bikes](#the-fast-and-the-furious-super-bikes-fnfsb) | `fnfsb` | Raw Thrills PC, 2006 | 640x480 | plays | none | 8 | — |
 | [The Fast and the Furious Super Bikes 2](#the-fast-and-the-furious-super-bikes-2-fnfsb2) | `fnfsb2` | Raw Thrills PC, 2010 | 1366x768 | plays | none | 8 | — |
-| [The Fast and the Furious SuperCars](#the-fast-and-the-furious-supercars-fnfsc) | `fnfsc` | Raw Thrills PC, 2010 | 1360x768 | plays | game's torque | 8 | card profiles |
+| [The Fast and the Furious SuperCars](#the-fast-and-the-furious-supercars-fnfsc) | `fnfsc` | Raw Thrills PC, 2010 | 1360x768 | plays | game's torque, physics | 8 | card profiles |
 | [Nicktoons Nitro Racing](#nicktoons-nitro-racing-nicktoons) | `nicktoons` | Raw Thrills PC, 2009 | 640x480 | plays | game's torque | 8 | — |
 | [H2Overdrive](#h2overdrive-h2overdrive) | `h2overdrive` | Raw Thrills PC, 2009 | 1360x768 | plays | game's torque | 8 | — |
 | [Dirty Drivin'](#dirty-drivin-dirtydrivin) | `dirtydrivin` | Raw Thrills PC, 2011 | 1360x768 | plays | game's torque | 8 | card profiles |
@@ -1633,7 +1634,9 @@ has a 4-position gear lever, GearUp and GearDown move a position kept by windows
 start.
 
 **Force feedback.** Computed by each game that has a motor. These games have no force option of their own: the
-strength, the direction and the gain are the general ones (`FFB_Strength`, `FFB_Invert`, `FFB_GAIN_CONSTANT`).
+strength, the direction and the gain are the general ones (`FFB_Strength`, `FFB_Invert`, `FFB_GAIN_CONSTANT`). The Fast and the
+Furious, Drift and SuperCars can add effects from their car's physics (`FFB_PHYSICS`, see their sheets; the spring,
+the damper and the vibration then use `FFB_GAIN_SPRING`, `FFB_GAIN_DAMPER`, `FFB_GAIN_SINE`).
 
 **Link.** Up to 8 cabinets. Put the same `LINK = address,address` line in
 each PC's `[Game.<short name>]` section, cabinet 1 first, or `LINK = AUTO`: the cabinets find each other by a
@@ -1672,6 +1675,9 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
 | `WIDE_SCREEN` | `true`, `false` (`false`) | Wide screen: with an internal resolution wider than the game, the race wider (see the resolution) |
+| `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
+| `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
+| `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
 
 **Controls**
 
@@ -1702,7 +1708,15 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 Read from the JAMMA USB board's reports (0x80 switches, 0xA0 pedals, 0xC0 wheel, buttons and gears, 0xE0 DIP
 switches). The game's developer keyboard is off.
 
-**Force feedback**: computed by the game. No option of its own: the general settings apply.
+**Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
+the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
+the player's car 100 times a second are added, only in the player's race: the steering's weight (a spring and a
+damper growing with the speed and the cornering, lighter on grass and dirt, gone in the air), the counter-steer in a
+slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
+dirt under each wheel, pulling to the side that is in them), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
+rev limiter and each gear change, the knocks on walls and cars from their side, a scrape along a wall and the
+landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
+logged), not yet on a wheel.
 
 **Link**: local: up to 8 cabinets, UDP 47916. The machine ID and the networking switch are the JAMMA board's
 DIP switches (1 to 3 and 8), set from `CABINET`. Raced with two cabinets; with four on one PC, the four
@@ -1736,6 +1750,9 @@ linked race, force feedback in the right direction, inputs in the switch test.
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
 | `WIDE_SCREEN` | `true`, `false` (`false`) | Wide screen: with an internal resolution wider than the game, the race wider (see the resolution) |
+| `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
+| `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
+| `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
 
 **Controls**
 
@@ -1766,7 +1783,16 @@ linked race, force feedback in the right direction, inputs in the switch test.
 Read from the JAMMA USB board's reports. The lever has 4 positions, or 6 when the game runs with `-6speed`; there, Gear1 to Gear4 give
 the 1st to 4th, GearUp the 5th and 6th.
 
-**Force feedback**: computed by the game. No option of its own: the general settings apply.
+**Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
+the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
+the player's car 100 times a second are added, only in the player's race: the steering's weight (a spring and a
+damper growing with the speed and the cornering, lighter on grass and dirt, gone in the air), the counter-steer in a
+slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
+dirt), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
+rev limiter and each gear change, the knocks on walls and cars from their side, a scrape along a wall and the
+landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
+logged), not yet on a wheel.
+Drift 3.09 (CRC 0xCD0B374B) reads its car elsewhere: no physics force feedback.
 
 **Link**: local: up to 8 cabinets, UDP 46948 (4370 is opened too). The machine ID and the networking switch
 are the JAMMA board's DIP switches, set from `CABINET`; windowsloader puts back their reading, removed in the
@@ -1907,6 +1933,9 @@ cabinet: solo race, linked race, inputs in the switch test.
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
 | `WIDE_SCREEN` | `true`, `false` (`false`) | Wide screen: with an internal resolution wider than the game, the race wider (see the resolution) |
+| `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
+| `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
+| `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
 
 **Controls**
 
@@ -1936,7 +1965,15 @@ cabinet: solo race, linked race, inputs in the switch test.
 
 Given every 4 ms to the game's `SetControl(code, value)` function, in place of its H2O USB board.
 
-**Force feedback**: computed by the game. No option of its own: the general settings apply.
+**Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
+the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
+the player's car 100 times a second are added, only in the player's race: the steering's weight (a spring and a
+damper growing with the speed and the cornering, lighter on grass and dirt, gone in the air), the counter-steer in a
+slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
+dirt), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
+rev limiter and each gear change, the knocks on walls and cars from their side, a scrape along a wall and the
+landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
+logged), not yet on a wheel.
 
 **Link**: local: up to 8 cabinets, UDP 46948. "Current Machine ID" and "Network enabled" of the game's `prefs`
 file are read as `CABINET` gives them, the file left as it is. One cabinet starts, the others join on "JOIN IN

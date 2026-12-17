@@ -79,6 +79,7 @@
 #include "lang.h"
 #include "outputs.h"
 #include "link.h"
+#include "rawthrills_ffb.h"
 #include "log.h"
 #include "rtprofiles.h"
 #include "settings.h"
@@ -201,7 +202,9 @@ static void force(double f)
         if (f != 0 && told++ < 5)
             wl_log("rawthrills: %s: the wheel's force %.3f (> 0 to the left)", g_title, f);
         last = f;
-        wl_ffb_set(f);
+        // the physics force feedback on: played by its thread, with its effects
+        if (!wl_rtffb_game_force(f))
+            wl_ffb_set(f);
     }
 }
 
@@ -2631,6 +2634,7 @@ static int rt_card_held(void)
 
 static void rt_settings(void)
 {
+    wl_rtffb_settings();
     if (g_family == FAM_SUPERCARS)
         sc_resolution_settings();
     // The Fast and the Furious and Drift: their 640x480 drawn at [Display] WIDTH x HEIGHT
@@ -2843,6 +2847,9 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
     else if (k->family != FAM_DIRTYDRIVIN)
         wl_game_use_options("link8");
     wl_game_on_settings(rt_settings);
+    // The Fast and the Furious, Drift, SuperCars: the physics force feedback (rawthrills_ffb.cpp)
+    if (k->jamma == &g_fnf || k->jamma == &g_drift || k->family == FAM_SUPERCARS)
+        wl_rtffb_install(k->jamma == &g_fnf ? RTFFB_FNF : k->jamma == &g_drift ? RTFFB_DRIFT : RTFFB_SUPERCARS, g_exe, g_base);
     // a change of its settings (the link, the machine ID) taken at a reboot of the cabinet: the game started again
     wl_system_reboot_restarts();
     const Site *reboot = k->jamma == &g_fnf ? &FNF_REBOOT : k->jamma == &g_superbikes ? &SB_REBOOT : k->family == FAM_SUPERCARS ? &SC_REBOOT

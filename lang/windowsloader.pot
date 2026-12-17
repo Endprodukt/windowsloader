@@ -171,7 +171,7 @@ msgstr ""
 msgid "Port HTTP du titre ABaaS, 80 en général. Pris au prochain lancement."
 msgstr ""
 
-#: src/common/gameoptions.cpp:133 src/common/gameoptions.cpp:175 src/common/gameoptions.cpp:237 src/common/gameoptions.cpp:442 src/common/gameoptions.cpp:588 src/common/gameoptions.cpp:688 src/common/gameoptions.cpp:702 src/common/gameoptions.cpp:710
+#: src/common/gameoptions.cpp:133 src/common/gameoptions.cpp:175 src/common/gameoptions.cpp:237 src/common/gameoptions.cpp:442 src/common/gameoptions.cpp:588 src/common/gameoptions.cpp:688 src/common/gameoptions.cpp:722 src/common/gameoptions.cpp:730
 msgid "Numéro de carte Aime"
 msgstr ""
 
@@ -372,7 +372,7 @@ msgstr ""
 msgid "Un amortisseur joué par le volant lui-même, contre sa vitesse : le volant d'une borne, lourd, ne se balance pas sous le ressort raide du jeu ; un volant rapide, si. 0 : aucun."
 msgstr ""
 
-#: src/common/gameoptions.cpp:271 src/common/gameoptions.cpp:314 src/common/gameoptions.cpp:661
+#: src/common/gameoptions.cpp:271 src/common/gameoptions.cpp:314 src/common/gameoptions.cpp:661 src/common/gameoptions.cpp:720
 #, c-format
 msgid "Force du jeu (%)"
 msgstr ""
@@ -578,7 +578,7 @@ msgstr ""
 msgid "AUTO : les bornes qui lancent le jeu en LAN se trouvent seules sur le réseau et prennent les numéros 1 à 8 libres, son Network.MachineId, dans n'importe quel ordre et en n'importe quel nombre. Vide ou OFF : la borne seule, son réseau coupé. Sinon la liste des adresses des bornes (192.168.1.4, 192.168.1.5), la même sur chacune."
 msgstr ""
 
-#: src/common/gameoptions.cpp:590 src/common/gameoptions.cpp:651 src/common/gameoptions.cpp:690 src/common/gameoptions.cpp:704 src/common/gameoptions.cpp:712
+#: src/common/gameoptions.cpp:590 src/common/gameoptions.cpp:651 src/common/gameoptions.cpp:690 src/common/gameoptions.cpp:724 src/common/gameoptions.cpp:732
 msgid "Serveur des profils (ArcServer)"
 msgstr ""
 
@@ -705,6 +705,72 @@ msgstr ""
 
 #: src/common/gameoptions.cpp:698
 msgid "Avec une résolution interne plus large que le jeu (16:9, 21:9) : en course, la vue 3D montre plus sur les côtés et les côtés du HUD vont aux bords de l'écran ; les menus gardent la forme du jeu au milieu, bandes noires sur les côtés. Décoché : l'image du jeu, à sa forme."
+msgstr ""
+
+#: src/common/gameoptions.cpp:703
+msgid "Retour de force physique"
+msgstr ""
+
+#: src/common/gameoptions.cpp:704
+msgid "Ajoute à la force du jeu des effets lus sur la voiture en course : le poids du volant, le contre-braquage en glisse, le sol sous les roues, les bordures, le moteur, les passages de vitesse, les chocs et les atterrissages."
+msgstr ""
+
+#: src/common/gameoptions.cpp:707
+#, c-format
+msgid "Poids du volant (%)"
+msgstr ""
+
+#: src/common/gameoptions.cpp:708
+msgid "Le ressort et l'amortisseur du volant, plus durs avec la vitesse et en virage, plus légers sur la terre."
+msgstr ""
+
+#: src/common/gameoptions.cpp:710
+#, c-format
+msgid "Glisse (%)"
+msgstr ""
+
+#: src/common/gameoptions.cpp:710
+msgid "Le volant tiré vers le contre-braquage quand la voiture glisse."
+msgstr ""
+
+#: src/common/gameoptions.cpp:712
+#, c-format
+msgid "Route (%)"
+msgstr ""
+
+#: src/common/gameoptions.cpp:712
+msgid "Le grain de l'asphalte, l'herbe et la terre sous les roues."
+msgstr ""
+
+#: src/common/gameoptions.cpp:714
+#, c-format
+msgid "Moteur (%)"
+msgstr ""
+
+#: src/common/gameoptions.cpp:714
+msgid "Les vibrations du moteur, le rupteur, les passages de vitesse."
+msgstr ""
+
+#: src/common/gameoptions.cpp:716
+#, c-format
+msgid "Bordures et bosses (%)"
+msgstr ""
+
+#: src/common/gameoptions.cpp:716
+msgid "Les coups de chaque roue, les atterrissages."
+msgstr ""
+
+#: src/common/gameoptions.cpp:718
+#, c-format
+msgid "Chocs (%)"
+msgstr ""
+
+#: src/common/gameoptions.cpp:718
+msgid "Les murs et les voitures touchés, de leur côté ; le frottement le long d'un mur."
+msgstr ""
+
+#: src/common/gameoptions.cpp:720
+msgid "La force que le jeu envoie lui-même au volant, gardée avec ces effets."
 msgstr ""
 
 #: src/common/lang.cpp:614
@@ -1861,7 +1927,7 @@ msgstr ""
 msgid "Carte LED 837-15070 (mode Cabinet) : LED %d, %s, 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/alls.cpp:1402 src/hook/games/alls.cpp:1411 src/hook/games/rawthrills.cpp:1701 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:269
+#: src/hook/games/alls.cpp:1402 src/hook/games/alls.cpp:1411 src/hook/games/rawthrills.cpp:1704 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:269
 msgid "intensité (0-255)"
 msgstr ""
 
@@ -1957,91 +2023,91 @@ msgstr ""
 msgid "Carte du moteur du volant"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1688
+#: src/hook/games/rawthrills.cpp:1691
 msgid "Lampe du bouton START"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1688
+#: src/hook/games/rawthrills.cpp:1691
 msgid "Lumière 1 (non vue au test)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1688
+#: src/hook/games/rawthrills.cpp:1691
 msgid "Lampe du bouton VIEW"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1689
+#: src/hook/games/rawthrills.cpp:1692
 msgid "Lumière 3 (non vue au test)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1689
+#: src/hook/games/rawthrills.cpp:1692
 msgid "Plaque (Plate)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1689
+#: src/hook/games/rawthrills.cpp:1692
 msgid "Lampe du bouton TUNES"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1690
+#: src/hook/games/rawthrills.cpp:1693
 msgid "Leader"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1690
+#: src/hook/games/rawthrills.cpp:1693
 msgid "Haut (Top) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1690
+#: src/hook/games/rawthrills.cpp:1693
 msgid "Haut (Top) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1690
+#: src/hook/games/rawthrills.cpp:1693
 msgid "Haut (Top) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1691
+#: src/hook/games/rawthrills.cpp:1694
 msgid "Tableau de bord (Dash) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1691
+#: src/hook/games/rawthrills.cpp:1694
 msgid "Caisson (Subwoofer) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1691
+#: src/hook/games/rawthrills.cpp:1694
 msgid "Caisson (Subwoofer) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1692
+#: src/hook/games/rawthrills.cpp:1695
 msgid "Caisson (Subwoofer) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1692
+#: src/hook/games/rawthrills.cpp:1695
 msgid "Tableau de bord (Dash) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1692
+#: src/hook/games/rawthrills.cpp:1695
 msgid "Tableau de bord (Dash) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1693
+#: src/hook/games/rawthrills.cpp:1696
 msgid "Compteur (Speedo, 48 LED)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1693
+#: src/hook/games/rawthrills.cpp:1696
 msgid "Feu de frein (Brake, 32 LED)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1694
+#: src/hook/games/rawthrills.cpp:1697
 msgid "Échappement (Tailpipe) 1, 16 LED"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1694
+#: src/hook/games/rawthrills.cpp:1697
 msgid "Échappement (Tailpipe) 2, 16 LED"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1698
+#: src/hook/games/rawthrills.cpp:1701
 msgid "la carte LED série (LedDisplay)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1701
+#: src/hook/games/rawthrills.cpp:1704
 msgid "part des LED allumées (0-255)"
 msgstr ""
 
