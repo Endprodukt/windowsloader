@@ -1341,21 +1341,66 @@ static const Site SC_STRETCH_H = {0x4abc46, {0xc7, 0x05, 0x3c, 0x03, 0x78, 0x04,
 
 static int g_scResolution; // its sites found: [Display] WIDTH x HEIGHT taken once the settings are read
 
-// Wide screen's race (d3d8to9_scale.cpp): each game's mode, the one its race is drawn in (its demo's
-// too); found by its values at each screen (attract, track choice, upgrades, race, results)
+// Wide screen: [Display] ASPECT_RATIO 16:9 or 21:9 (the menu's aspect ratio); the size drawn at
+// that shape, [Display] WIDTH x HEIGHT's (the screen's when not set) with its width made the
+// shape's: 16:9, or for 21:9 the size's own when wider than 2.2:1 (3440x1440), else 64:27. 0: not
+// wide, w x h left as they are
+static int rt_wide_size(int *w, int *h)
+{
+    char v[32];
+    wl_settings_get("Display", "ASPECT_RATIO", "ORIGINAL", v, sizeof v);
+    const int aspect = wl_display_aspect_by_name(v);
+    if (aspect != WL_ASPECT_16_9 && aspect != WL_ASPECT_21_9)
+        return 0;
+    if (*w < 320 || *h < 240)
+    {
+        // the screen's mode in pixels (GetSystemMetrics gives a DPI-unaware game the scaled size)
+        DEVMODEW dm = {};
+        dm.dmSize = sizeof(dm);
+        if (EnumDisplaySettingsW(NULL, ENUM_CURRENT_SETTINGS, &dm))
+        {
+            *w = (int)dm.dmPelsWidth;
+            *h = (int)dm.dmPelsHeight;
+        }
+        else
+        {
+            *w = GetSystemMetrics(SM_CXSCREEN);
+            *h = GetSystemMetrics(SM_CYSCREEN);
+        }
+    }
+    if (*h < 240)
+        return 0;
+    if (aspect == WL_ASPECT_16_9 ? abs(*w * 9 - *h * 16) * 100 > *h * 16 : *w * 10 < *h * 22)
+        *w = (int)((double)*h * (aspect == WL_ASPECT_16_9 ? 16.0 / 9.0 : 64.0 / 27.0) / 2 + 0.5) * 2;
+    return 1;
+}
+
+// Wide screen's race (d3d8to9_scale.cpp): each game's modes its race is drawn in (its demo's too),
+// found by their values at each screen (attract, track choice, upgrades, race, results): 1 the
+// race, 2 its start and its end (the track shown before the start, the finish), wide in the frames
+// drawing its 3D view
 static int fnf_race(void)
 {
-    return *(volatile int *)0x5ab0ac == 13; // 0 high scores, 4 track choice, 13 race, 14 results, 15 continue
+    // 0 high scores, 4 track choice, 12 loading then the start's countdown, 13 race (from GO), 14 the
+    // finish, 15 continue
+    const int mode = *(volatile int *)0x5ab0ac;
+    return mode == 13 ? 1 : mode == 12 || mode == 14 ? 2 : 0;
 }
 
 static int drift_race(void)
 {
-    return *(volatile int *)0x59a3d0 == 12; // 0 attract, 3 stage choice, 6 upgrades, 12 race
+    // 0 attract, 3 stage choice, 6 and 7 upgrades, 11 loading, 12 race (its countdown too), 13 the
+    // finish, 8 continue
+    const int mode = *(volatile int *)0x59a3d0;
+    return mode == 12 ? 1 : mode == 11 || mode == 13 ? 2 : 0;
 }
 
 static int sc_race(void)
 {
-    return *(volatile int *)0x76f1b4 == 13; // 0 attract, 3 stage choice, 6 upgrades, 13 race
+    // 0 attract, 3 stage choice, 6 upgrades, 12 loading, 13 race (its countdown too), 14 the finish,
+    // 8, 15, 16 results and continue
+    const int mode = *(volatile int *)0x76f1b4;
+    return mode == 13 ? 1 : mode == 12 || mode == 14 ? 2 : 0;
 }
 
 static void sc_resolution(void)
@@ -1365,7 +1410,7 @@ static void sc_resolution(void)
     if (g_scResolution)
     {
         wl_display_set_internal_supported(1);
-        wl_display_set_wide_supported(1); // its WIDE_SCREEN option (rt_settings)
+        wl_display_set_wide_supported(1); // [Display] ASPECT_RATIO 16:9 and 21:9 (rt_wide_size)
     }
 }
 
@@ -1374,6 +1419,7 @@ static void sc_resolution_settings(void)
 {
     int w = wl_settings_get_int("Display", "WIDTH", 0);
     int h = wl_settings_get_int("Display", "HEIGHT", 0);
+    const int wide = g_scResolution && rt_wide_size(&w, &h);
     if (!g_scResolution || w < 320 || h < 240)
         return;
     // an argument of its own, " -res..." (not a path that holds it)
@@ -1390,7 +1436,7 @@ static void sc_resolution_settings(void)
     static const unsigned char height[10] = {0x89, 0x15, 0x3c, 0x03, 0x78, 0x04, 0x90, 0x90, 0x90, 0x90};
     put(SC_STRETCH_W.va, width, sizeof width, "-stretch device at its picture's size (width)");
     put(SC_STRETCH_H.va, height, sizeof height, "-stretch device at its picture's size (height)");
-    wl_d3d8_render_scale(1360, 768, w, h, wl_game_option_bool("WIDE_SCREEN") ? sc_race : NULL);
+    wl_d3d8_render_scale(1360, 768, w, h, wide ? sc_race : NULL);
 }
 
 static int install_supercars(void)
@@ -2641,8 +2687,9 @@ static void rt_settings(void)
     if (g_family == FAM_JAMMA && (g_jamma == &g_fnf || g_jamma == &g_drift))
     {
         int w = wl_settings_get_int("Display", "WIDTH", 0), h = wl_settings_get_int("Display", "HEIGHT", 0);
+        const int wide = rt_wide_size(&w, &h);
         if (w >= 320 && h >= 240)
-            wl_d3d8_render_scale(640, 480, w, h, !wl_game_option_bool("WIDE_SCREEN") ? NULL : g_jamma == &g_fnf ? fnf_race : drift_race);
+            wl_d3d8_render_scale(640, 480, w, h, !wide ? NULL : g_jamma == &g_fnf ? fnf_race : drift_race);
     }
     int linked = wl_link_settings(GetModuleHandleW(NULL));
     if (g_family == FAM_DIRTYDRIVIN)
@@ -2761,7 +2808,7 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
         if (ok && (k->jamma == &g_fnf || k->jamma == &g_drift))
         {
             wl_display_set_internal_supported(1); // drawn larger by d3d8to9 (rt_settings)
-            wl_display_set_wide_supported(1);     // its WIDE_SCREEN option
+            wl_display_set_wide_supported(1);     // [Display] ASPECT_RATIO 16:9 and 21:9 (rt_wide_size)
         }
         if (ok && k->jamma == &g_superbikes)
         {

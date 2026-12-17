@@ -57,6 +57,7 @@ struct CarFields
     int checkLength;
     unsigned mode;                 // the game's mode (rawthrills.cpp's fnf_race...)
     int race;                      // its value in a race
+    int start;                     // its value at the start's countdown when not race's (-1)
     int select[2];                 // the modes of a player's choices before a race
     unsigned flags;                // int: 0x20 touching a wall or a car, airBit in the air
     unsigned airBit;               // 0: none, the air counter tells it
@@ -69,6 +70,10 @@ struct CarFields
     int touchedCount;
     unsigned matrix;               // 3 rows of 4 floats: its columns right, up, forward
     unsigned gear, rpm, revLimit, throttle, velocity, airCount, steps;
+    unsigned boost;                // 3 floats: a boost's (double gas, the start's) rise 0..amount, its
+                                   // amount (0.47-0.52), the seconds left (0: none)
+    unsigned power;                // float, the engine's power factor: 1, 1.14-1.15 in a nitro, 1.2 in the
+                                   // start's boost (0: none, no nitro found)
     float slideFull;               // degrees of slide for the full counter-steer
     float joltFloor;               // m/s, a wheel's jolt below which the suspension's own
     float knock, knockFull;        // m/s per step, a knock's least and full jerk (the cornering's
@@ -85,17 +90,17 @@ enum
 
 static const CarFields g_fields[] = {
     // The Fast and the Furious: its car object at 0x971980
-    {"The Fast and the Furious", 0x4c874c, 0x432335, {0xa1, 0x4c, 0x87, 0x4c, 0x00}, 5, 0x5ab0ac, 13, {4, 4},
+    {"The Fast and the Furious", 0x4c874c, 0x432335, {0xa1, 0x4c, 0x87, 0x4c, 0x00}, 5, 0x5ab0ac, 13, 12, {4, 4},
      0x10, 0x01, 0x5c, 0x144, 0x1c0, 0x760, 0, 0, 0x890,
-     0x84c, 0x854, 0x8e4, 0x8e8, 0x838, 0x868, 0x9d0, 12.0f, 1.0f, 2.5f, 10.0f},
+     0x84c, 0x854, 0x8e4, 0x8e8, 0x838, 0x868, 0x9d0, 0x954, 0, 12.0f, 1.0f, 2.5f, 10.0f},
     // Drift: a heap object
-    {"Drift", 0x536b9c, 0x44ec82, {0xa1, 0x9c, 0x6b, 0x53, 0x00}, 5, 0x59a3d0, 12, {3, 6},
+    {"Drift", 0x536b9c, 0x44ec82, {0xa1, 0x9c, 0x6b, 0x53, 0x00}, 5, 0x59a3d0, 12, -1, {3, 6},
      0x1c, 0, 0x7c0, 0x14c, 0, 0, 0x310, 5, 0x90,
-     0x7d8, 0x7e0, 0x7e4, 0x7e8, 0x7f0, 0x844, 0x7b8, 25.0f, 0.4f, 5.0f, 22.0f},
+     0x7d8, 0x7e0, 0x7e4, 0x7e8, 0x7f0, 0x844, 0x7b8, 0x87c, 0x82c, 25.0f, 0.4f, 5.0f, 22.0f},
     // SuperCars: a heap object, Drift's fields 0x18 further
-    {"SuperCars", 0x702804, 0x450b06, {0x8b, 0x0d, 0x04, 0x28, 0x70, 0x00}, 6, 0x76f1b4, 13, {3, 6},
+    {"SuperCars", 0x702804, 0x450b06, {0x8b, 0x0d, 0x04, 0x28, 0x70, 0x00}, 6, 0x76f1b4, 13, -1, {3, 6},
      0x1c, 0, 0x7d8, 0x14c, 0, 0, 0x310, 6, 0x90,
-     0x7f0, 0x7f8, 0x7fc, 0x800, 0x808, 0x85c, 0x7d0, 15.0f, 0.5f, 6.0f, 25.0f},
+     0x7f0, 0x7f8, 0x7fc, 0x800, 0x808, 0x85c, 0x7d0, 0x894, 0x844, 15.0f, 0.5f, 6.0f, 25.0f},
 };
 
 static const CarFields *g_car;
@@ -171,6 +176,8 @@ struct Reading
     int wheelMaterial[4];
     int material[8];
     int materials;
+    float boost;  // a double gas or start boost: its rise, 0 none
+    int nitro;    // the engine's power raised without such a boost: the nitro
 };
 
 static float dot3(const float *a, const float *b)
@@ -212,6 +219,10 @@ static int read_car(Reading *r)
             r->wheelGround[w] = f->wheelGround ? (*(const int *)(car + f->wheelGround + w * 4) & 1) : !r->air;
             r->wheelMaterial[w] = f->wheelMaterial ? *(const int *)(car + f->wheelMaterial + w * 4) : -1;
         }
+        const float *boost = (const float *)(car + f->boost);
+        r->boost = boost[2] > 0.0f && boost[2] < 10.0f && boost[1] > 0.0f && boost[1] < 2.0f && boost[0] > 0.0f ? fminf(boost[0], 1.0f) : 0.0f;
+        float power = f->power ? *(const float *)(car + f->power) : 1.0f;
+        r->nitro = power > 1.01f && power < 3.0f && !(boost[2] > 0.0f && boost[2] < 10.0f);
         r->materials = 0;
         for (int i = 0; i < f->touchedCount && i < 8; i++)
         {
@@ -237,8 +248,8 @@ static int read_car(Reading *r)
     return 1;
 }
 
-// The player's race: the race mode after a choice of the player's (track, upgrades), not the
-// attract's demo race (entered from the attract, mode 0, with no choice)
+// The player's race: the race mode (and its start's countdown's) after a choice of the player's
+// (track, upgrades), not the attract's demo race (entered from the attract, mode 0, with no choice)
 static int player_race(void)
 {
     static int chosen;
@@ -247,7 +258,7 @@ static int player_race(void)
         chosen = 1;
     else if (mode == 0)
         chosen = 0;
-    return chosen && mode == g_car->race;
+    return chosen && (mode == g_car->race || mode == g_car->start);
 }
 
 // ------------------------------------------------------------------------------
@@ -266,7 +277,9 @@ static struct
     float vUpMin;             // the lowest speed upwards in the air (falling: < 0)
     int scrapeReadings;
     float accel[3];  // the speed's change per step along the ground, smoothed
+    float push;      // m/s/s, while touching a car or a wall: the side push beyond the cornering (+ to the right)
     int sinceHit;    // steps since the last knock
+    int sinceBump;   // steps since the last light knock (kept apart: a brush does not hold back the knock after it)
     int gear, newGear, newGearSteps;
     int driveGear; // the last forward gear held (a lever's neutral between two)
     // Counted for the effects: the events between two of their ticks
@@ -275,6 +288,10 @@ static struct
     float hitStrength, hitSide; // the last hit's, side + to the left
     int landings;
     float landingStrength;
+    int bumps;          // light knocks: things run over (cones, signs, bins), a brush with a car
+    float bumpSide;
+    int nitros;         // nitros fired
+    int wasNitro;
     double kickTotal, joltTotal; // the wheels' knocks (+ to the left) and their shake, summed
     // The ground under each side, shares 0..1: [0] left, [1] right
     float loose[2], hard[2], asphalt[2];
@@ -287,12 +304,15 @@ static struct
     unsigned seed;
     float noise;
     float slideSmooth, latSmooth, weightSmooth, airSmooth, rpmSmooth, stillSmooth;
-    int shifts, hits, landings;
-    DWORD shiftMs, hitMs, landMs;
+    int shifts, hits, landings, bumps, nitros;
+    DWORD shiftMs, hitMs, landMs, bumpMs, nitroMs;
+    float bumpSide, boostSmooth, nitroSmooth;
     int shiftSign;
     float hitStrength, hitSide, landStrength;
     double kickTotal, joltTotal;
     float kick, jolt;
+    float pushSmooth, rpmLast, revKick;
+    float gameScale; // the game's own centring by the speed (1 out of the race)
 } g_fx;
 
 struct Out
@@ -343,8 +363,10 @@ static void reset_state(void)
     g_car_state.driveGear = 0;
     g_car_state.newGearSteps = 0;
     g_car_state.sinceHit = 100;
+    g_car_state.sinceBump = 100;
     memset(g_car_state.accel, 0, sizeof g_car_state.accel);
     g_car_state.ground = 0;
+    g_car_state.wasNitro = 0;
 }
 
 // A new reading (the physics stepped): what changed since the last
@@ -414,6 +436,7 @@ static void take(const Reading *r)
     // before (a corner's, the brakes' steady); from the side the car is pushed away from: the
     // wheel knocked towards the obstacle. A wall touched gently: a light knock. One a crash
     s.sinceHit += steps;
+    s.sinceBump += steps;
     if (p && !r->air && !p->air)
     {
         float dv[3] = {v[0] - p->velocity[0], v[1] - p->velocity[1], v[2] - p->velocity[2]};
@@ -422,6 +445,13 @@ static void take(const Reading *r)
         float j[3] = {h[0] - s.accel[0], h[1] - s.accel[1], h[2] - s.accel[2]};
         float jerk = sqrtf(dot3(j, j));
         int rising = r->touching && !p->touching && jerk > 0.5f;
+        // a light knock (something run over, a brush): a third of a knock's least jerk, its own event
+        if (jerk > g_car->knock * 0.3f && jerk <= g_car->knock && !rising && s.sinceHit > 9 && s.sinceBump > 9 && s.speed > 5.0f)
+        {
+            s.bumps++;
+            s.sinceBump = 0;
+            s.bumpSide = clampf(dot3(j, r->right) / (jerk + 1e-6f) * 1.5f, -1.0f, 1.0f);
+        }
         if ((jerk > g_car->knock || rising) && (s.sinceHit > 9 || jerk > s.hitStrength * g_car->knockFull * 1.5f))
         {
             s.hits++;
@@ -436,6 +466,20 @@ static void take(const Reading *r)
     else
         memset(s.accel, 0, sizeof s.accel);
     s.scrapeReadings = r->touching ? s.scrapeReadings + 1 : 0;
+
+    // A side push (a car coming from the left, a wall leaned on): the acceleration across the car
+    // beyond the cornering's (the turn's rate times the speed), while it touches something
+    s.push = 0.0f;
+    if (p && r->touching && !r->air)
+    {
+        // the turn: p->forward x r->forward = its rate times dt (a small turn of a unit axis)
+        float w[3] = {(p->forward[1] * r->forward[2] - p->forward[2] * r->forward[1]) / dt,
+                      (p->forward[2] * r->forward[0] - p->forward[0] * r->forward[2]) / dt,
+                      (p->forward[0] * r->forward[1] - p->forward[1] * r->forward[0]) / dt};
+        float centripetal[3] = {w[1] * v[2] - w[2] * v[1], w[2] * v[0] - w[0] * v[2], w[0] * v[1] - w[1] * v[0]};
+        float a[3] = {s.accel[0] * 60.0f - centripetal[0], s.accel[1] * 60.0f - centripetal[1], s.accel[2] * 60.0f - centripetal[2]};
+        s.push = clampf(dot3(a, r->right), -60.0f, 60.0f);
+    }
 
     // The wheels' jolts: each wheel's speed along the car's up against the body's, changed since
     // the last step; what the four share (the whole car rising, falling) taken off. Not in the air
@@ -514,6 +558,11 @@ static void take(const Reading *r)
         s.asphalt[side] = weight[side] > 0.0f ? asphalt[side] * k : (s.ground ? 1.0f : 0.0f);
     }
 
+    // The nitro fired
+    if (r->nitro && !s.wasNitro)
+        s.nitros++;
+    s.wasNitro = r->nitro;
+
     s.last = *r;
     s.valid = 1;
 }
@@ -533,11 +582,18 @@ static void effects(DWORD now, Out *out)
         g_fx.shifts = s.shifts;
         g_fx.hits = s.hits;
         g_fx.landings = s.landings;
+        g_fx.bumps = s.bumps;
+        g_fx.nitros = s.nitros;
+        g_fx.bumpMs = g_fx.nitroMs = 0;
+        g_fx.boostSmooth = g_fx.nitroSmooth = 0.0f;
         g_fx.kickTotal = s.kickTotal;
         g_fx.joltTotal = s.joltTotal;
         g_fx.shiftMs = g_fx.hitMs = g_fx.landMs = 0;
         g_fx.slideSmooth = g_fx.latSmooth = g_fx.weightSmooth = g_fx.airSmooth = g_fx.rpmSmooth = g_fx.stillSmooth = 0.0f;
         g_fx.kick = g_fx.jolt = 0.0f;
+        g_fx.pushSmooth = g_fx.revKick = 0.0f;
+        g_fx.rpmLast = 0.0f;
+        g_fx.gameScale = 1.0f;
         return;
     }
     const Reading *r = &s.last;
@@ -554,12 +610,14 @@ static void effects(DWORD now, Out *out)
     float looseFront = (s.loose[0] + s.loose[1]) * 0.5f;
     g_fx.latSmooth += (s.latG - g_fx.latSmooth) * fminf(dt / 0.15f, 1.0f);
     float grip = 1.0f - 0.3f * looseFront;
-    float weight = (0.04f + 0.20f * powf(pace, 0.8f) + 0.08f * clampf(g_fx.latSmooth / 2.0f, 0.0f, 1.0f)) * grip;
+    float weight = (0.04f + 0.36f * powf(pace, 0.7f) + 0.10f * clampf(g_fx.latSmooth / 2.0f, 0.0f, 1.0f)) * grip;
     g_fx.weightSmooth += (weight - g_fx.weightSmooth) * fminf(dt / 0.15f, 1.0f);
     out->spring = steering * g_fx.weightSmooth * grounded;
     float still = clampf(1.0f - s.speed / 4.0f, 0.0f, 1.0f);
     g_fx.stillSmooth += (still * still - g_fx.stillSmooth) * fminf(dt / 0.3f, 1.0f);
-    out->damper = steering * (0.04f + 0.05f * pace + 0.12f * g_fx.stillSmooth) * grounded;
+    out->damper = steering * (0.04f + 0.08f * pace + 0.12f * g_fx.stillSmooth) * grounded;
+    // The game's own centring, the same at any speed: lighter when slow, heavier fast
+    g_fx.gameScale = 1.0f + (steering > 1.0f ? 1.0f : steering) * (0.5f * powf(pace, 0.7f) - 0.4f) * grounded;
 
     // A slide: the wheel drawn towards the counter-steer, from 2 degrees of the path away from the
     // car's axis, full at slideFull; a spin (past 70 degrees) let go. The spring's centre moved there
@@ -611,8 +669,17 @@ static void effects(DWORD now, Out *out)
     g_fx.rpmSmooth += (r->rpm - g_fx.rpmSmooth) * fminf(dt / 0.1f, 1.0f);
     if (g_fx.rpmSmooth > 400.0f && grounded > 0.0f)
     {
-        float shake = engine * (0.015f + 0.025f * r->throttle) * (1.0f - 0.6f * pace) * grounded;
+        // revved at a standstill (the start's countdown): the whole car shaking, by the revs
+        float revs = clampf(g_fx.rpmSmooth / r->revLimit, 0.0f, 1.0f);
+        float shake = engine * ((0.015f + 0.025f * r->throttle) * (1.0f - 0.6f * pace) + 0.20f * g_fx.stillSmooth * revs) * grounded;
         offer_sine(out, shake, 60000.0f / g_fx.rpmSmooth);
+        // the engine's torque rocking the car as it revs up (stronger standing): the wheel nudged
+        // (dt is 0 when GetTickCount has not moved: no rise then, rpmLast kept)
+        float rise = g_fx.rpmLast > 0.0f && dt > 0.0f ? (r->rpm - g_fx.rpmLast) / dt : 0.0f;
+        if (dt > 0.0f)
+            g_fx.rpmLast = r->rpm;
+        g_fx.revKick = g_fx.revKick * expf(-dt / 0.08f) + clampf(rise / 30000.0f, -0.5f, 0.5f) * dt / 0.08f;
+        left += engine * (0.05f + 0.15f * g_fx.stillSmooth) * clampf(g_fx.revKick, -1.0f, 1.0f) * grounded;
         float limiter = r->revLimit * 0.96f;
         if (r->rpm > limiter && r->throttle > 0.5f)
             offer_sine(out, engine * 0.04f * fminf((r->rpm - limiter) / (r->revLimit * 0.04f), 1.0f) * grounded, 16.0f);
@@ -625,8 +692,35 @@ static void effects(DWORD now, Out *out)
         g_fx.shiftSign = s.shiftSign;
         EVENT_LOG("rawthrills: ffb: gear %d", r->gear);
     }
-    if (g_fx.shiftMs && now - g_fx.shiftMs < 90)
-        left += engine * 0.10f * (float)g_fx.shiftSign * sinf((float)(now - g_fx.shiftMs) * 2.0f * 3.14159265f / 90.0f);
+    // the drivetrain's jolt: a swing there and back (90 ms) and a knock (120 ms)
+    if (g_fx.shiftMs && now - g_fx.shiftMs < 120)
+    {
+        float t = (float)(now - g_fx.shiftMs);
+        if (t < 90.0f)
+            left += engine * 0.28f * (float)g_fx.shiftSign * sinf(t * 2.0f * 3.14159265f / 90.0f);
+        offer_sine(out, engine * 0.30f * expf(-t / 50.0f), 25.0f);
+    }
+
+    // A boost (double gas, the start's): the car shaking as it surges, by its rise
+    static int boosting;
+    if (!boosting && r->boost > 0.0f)
+        EVENT_LOG("rawthrills: ffb: boost (double gas or the start's)");
+    boosting = r->boost > 0.0f;
+    g_fx.boostSmooth += ((boosting ? 0.5f + clampf(r->boost, 0.0f, 0.5f) : 0.0f) - g_fx.boostSmooth) * fminf(dt / 0.08f, 1.0f);
+    if (g_fx.boostSmooth > 0.01f)
+        offer_sine(out, engine * 0.16f * g_fx.boostSmooth * grounded, 28.0f);
+    // The nitro: a hard kick as it fires (200 ms), then a strong shake while it burns
+    if (s.nitros != g_fx.nitros)
+    {
+        g_fx.nitros = s.nitros;
+        g_fx.nitroMs = now;
+        EVENT_LOG("rawthrills: ffb: nitro at %.0f km/h", s.speed * 3.6f);
+    }
+    g_fx.nitroSmooth += ((r->nitro ? 1.0f : 0.0f) - g_fx.nitroSmooth) * fminf(dt / 0.1f, 1.0f);
+    if (g_fx.nitroSmooth > 0.01f)
+        offer_sine(out, engine * 0.30f * g_fx.nitroSmooth * grounded, 20.0f);
+    if (g_fx.nitroMs && now - g_fx.nitroMs < 200)
+        offer_sine(out, engine * 0.55f * expf(-(float)(now - g_fx.nitroMs) / 90.0f), 40.0f);
 
     // The knocks: from the obstacle's side (80 ms) and a rattle (400 ms); a scrape along a wall
     if (s.hits != g_fx.hits)
@@ -642,9 +736,27 @@ static void effects(DWORD now, Out *out)
     {
         float t = (float)(now - g_fx.hitMs);
         // pushed to the right (side > 0): the obstacle on the left, the wheel knocked to the left
-        left += impacts * 0.6f * g_fx.hitStrength * g_fx.hitSide * expf(-t / 80.0f);
-        offer_sine(out, impacts * 0.35f * g_fx.hitStrength * expf(-t / 120.0f), 30.0f);
+        left += impacts * 0.9f * g_fx.hitStrength * g_fx.hitSide * expf(-t / 110.0f);
+        offer_sine(out, impacts * 0.5f * g_fx.hitStrength * expf(-t / 140.0f), 30.0f);
     }
+    // A light knock (something run over): a short thud from its side, 120 ms
+    if (s.bumps != g_fx.bumps)
+    {
+        g_fx.bumps = s.bumps;
+        g_fx.bumpMs = now;
+        g_fx.bumpSide = s.bumpSide;
+        EVENT_LOG("rawthrills: ffb: light knock from the %s at %.0f km/h", s.bumpSide > 0 ? "left" : "right", s.speed * 3.6f);
+    }
+    if (g_fx.bumpMs && now - g_fx.bumpMs < 150)
+    {
+        float t = (float)(now - g_fx.bumpMs);
+        left += impacts * 0.30f * g_fx.bumpSide * expf(-t / 50.0f);
+        offer_sine(out, impacts * 0.30f * expf(-t / 60.0f), 25.0f);
+    }
+    // Pushed from the side while touching (a car leaning on it, a wall): the wheel pushed towards
+    // the obstacle (pushed to the right, the obstacle on the left: + to the left), followed in 50 ms
+    g_fx.pushSmooth += (s.push - g_fx.pushSmooth) * fminf(dt / 0.05f, 1.0f);
+    left += impacts * clampf(g_fx.pushSmooth / 25.0f, -0.7f, 0.7f);
     if (s.scrapeReadings >= 3 && s.speed > 3.0f)
         offer_sine(out, impacts * (0.04f + 0.06f * pace) * clampf(r->contact / 0.2f, 0.5f, 1.5f), 18.0f);
     // A landing: a thud (150 ms), the wheel's weight back
@@ -690,6 +802,7 @@ static DWORD WINAPI rtffb_thread(void *)
 {
     int was = 0;
     double sent = 2;
+    g_fx.gameScale = 1.0f;
     Out last;
     memset(&last, 0, sizeof last);
     for (;;)
@@ -738,7 +851,7 @@ static DWORD WINAPI rtffb_thread(void *)
             reset_state();
         Out o;
         effects(now, &o);
-        double f = g_gameForce * gain(GAIN_GAME) + o.constant;
+        double f = g_gameForce * gain(GAIN_GAME) * g_fx.gameScale + o.constant;
         f = f < -1 ? -1 : f > 1 ? 1 : f;
         f = quantize((float)f);
         if (f != sent)

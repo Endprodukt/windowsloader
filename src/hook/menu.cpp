@@ -628,6 +628,14 @@ static void page_controls(void)
     mapping_page();
 }
 
+// A game's force feedback options (FFB_...): on the force feedback page, not the game options'
+static int ffb_option(const WlGameOption *o)
+{
+    return !_strnicmp(o->key, "FFB_", 4);
+}
+
+static int game_option_row(int i);
+
 static void page_ffb(void)
 {
     double strength;
@@ -675,6 +683,23 @@ static void page_ffb(void)
     ImGui::TextUnformatted(wl_tr("Force demandée par le jeu :"));
     ImGui::ProgressBar((float)(1 - f) / 2, ImVec2(-1, 0), text);
     ImGui::TextDisabled("%s", wl_tr("Réglages enregistrés dans [Config] de controls.ini (FFB_Device, FFB_Strength, FFB_Invert)."));
+    // The game's own (its module's: the physics force feedback), kept with its options
+    int shown = 0, pending = 0;
+    for (int i = 0; i < wl_game_option_count(); i++)
+        if (ffb_option(wl_game_option_at(i)))
+        {
+            if (!shown++)
+            {
+                ImGui::Spacing();
+                ImGui::SeparatorText(wl_tr("Ce jeu"));
+            }
+            pending |= game_option_row(i);
+        }
+    if (shown)
+        ImGui::TextDisabled("%s", wl_tr("Gardé avec les options du jeu (« Sauvegarder » ou « Sauvegarder pour ce jeu »)."));
+    if (pending)
+        ImGui::TextWrapped("%s", wl_tr("Des changements ne prendront effet qu'au prochain lancement du jeu : enregistrez-les (« Sauvegarder » "
+                                       "ou « Sauvegarder pour ce jeu »), puis relancez le jeu."));
 }
 
 // A list's width beside its name: more of the line on a narrow picture (512x384), its value whole
@@ -688,10 +713,12 @@ static float list_width(void)
 static void page_display(void)
 {
     // linuxloader's seven choices (4:3_LETTERBOX shown as 4:3)
-    static const int choices[] = {WL_ASPECT_ORIGINAL,     WL_ASPECT_4_3,      WL_ASPECT_16_9,     WL_ASPECT_4_3_STRETCH,
-                                  WL_ASPECT_16_9_STRETCH, WL_ASPECT_4_3_CROP, WL_ASPECT_16_9_CROP};
+    static const int choices[] = {WL_ASPECT_ORIGINAL,     WL_ASPECT_4_3,      WL_ASPECT_16_9,      WL_ASPECT_4_3_STRETCH,
+                                  WL_ASPECT_16_9_STRETCH, WL_ASPECT_4_3_CROP, WL_ASPECT_16_9_CROP, WL_ASPECT_21_9};
     static const char *aspectTexts[] = {WL_N("Original"),   WL_N("4:3 bandes noires"), WL_N("16:9 bandes noires"), WL_N("4:3 étiré"),
-                                        WL_N("16:9 étiré"), WL_N("4:3 recadré"),       WL_N("16:9 recadré")};
+                                        WL_N("16:9 étiré"), WL_N("4:3 recadré"),       WL_N("16:9 recadré"),       WL_N("21:9")};
+    // 21:9 for the games with a wide picture only (their race at 16:9 and 21:9 wide)
+    const int wide = wl_display_wide_supported(), aspectCount = (int)(sizeof aspectTexts / sizeof aspectTexts[0]) - !wide;
     static const char *modeTexts[WL_MODE_COUNT] = {WL_N("Fenêtre (pixels carrés)"),           WL_N("Fenêtre étirée"),
                                                    WL_N("Plein écran"),                       WL_N("Plein écran étiré"),
                                                    WL_N("Plein écran fenêtré (sans bordure)"), WL_N("Plein écran fenêtré étiré")};
@@ -709,7 +736,7 @@ static void page_display(void)
         if (choices[i] == (aspect == WL_ASPECT_4_3_LETTERBOX ? WL_ASPECT_4_3 : aspect))
             choice = i;
     ImGui::SetNextItemWidth(list_width());
-    if (ImGui::Combo(wl_tr("Rapport d'aspect"), &choice, aspects, (int)(sizeof aspects / sizeof aspects[0])))
+    if (ImGui::Combo(wl_tr("Rapport d'aspect"), &choice, aspects, aspectCount))
         wl_display_set(choices[choice], mode);
     aspect = wl_display_aspect();
     if (aspect == WL_ASPECT_4_3_CROP || aspect == WL_ASPECT_16_9_CROP)
@@ -743,11 +770,14 @@ static void page_display(void)
     ImGui::TextDisabled("%s", wl_tr("Original : la forme de la résolution de rendu du jeu. Bandes noires : la forme du cadre, l'image entière "
                                     "dedans à sa forme. Étiré : l'image remplit le cadre, déformée. Recadré : l'image remplit le cadre à sa "
                                     "forme, coupée sur les côtés (ou en haut et en bas)."));
+    if (wide)
+        ImGui::TextDisabled("%s", wl_tr("Ce jeu en 16:9 et 21:9 : sa course en largeur, plus de vue sur les côtés et le HUD aux bords ; ses menus "
+                                        "à sa forme au milieu. Au prochain lancement, à la résolution interne (celle de l'écran sans elle), "
+                                        "21:9 à la forme de l'écran quand il est plus large."));
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
 
-    // The internal resolution, then the game's wide screen option (its module's WIDE_SCREEN, shown
-    // here rather than in the game options page)
+    // The internal resolution
     int w, h, sw, sh, current = -1;
     wl_display_internal(&w, &h);
     wl_display_internal_next(&sw, &sh);
@@ -774,9 +804,8 @@ static void page_display(void)
             if (ImGui::Selectable(name, i == current, ultraWide && !wl_display_wide_supported() ? ImGuiSelectableFlags_Disabled : 0))
                 wl_display_set_internal(sizes[i][0], sizes[i][1]);
             if (ultraWide && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                ImGui::SetTooltip("%s", wl_display_wide_supported()
-                                            ? wl_tr("Avec l'option du jeu « Écran large » : la course à cette largeur.")
-                                            : wl_tr("Pas d'image plus large que 16:9 pour ce jeu."));
+                ImGui::SetTooltip("%s", wl_display_wide_supported() ? wl_tr("Avec le rapport d'aspect 21:9 : la course à cette largeur.")
+                                                                    : wl_tr("Pas d'image plus large que 16:9 pour ce jeu."));
         }
         ImGui::EndCombo();
     }
@@ -789,21 +818,6 @@ static void page_display(void)
         ImGui::TextDisabled(wl_tr("Rendu actuel : %dx%d (%s). Prise en compte au prochain lancement."), g_bbW, g_bbH,
                             w ? wl_tr("réglages") : wl_tr("réglage du jeu"));
     ImGui::TextDisabled("%s", wl_tr("Gardé par « Sauvegarder » dans [Display] du fichier de réglages."));
-    if (wl_display_wide_supported())
-        for (int i = 0; i < wl_game_option_count(); i++)
-        {
-            const WlGameOption *o = wl_game_option_at(i);
-            if (_stricmp(o->key, "WIDE_SCREEN"))
-                continue;
-            ImGui::PushID("wide");
-            wl_game_option_widget(o, wl_game_option_edit(i), NULL);
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", wl_tr("(au prochain lancement)"));
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", wl_tr(o->help));
-            ImGui::PopTextWrapPos();
-            ImGui::PopID();
-        }
     ImGui::Spacing();
     ImGui::SetNextItemWidth(list_width());
     if (ImGui::Combo(wl_tr("Mode d'affichage"), &mode, modes, WL_MODE_COUNT))
@@ -1076,12 +1090,25 @@ static void page_game_options(void)
     int count = wl_game_option_count(), pending = 0;
     if (!count && !wl_serial_count())
         ImGui::TextUnformatted(wl_tr("Aucune option pour ce jeu."));
-    // The module's texts (WL_N) in the language shown
     for (int i = 0; i < count; i++)
+        if (!ffb_option(wl_game_option_at(i)))
+            pending |= game_option_row(i);
+    pending |= page_boards();
+    if (pending)
+    {
+        ImGui::Separator();
+        ImGui::TextWrapped("%s", wl_tr("Des changements ne prendront effet qu'au prochain lancement du jeu : enregistrez-les (« Sauvegarder » "
+                                       "ou « Sauvegarder pour ce jeu »), puis relancez le jeu."));
+    }
+}
+
+// A game option's row (the game options page's, the force feedback page's), the module's texts
+// (WL_N) in the language shown. 1: changed, taken at the next start
+static int game_option_row(int i)
+{
+    int pending = 0;
     {
         const WlGameOption *o = wl_game_option_at(i);
-        if (!_stricmp(o->key, "WIDE_SCREEN") && wl_display_wide_supported())
-            continue; // on the display page, under the internal resolution
         char *value = wl_game_option_edit(i), was[WL_OPTION_VALUE_SIZE];
         memcpy(was, value, sizeof was);
         ImGui::PushID(i);
@@ -1106,13 +1133,7 @@ static void page_game_options(void)
         ImGui::Spacing();
         ImGui::PopID();
     }
-    pending |= page_boards();
-    if (pending)
-    {
-        ImGui::Separator();
-        ImGui::TextWrapped("%s", wl_tr("Des changements ne prendront effet qu'au prochain lancement du jeu : enregistrez-les (« Sauvegarder » "
-                                       "ou « Sauvegarder pour ce jeu »), puis relancez le jeu."));
-    }
+    return pending;
 }
 
 int wl_menu_outputs(int on, char *status, size_t size)

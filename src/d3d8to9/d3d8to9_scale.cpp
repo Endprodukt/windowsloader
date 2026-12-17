@@ -34,6 +34,7 @@ static bool g_gameVpSet;
 static int (*g_race)(void);
 static float g_s, g_ox;
 static bool g_inRace;   // this frame's (asked at each Present)
+static bool g_frame3D;  // the frame drew a 3D view through the game's whole picture (g_race's 2)
 static D3DMATRIX g_proj; // the game's projection, as it set it
 static bool g_projSet, g_projWide;
 #include <unordered_map>
@@ -233,7 +234,10 @@ void wl_rs_before_present(IDirect3DDevice9 *dev)
 			bb->Release();
 		}
 	}
-	const bool race = g_race() != 0;
+	// 2: its start and its finish, wide while a 3D view is drawn (its loading screens kept at its shape)
+	const int r = g_race();
+	const bool race = r == 1 || (r == 2 && g_frame3D);
+	g_frame3D = false;
 	if (race != g_inRace)
 	{
 		wl_log("d3d8to9: render scale: %s", race ? "the race: wide" : "out of the race: at the game's shape in the middle");
@@ -437,6 +441,16 @@ void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices, 
 	d.on = false;
 	if (!g_w)
 		return;
+	// A 3D view through the game's whole picture this frame (its shaders' draws or the fixed
+	// function's not pretransformed ones)
+	DWORD fvf = 0;
+	IDirect3DVertexShader9 *shader = nullptr;
+	if (g_race && !g_frame3D && g_gameVp.X == 0 && g_gameVp.Width == g_gameW && g_gameVp.Y == 0 && g_gameVp.Height == g_gameH &&
+	    ((SUCCEEDED(dev->GetVertexShader(&shader)) && shader) || (SUCCEEDED(dev->GetFVF(&fvf)) && (fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW)) &&
+	    wl_rs_target(dev))
+		g_frame3D = true;
+	if (shader)
+		shader->Release();
 	IDirect3DVertexShader9 *vs = nullptr;
 	if (SUCCEEDED(dev->GetVertexShader(&vs)) && vs)
 	{

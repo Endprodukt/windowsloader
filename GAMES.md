@@ -1663,7 +1663,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 
 **Native resolution**: 640x480.
 
-**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With `WIDE_SCREEN` (the Wide screen box under it on the display page) and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
+**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With the aspect ratio 16:9 or 21:9 (`[Display] ASPECT_RATIO`, taken at the next start): the game drawn at that shape (the internal resolution's height, the screen's when none is set; 21:9 the size's own shape when wider than 2.2:1, such as 3440x1440), the menus and loading screens at the game's shape in the middle with black bars, the race shows more on the sides (Hor+), from the start's countdown to the finish (its demo's too), and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
 
 **Own options** (`[Game.fnf]`)
 
@@ -1674,7 +1674,6 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
-| `WIDE_SCREEN` | `true`, `false` (`false`) | Wide screen: with an internal resolution wider than the game, the race wider (see the resolution) |
 | `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
 | `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
@@ -1710,12 +1709,15 @@ switches). The game's developer keyboard is off.
 
 **Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
 the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
-the player's car 100 times a second are added, only in the player's race: the steering's weight (a spring and a
-damper growing with the speed and the cornering, lighter on grass and dirt, gone in the air), the counter-steer in a
+the player's car 100 times a second are added, in the player's race from the start's countdown: the steering's weight
+(a spring and a damper growing with the speed and the cornering, the game's own centring scaled with the speed too,
+lighter on grass and dirt, gone in the air), the counter-steer in a
 slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
 dirt under each wheel, pulling to the side that is in them), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
-rev limiter and each gear change, the knocks on walls and cars from their side, a scrape along a wall and the
-landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
+rev limiter (revving standing at the start shakes and rocks the wheel harder), a knock at each gear change, the
+boosts (double gas, the start's: a shake while they last; the nitro not found yet), the knocks on walls and cars from their side, light knocks
+(things run over, a brush), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
+and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
 logged), not yet on a wheel.
 
 **Link**: local: up to 8 cabinets, UDP 47916. The machine ID and the networking switch are the JAMMA board's
@@ -1738,7 +1740,7 @@ linked race, force feedback in the right direction, inputs in the switch test.
 
 **Native resolution**: 640x480.
 
-**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With `WIDE_SCREEN` (the Wide screen box under it on the display page) and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
+**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With the aspect ratio 16:9 or 21:9 (`[Display] ASPECT_RATIO`, taken at the next start): the game drawn at that shape (the internal resolution's height, the screen's when none is set; 21:9 the size's own shape when wider than 2.2:1, such as 3440x1440), the menus and loading screens at the game's shape in the middle with black bars, the race shows more on the sides (Hor+), from the start's countdown to the finish (its demo's too), and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
 
 **Own options** (`[Game.fnfdrift]`)
 
@@ -1749,7 +1751,6 @@ linked race, force feedback in the right direction, inputs in the switch test.
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
-| `WIDE_SCREEN` | `true`, `false` (`false`) | Wide screen: with an internal resolution wider than the game, the race wider (see the resolution) |
 | `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
 | `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
@@ -1785,12 +1786,15 @@ the 1st to 4th, GearUp the 5th and 6th.
 
 **Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
 the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
-the player's car 100 times a second are added, only in the player's race: the steering's weight (a spring and a
-damper growing with the speed and the cornering, lighter on grass and dirt, gone in the air), the counter-steer in a
+the player's car 100 times a second are added, in the player's race from the start's countdown: the steering's weight
+(a spring and a damper growing with the speed and the cornering, the game's own centring scaled with the speed too,
+lighter on grass and dirt, gone in the air), the counter-steer in a
 slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
 dirt), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
-rev limiter and each gear change, the knocks on walls and cars from their side, a scrape along a wall and the
-landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
+rev limiter (revving standing at the start shakes and rocks the wheel harder), a knock at each gear change, the
+boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side, light knocks
+(things run over, a brush), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
+and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
 logged), not yet on a wheel.
 Drift 3.09 (CRC 0xCD0B374B) reads its car elsewhere: no physics force feedback.
 
@@ -1921,7 +1925,7 @@ cabinet: solo race, linked race, inputs in the switch test.
 
 **Native resolution**: 1360x768.
 
-**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (16:9; a wider size falls back to its shape). With `WIDE_SCREEN` (the Wide screen box under it on the display page) and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440. Its `-stretch` device, 1920x1080 with the picture in its top left corner, is then made at the picture's size; a `-res` argument of its own leaves the size to the game.
+**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (16:9; a wider size falls back to its shape). With the aspect ratio 16:9 or 21:9 (`[Display] ASPECT_RATIO`, taken at the next start): the game drawn at that shape (the internal resolution's height, the screen's when none is set; 21:9 the size's own shape when wider than 2.2:1, such as 3440x1440), the menus and loading screens at the game's shape in the middle with black bars, the race shows more on the sides (Hor+), from the start's countdown to the finish (its demo's too), and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440. Its `-stretch` device, 1920x1080 with the picture in its top left corner, is then made at the picture's size; a `-res` argument of its own leaves the size to the game.
 
 **Own options** (`[Game.fnfsc]`)
 
@@ -1932,7 +1936,6 @@ cabinet: solo race, linked race, inputs in the switch test.
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
-| `WIDE_SCREEN` | `true`, `false` (`false`) | Wide screen: with an internal resolution wider than the game, the race wider (see the resolution) |
 | `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
 | `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
@@ -1967,12 +1970,15 @@ Given every 4 ms to the game's `SetControl(code, value)` function, in place of i
 
 **Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
 the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
-the player's car 100 times a second are added, only in the player's race: the steering's weight (a spring and a
-damper growing with the speed and the cornering, lighter on grass and dirt, gone in the air), the counter-steer in a
+the player's car 100 times a second are added, in the player's race from the start's countdown: the steering's weight
+(a spring and a damper growing with the speed and the cornering, the game's own centring scaled with the speed too,
+lighter on grass and dirt, gone in the air), the counter-steer in a
 slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
 dirt), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
-rev limiter and each gear change, the knocks on walls and cars from their side, a scrape along a wall and the
-landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
+rev limiter (revving standing at the start shakes and rocks the wheel harder), a knock at each gear change, the
+boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side, light knocks
+(things run over, a brush), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
+and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
 logged), not yet on a wheel.
 
 **Link**: local: up to 8 cabinets, UDP 46948. "Current Machine ID" and "Network enabled" of the game's `prefs`

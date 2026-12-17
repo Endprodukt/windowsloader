@@ -111,8 +111,8 @@ More in [README.md](README.md), "Build".
   "Sauvegarder pour ce jeu" (the `<short name>.ini` copy), the `.bat` launch file, opening the folder and the
   ini, a write folder (both files copied there, nothing saved when it cannot be written), the missing games
   greyed and never started (Enter, double click, menu), Escape in an open list closing only the list.
-- The picker's settings window offers sizes wider than 16:9 only to games whose options have `WIDE_SCREEN`,
-  and the internal resolution to every game (the menu knows which modules take it; the picker does not).
+- The picker's settings window offers 21:9 and sizes wider than 16:9 only to the games with a wide picture
+  (wl_game_options_wide: The Fast and the Furious, Drift, SuperCars), and the internal resolution to every game (the menu knows which modules take it; the picker does not).
 - `[Launcher] SHOW_MISSING_GAMES` is not yet in the default `windowsloader.ini` text (display.cpp).
 - The picker's binding by pressing (17/12/2026): the Tab menu's binding page moved to `src/common/bindui.cpp`,
   drawn by both; controls.ini's syntax, defaults, player numbering and capture moved from controls.cpp to
@@ -338,15 +338,49 @@ To decide:
     otherwise is logged ("a vertex shader whose position's x is not found") and drawn stretched; none in
     the three games. Limit: a shader writing only some of oPos' components, its y first, would get its y
     row widened (d3d8to9's swizzle rewrite); none seen.
-  - The wide screen box is on the Tab menu's display page under the internal resolution (still the game
-    option `WIDE_SCREEN` in `[Game.<short name>]`), no longer on the game options page.
+  - Wide screen is the aspect ratio (2026-12-17, the game option `WIDE_SCREEN` gone): `[Display] ASPECT_RATIO`
+    16:9 or 21:9 (21:9 only offered to these three games), taken at the next start (rawthrills.cpp's
+    rt_wide_size): the internal resolution's height (the screen's without one), 21:9 the size's own shape when
+    wider than 2.2:1 (3440x1440), else 64:27. A setting file still holding `WIDE_SCREEN = true` with
+    `ASPECT_RATIO = ORIGINAL` now gets no wide picture. 16:9 in these games is always the wide race now (no
+    plain 16:9 letterbox left for them). 21:9 left in the shared `[Display]` by a wide game is 16:9 in every
+    other game (display.cpp's frame_aspect); their menus' aspect list shows no choice for it then.
+  - Wide from the start (2026-12-17, it began at GO in The Fast and the Furious): each game's modes give 1 for
+    the race, 2 for its start and finish (The Fast and the Furious 12 loading and countdown, 14 finish; Drift
+    11 loading and fly-in, 13 finish; SuperCars 12 loading, 14 finish), wide in the frames that draw a 3D view
+    through the whole picture (d3d8to9_scale.cpp's g_frame3D, a frame late), their loading screens kept at
+    the game's shape. Seen in the three games at 21:9: fly-in, countdown, race and finish wide, continue and
+    results screens in the middle.
+- **The Fast and the Furious, Drift, SuperCars: the car's shadow flickering** (fixed 2026-12-17): drawn on the
+  road with ZBIAS 12 to 16 on a D24S8 depth buffer, which d3d8to9 turned into a bias of 1 / (2^20 - 1) a unit;
+  now 1 / (2^16 - 1) for every depth format (d3d8types.cpp's CalcDepthBias), the shadow steady in consecutive
+  frames. Affects every Direct3D 8 game using ZBIAS with a 24 or 32 bit depth buffer (decals, shadows: 16 times
+  the bias they had).
 - **The Fast and the Furious, Drift, SuperCars: physics force feedback** (rawthrills_ffb.cpp, `FFB_PHYSICS`)
   - Not checked: on a real wheel. Tried in the agent mode only (2026-12-17): the effects logged in races of the
     three games (spring 0.15-0.3 at speed, counter-steer centre to 0.35, knocks, landings, gear changes);
     their strengths are first guesses from the logged telemetry, to tune on a wheel.
   - To check on a wheel: the game's own force (a centring by position) stays in the sum and pulls against the
     spring's centre moved to the counter-steer in a slide (FFB_PHYSICS_GAME lowers it).
+  - Added 2026-12-17 (the user's wishes after a first drive): the steering heavier with the speed (the spring,
+    and the game's own centring scaled 0.6x standing to 1.1x at 216 km/h), the effects from the start's
+    countdown (The Fast and the Furious' mode 12), revving standing shaking and rocking the wheel harder, a
+    knock at each gear change, the boosts (double gas and the start's: the car's boost floats, The Fast and the
+    Furious +0x954, Drift +0x87c, SuperCars +0x894: rise, amount, seconds left), the nitro (the engine's power
+    factor, Drift +0x82c, SuperCars +0x844: 1.14-1.15 for 3.5 s; 1.2 with the start's boost), light knocks (a
+    third of a knock's jerk: things run over, not told apart from a brush), the side push while touching a car or
+    a wall (the acceleration across the car beyond the cornering's), stronger and longer knocks.
+  - Not found: The Fast and the Furious' nitro (START N2O, its bottles collected in the race): the agent's races
+    collected none, its power factor not seen moving. Next: a race driven by hand with bottles while the car
+    object is read (scratchpad probe), its floats near 1.0 that rise for a few seconds.
+  - Not checked: that the light knocks are the things run over (cones, bins): only their count seen (17 to 30
+    in a two minute race of the agent, which hits the walls a lot).
+  - Not checked: hard braking and the nitro's onset may count as light knocks in Drift and SuperCars (their
+    jerk near the threshold); the side push is the acceleration beyond the car's yaw turning its speed, too
+    big in a drift along a wall (Drift). To tune on a wheel.
   - Limit: the options are also shown for Drift 3.09, where they do nothing.
+  - The options are on the force feedback page (the Tab menu's and the picker's: every game option `FFB_...`),
+    no longer on the game options page.
   - Limit: the car's fields were found in the CRCs 9AEBF60F, 8DB683D1 and B01B9D7D; another build gets them only
     when its code reading the car is the same (checked at the start). Drift 3.09 (CD0B374B) reads it elsewhere:
     no physics there; Drift 8467C744 not checked.

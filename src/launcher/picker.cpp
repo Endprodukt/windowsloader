@@ -809,11 +809,12 @@ enum
     ASPECT_16_9_STRETCH,
     ASPECT_4_3_CROP,
     ASPECT_16_9_CROP,
+    ASPECT_21_9,
     ASPECT_COUNT,
     MODE_COUNT = 6,
     VSYNC_COUNT = 3
 };
-static const char *const g_aspectNames[ASPECT_COUNT] = {"ORIGINAL", "4:3", "16:9", "4:3_LETTERBOX", "4:3_STRETCH", "16:9_STRETCH", "4:3_CROP", "16:9_CROP"};
+static const char *const g_aspectNames[ASPECT_COUNT] = {"ORIGINAL", "4:3", "16:9", "4:3_LETTERBOX", "4:3_STRETCH", "16:9_STRETCH", "4:3_CROP", "16:9_CROP", "21:9"};
 static const char *const g_modeNames[MODE_COUNT] = {"WINDOW", "WINDOW_STRETCH", "FULLSCREEN", "FULLSCREEN_STRETCH", "BORDERLESS", "BORDERLESS_STRETCH"};
 static const char *const g_vsyncNames[VSYNC_COUNT] = {"GAME", "ON", "OFF"};
 
@@ -825,7 +826,7 @@ static struct
     char values[PICKER_OPTIONS][WL_OPTION_VALUE_SIZE];
     wchar_t file[MAX_PATH], own[MAX_PATH], section[80];
     char title[300], fileShown[MAX_PATH * 3], status[MAX_PATH * 3 + 128];
-    int wide; // its options have WIDE_SCREEN: sizes wider than 16:9 offered, as the menu does
+    int wide; // a wide picture (wl_game_options_wide): 21:9 and the sizes wider than 16:9 offered, as the menu does
     // [Display]
     int aspect, mode, cropPosition, cropBarrel, barrelCenter, barrelRadius, showFrame, keepActive, vsync, width, height, gdi;
     // [Input], [Outputs]
@@ -951,9 +952,8 @@ static void options_open(const Entry *e)
         char read[WL_OPTION_VALUE_SIZE * 3];
         ini_get(f, section, g_opt.options[i].key, "", read, sizeof read);
         wl_game_option_normalize(&g_opt.options[i], read, g_opt.values[i], WL_OPTION_VALUE_SIZE);
-        if (!strcmp(g_opt.options[i].key, "WIDE_SCREEN"))
-            g_opt.wide = 1;
     }
+    g_opt.wide = wl_game_options_wide(g_opt.options);
     // As display.cpp reads them
     char v[64];
     ini_get(f, "Display", "ASPECT_RATIO", "ORIGINAL", v, sizeof v);
@@ -1112,15 +1112,16 @@ static void help_text(const char *text)
 // The menu's "Affichage", without what only the running game knows (its picture's size)
 static void page_display(void)
 {
-    // linuxloader's seven choices (4:3_LETTERBOX shown as 4:3), the menu's texts
-    static const int choices[] = {ASPECT_ORIGINAL,     ASPECT_4_3,      ASPECT_16_9,     ASPECT_4_3_STRETCH,
-                                  ASPECT_16_9_STRETCH, ASPECT_4_3_CROP, ASPECT_16_9_CROP};
+    // linuxloader's seven choices (4:3_LETTERBOX shown as 4:3), the menu's texts; 21:9 for the games
+    // with a wide picture
+    static const int choices[] = {ASPECT_ORIGINAL,     ASPECT_4_3,      ASPECT_16_9,      ASPECT_4_3_STRETCH,
+                                  ASPECT_16_9_STRETCH, ASPECT_4_3_CROP, ASPECT_16_9_CROP, ASPECT_21_9};
     static const char *aspectTexts[] = {WL_N("Original"),   WL_N("4:3 bandes noires"), WL_N("16:9 bandes noires"), WL_N("4:3 étiré"),
-                                        WL_N("16:9 étiré"), WL_N("4:3 recadré"),       WL_N("16:9 recadré")};
+                                        WL_N("16:9 étiré"), WL_N("4:3 recadré"),       WL_N("16:9 recadré"),       WL_N("21:9")};
     static const char *modeTexts[MODE_COUNT] = {WL_N("Fenêtre (pixels carrés)"),           WL_N("Fenêtre étirée"),
                                                 WL_N("Plein écran"),                       WL_N("Plein écran étiré"),
                                                 WL_N("Plein écran fenêtré (sans bordure)"), WL_N("Plein écran fenêtré étiré")};
-    const int aspectCount = (int)(sizeof aspectTexts / sizeof aspectTexts[0]);
+    const int aspectCount = (int)(sizeof aspectTexts / sizeof aspectTexts[0]) - !g_opt.wide;
     const char *aspects[sizeof aspectTexts / sizeof aspectTexts[0]], *modes[MODE_COUNT];
     for (int i = 0; i < aspectCount; i++)
         aspects[i] = wl_tr(aspectTexts[i]);
@@ -1161,6 +1162,10 @@ static void page_display(void)
     help_text(wl_tr("Original : la forme de la résolution de rendu du jeu. Bandes noires : la forme du cadre, l'image entière "
                     "dedans à sa forme. Étiré : l'image remplit le cadre, déformée. Recadré : l'image remplit le cadre à sa "
                     "forme, coupée sur les côtés (ou en haut et en bas)."));
+    if (g_opt.wide)
+        help_text(wl_tr("Ce jeu en 16:9 et 21:9 : sa course en largeur, plus de vue sur les côtés et le HUD aux bords ; ses menus "
+                        "à sa forme au milieu. Au prochain lancement, à la résolution interne (celle de l'écran sans elle), "
+                        "21:9 à la forme de l'écran quand il est plus large."));
     ImGui::SetNextItemWidth(list_width());
     ImGui::Combo(wl_tr("Mode d'affichage"), &g_opt.mode, modes, MODE_COUNT);
     help_text(wl_tr("Plein écran : l'écran passe à la taille de l'image du jeu. Plein écran fenêtré : une fenêtre sans "
@@ -1196,7 +1201,7 @@ static void page_display(void)
                 snprintf(name, sizeof name, "%dx%d", sizes[i][0], sizes[i][1]);
             else
                 snprintf(name, sizeof name, "%s", wl_tr("Native"));
-            // wider than 16:9: only for the games whose wide picture was tested (their WIDE_SCREEN option)
+            // wider than 16:9: only for the games whose wide picture was tested (wl_game_options_wide)
             const bool ultraWide = sizes[i][0] * 9 > sizes[i][1] * 16 * 101 / 100;
             if (ImGui::Selectable(name, sizes[i][0] == g_opt.width && sizes[i][1] == g_opt.height,
                                   ultraWide && !g_opt.wide ? ImGuiSelectableFlags_Disabled : 0))
@@ -1205,7 +1210,7 @@ static void page_display(void)
                 g_opt.height = sizes[i][1];
             }
             if (ultraWide && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                ImGui::SetTooltip("%s", g_opt.wide ? wl_tr("Avec l'option du jeu « Écran large » : la course à cette largeur.")
+                ImGui::SetTooltip("%s", g_opt.wide ? wl_tr("Avec le rapport d'aspect 21:9 : la course à cette largeur.")
                                                    : wl_tr("Pas d'image plus large que 16:9 pour ce jeu."));
         }
         ImGui::EndCombo();
@@ -1215,6 +1220,14 @@ static void page_display(void)
     help_text(wl_tr("Prise en compte seulement par les jeux dont le module sait la changer (voir GAMES.md) ; les autres gardent la leur."));
     ImGui::TextDisabled("%s", wl_tr("Gardé par « Sauvegarder » dans [Display] du fichier de réglages."));
 }
+
+// A game's force feedback options (FFB_...): on the force feedback page, as in the menu
+static int ffb_option(const WlGameOption *o)
+{
+    return !_strnicmp(o->key, "FFB_", 4);
+}
+
+static void game_option_row(int i);
 
 // The menu's "Options du jeu"; the boards (its serial ports) only in the game's menu, the ports
 // being known once its module runs
@@ -1227,6 +1240,16 @@ static void page_game_options(void)
     if (!g_opt.count)
         ImGui::TextUnformatted(wl_tr("Aucune option pour ce jeu."));
     for (int i = 0; i < g_opt.count; i++)
+        if (!ffb_option(&g_opt.options[i]))
+            game_option_row(i);
+    ImGui::Spacing();
+    help_text(wl_tr("Les cartes (émulées ou une vraie carte sur un port série du PC) se choisissent dans le menu Tab du jeu : ses ports "
+                    "ne sont connus qu'une fois le jeu lancé."));
+}
+
+// A game option's row (the game options page's, the force feedback page's)
+static void game_option_row(int i)
+{
     {
         const WlGameOption *o = &g_opt.options[i];
         ImGui::PushID(i);
@@ -1250,9 +1273,6 @@ static void page_game_options(void)
         ImGui::Spacing();
         ImGui::PopID();
     }
-    ImGui::Spacing();
-    help_text(wl_tr("Les cartes (émulées ou une vraie carte sur un port série du PC) se choisissent dans le menu Tab du jeu : ses ports "
-                    "ne sont connus qu'une fois le jeu lancé."));
 }
 
 // A section's bindings or values as text fields, their keys beside them
@@ -1413,6 +1433,20 @@ static void page_ffb(void)
     help_text(wl_tr("AUTO : le volant du joueur 1 ; sinon le nom du dispositif tel que Windows le donne (« vJoy Device »)."));
     ImGui::Spacing();
     ImGui::TextDisabled("%s", wl_tr("Réglages enregistrés dans [Config] de controls.ini (FFB_Device, FFB_Strength, FFB_Invert)."));
+    // The game's own (its module's: the physics force feedback), kept with its options
+    int shown = 0;
+    for (int i = 0; i < g_opt.count; i++)
+        if (ffb_option(&g_opt.options[i]))
+        {
+            if (!shown++)
+            {
+                ImGui::Spacing();
+                ImGui::SeparatorText(wl_tr("Ce jeu"));
+            }
+            game_option_row(i);
+        }
+    if (shown)
+        ImGui::TextDisabled("%s", wl_tr("Gardé avec les options du jeu (« Sauvegarder » ou « Sauvegarder pour ce jeu »)."));
 }
 
 // The menu's "Sorties réseau": the server's switch, the values being the running game's

@@ -26,7 +26,7 @@ msgstr ""
 msgid "Service"
 msgstr ""
 
-#: src/common/bindui.cpp:67 src/hook/menu.cpp:979
+#: src/common/bindui.cpp:67 src/hook/menu.cpp:993
 msgid "Quitter le jeu"
 msgstr ""
 
@@ -475,7 +475,7 @@ msgstr ""
 msgid "Liaisons : %s"
 msgstr ""
 
-#: src/common/bindui.cpp:748 src/hook/menu.cpp:888
+#: src/common/bindui.cpp:748 src/hook/menu.cpp:902
 msgid "Fermer"
 msgstr ""
 
@@ -487,11 +487,11 @@ msgstr ""
 msgid "Remettre les liaisons de ce périphérique par défaut ?"
 msgstr ""
 
-#: src/common/bindui.cpp:763 src/hook/menu.cpp:986
+#: src/common/bindui.cpp:763 src/hook/menu.cpp:1000
 msgid "Oui"
 msgstr ""
 
-#: src/common/bindui.cpp:769 src/hook/menu.cpp:992
+#: src/common/bindui.cpp:769 src/hook/menu.cpp:1006
 msgid "Non"
 msgstr ""
 
@@ -516,7 +516,7 @@ msgstr ""
 msgid "Annuler"
 msgstr ""
 
-#: src/common/bindui.cpp:838 src/hook/menu.cpp:1183
+#: src/common/bindui.cpp:838 src/hook/menu.cpp:1204
 msgid "Nom"
 msgstr ""
 
@@ -693,7 +693,7 @@ msgstr ""
 msgid "Port HTTP du titre ABaaS, 80 en général. Pris au prochain lancement."
 msgstr ""
 
-#: src/common/gameoptions.cpp:133 src/common/gameoptions.cpp:175 src/common/gameoptions.cpp:237 src/common/gameoptions.cpp:442 src/common/gameoptions.cpp:588 src/common/gameoptions.cpp:688 src/common/gameoptions.cpp:722 src/common/gameoptions.cpp:730
+#: src/common/gameoptions.cpp:133 src/common/gameoptions.cpp:175 src/common/gameoptions.cpp:237 src/common/gameoptions.cpp:442 src/common/gameoptions.cpp:588 src/common/gameoptions.cpp:688 src/common/gameoptions.cpp:717 src/common/gameoptions.cpp:725
 msgid "Numéro de carte Aime"
 msgstr ""
 
@@ -894,7 +894,7 @@ msgstr ""
 msgid "Un amortisseur joué par le volant lui-même, contre sa vitesse : le volant d'une borne, lourd, ne se balance pas sous le ressort raide du jeu ; un volant rapide, si. 0 : aucun."
 msgstr ""
 
-#: src/common/gameoptions.cpp:271 src/common/gameoptions.cpp:314 src/common/gameoptions.cpp:661 src/common/gameoptions.cpp:720
+#: src/common/gameoptions.cpp:271 src/common/gameoptions.cpp:314 src/common/gameoptions.cpp:661 src/common/gameoptions.cpp:715
 #, c-format
 msgid "Force du jeu (%)"
 msgstr ""
@@ -911,7 +911,7 @@ msgstr ""
 msgid "Octet du port parallèle"
 msgstr ""
 
-#: src/common/gameoptions.cpp:290 src/hook/menu.cpp:1321 src/launcher/picker.cpp:1477 src/launcher/picker.cpp:1712
+#: src/common/gameoptions.cpp:290 src/hook/menu.cpp:1342 src/launcher/picker.cpp:1511 src/launcher/picker.cpp:1746
 msgid "Retour de force"
 msgstr ""
 
@@ -1020,7 +1020,7 @@ msgstr ""
 msgid "Sa place dans le link, chaque borne la sienne ; 0 : trouvée par l'adresse du PC dans LINK (la liste des adresses des bornes, dans le fichier). La borne 1 mène la course."
 msgstr ""
 
-#: src/common/gameoptions.cpp:502 src/hook/menu.cpp:828 src/launcher/picker.cpp:1177
+#: src/common/gameoptions.cpp:502 src/hook/menu.cpp:842 src/launcher/picker.cpp:1182
 msgid "Celle du jeu"
 msgstr ""
 
@@ -1100,7 +1100,7 @@ msgstr ""
 msgid "AUTO : les bornes qui lancent le jeu en LAN se trouvent seules sur le réseau et prennent les numéros 1 à 8 libres, son Network.MachineId, dans n'importe quel ordre et en n'importe quel nombre. Vide ou OFF : la borne seule, son réseau coupé. Sinon la liste des adresses des bornes (192.168.1.4, 192.168.1.5), la même sur chacune."
 msgstr ""
 
-#: src/common/gameoptions.cpp:590 src/common/gameoptions.cpp:651 src/common/gameoptions.cpp:690 src/common/gameoptions.cpp:724 src/common/gameoptions.cpp:732
+#: src/common/gameoptions.cpp:590 src/common/gameoptions.cpp:651 src/common/gameoptions.cpp:690 src/common/gameoptions.cpp:719 src/common/gameoptions.cpp:727
 msgid "Serveur des profils (ArcServer)"
 msgstr ""
 
@@ -1222,76 +1222,68 @@ msgid "Les sons du jeu plus forts d'autant (jusqu'au plein volume de DirectSound
 msgstr ""
 
 #: src/common/gameoptions.cpp:697
-msgid "Écran large"
-msgstr ""
-
-#: src/common/gameoptions.cpp:698
-msgid "Avec une résolution interne plus large que le jeu (16:9, 21:9) : en course, la vue 3D montre plus sur les côtés et les côtés du HUD vont aux bords de l'écran ; les menus gardent la forme du jeu au milieu, bandes noires sur les côtés. Décoché : l'image du jeu, à sa forme."
-msgstr ""
-
-#: src/common/gameoptions.cpp:703
 msgid "Retour de force physique"
 msgstr ""
 
-#: src/common/gameoptions.cpp:704
-msgid "Ajoute à la force du jeu des effets lus sur la voiture en course : le poids du volant, le contre-braquage en glisse, le sol sous les roues, les bordures, le moteur, les passages de vitesse, les chocs et les atterrissages."
+#: src/common/gameoptions.cpp:698
+msgid "Ajoute à la force du jeu des effets lus sur la voiture en course : le poids du volant, le contre-braquage en glisse, le sol sous les roues, les bordures, le moteur, les passages de vitesse, les boosts et le nitro, les chocs et les atterrissages."
 msgstr ""
 
-#: src/common/gameoptions.cpp:707
+#: src/common/gameoptions.cpp:702
 #, c-format
 msgid "Poids du volant (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:708
+#: src/common/gameoptions.cpp:703
 msgid "Le ressort et l'amortisseur du volant, plus durs avec la vitesse et en virage, plus légers sur la terre."
 msgstr ""
 
-#: src/common/gameoptions.cpp:710
+#: src/common/gameoptions.cpp:705
 #, c-format
 msgid "Glisse (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:710
+#: src/common/gameoptions.cpp:705
 msgid "Le volant tiré vers le contre-braquage quand la voiture glisse."
 msgstr ""
 
-#: src/common/gameoptions.cpp:712
+#: src/common/gameoptions.cpp:707
 #, c-format
 msgid "Route (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:712
+#: src/common/gameoptions.cpp:707
 msgid "Le grain de l'asphalte, l'herbe et la terre sous les roues."
 msgstr ""
 
-#: src/common/gameoptions.cpp:714
+#: src/common/gameoptions.cpp:709
 #, c-format
 msgid "Moteur (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:714
-msgid "Les vibrations du moteur, le rupteur, les passages de vitesse."
+#: src/common/gameoptions.cpp:709
+msgid "Les vibrations du moteur (plus fortes à l'arrêt au départ), le rupteur, les passages de vitesse, les boosts (double gaz, départ) et le nitro."
 msgstr ""
 
-#: src/common/gameoptions.cpp:716
+#: src/common/gameoptions.cpp:711
 #, c-format
 msgid "Bordures et bosses (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:716
+#: src/common/gameoptions.cpp:711
 msgid "Les coups de chaque roue, les atterrissages."
 msgstr ""
 
-#: src/common/gameoptions.cpp:718
+#: src/common/gameoptions.cpp:713
 #, c-format
 msgid "Chocs (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:718
-msgid "Les murs et les voitures touchés, de leur côté ; le frottement le long d'un mur."
+#: src/common/gameoptions.cpp:713
+msgid "Les murs et les voitures touchés, de leur côté ; ce qu'on renverse ; une voiture qui pousse sur le côté ; le frottement le long d'un mur."
 msgstr ""
 
-#: src/common/gameoptions.cpp:720
+#: src/common/gameoptions.cpp:715
 msgid "La force que le jeu envoie lui-même au volant, gardée avec ces effets."
 msgstr ""
 
@@ -1316,23 +1308,23 @@ msgstr ""
 msgid "Le jeu est piloté par l'agent (--agent) : les manettes ne sont pas lues, l'assignation est désactivée."
 msgstr ""
 
-#: src/hook/menu.cpp:570 src/launcher/picker.cpp:1325
+#: src/hook/menu.cpp:570 src/launcher/picker.cpp:1345
 msgid "Périphériques"
 msgstr ""
 
-#: src/hook/menu.cpp:575 src/launcher/picker.cpp:1334
+#: src/hook/menu.cpp:575 src/launcher/picker.cpp:1354
 msgid "Numéroter les boutons à partir de 1 (comme Windows et vJoy)"
 msgstr ""
 
-#: src/hook/menu.cpp:582 src/launcher/picker.cpp:1340
+#: src/hook/menu.cpp:582 src/launcher/picker.cpp:1360
 msgid "controls.ini garde les numéros de SDL, qui commencent à 0 : « Bouton 1 » y est JOY0_BUTTON_0."
 msgstr ""
 
-#: src/hook/menu.cpp:584 src/launcher/picker.cpp:1341
+#: src/hook/menu.cpp:584 src/launcher/picker.cpp:1361
 msgid "Lire le clavier en arrière-plan"
 msgstr ""
 
-#: src/hook/menu.cpp:587 src/launcher/picker.cpp:1344
+#: src/hook/menu.cpp:587 src/launcher/picker.cpp:1364
 msgid "Les touches (Échap d'ExitGame comprise) lues même quand la fenêtre d'un autre programme est devant, comme les manettes le sont toujours."
 msgstr ""
 
@@ -1340,514 +1332,530 @@ msgstr ""
 msgid "Ce que reçoit le jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:625 src/launcher/picker.cpp:1352
+#: src/hook/menu.cpp:625 src/launcher/picker.cpp:1372
 msgid "Zones mortes et options"
-msgstr ""
-
-#: src/hook/menu.cpp:637
-#, c-format
-msgid "Volant : %s"
-msgstr ""
-
-#: src/hook/menu.cpp:637
-msgid "aucun (joueur 1)"
-msgstr ""
-
-#: src/hook/menu.cpp:643 src/hook/menu.cpp:648
-msgid "Automatique"
 msgstr ""
 
 #: src/hook/menu.cpp:645
 #, c-format
+msgid "Volant : %s"
+msgstr ""
+
+#: src/hook/menu.cpp:645
+msgid "aucun (joueur 1)"
+msgstr ""
+
+#: src/hook/menu.cpp:651 src/hook/menu.cpp:656
+msgid "Automatique"
+msgstr ""
+
+#: src/hook/menu.cpp:653
+#, c-format
 msgid "%s (non connecté)"
 msgstr ""
 
-#: src/hook/menu.cpp:646 src/launcher/picker.cpp:1411
+#: src/hook/menu.cpp:654 src/launcher/picker.cpp:1431
 msgid "Dispositif de retour de force"
 msgstr ""
 
-#: src/hook/menu.cpp:662
+#: src/hook/menu.cpp:670
 #, c-format
 msgid "Effets joués sur : %s%s"
 msgstr ""
 
-#: src/hook/menu.cpp:662
+#: src/hook/menu.cpp:670
 msgid "aucun"
 msgstr ""
 
-#: src/hook/menu.cpp:663
+#: src/hook/menu.cpp:671
 msgid " (le choisi n'est pas branché : automatique)"
 msgstr ""
 
-#: src/hook/menu.cpp:666 src/launcher/picker.cpp:1402
+#: src/hook/menu.cpp:674 src/launcher/picker.cpp:1422
 msgid "Force"
 msgstr ""
 
-#: src/hook/menu.cpp:669 src/launcher/picker.cpp:1405
+#: src/hook/menu.cpp:677 src/launcher/picker.cpp:1425
 msgid "Inverser le sens"
 msgstr ""
 
-#: src/hook/menu.cpp:674
+#: src/hook/menu.cpp:682
 msgid "vers la gauche"
 msgstr ""
 
-#: src/hook/menu.cpp:674
+#: src/hook/menu.cpp:682
 msgid "vers la droite"
 msgstr ""
 
-#: src/hook/menu.cpp:674
+#: src/hook/menu.cpp:682
 msgid "aucune"
 msgstr ""
 
-#: src/hook/menu.cpp:675
+#: src/hook/menu.cpp:683
 msgid "Force demandée par le jeu :"
 msgstr ""
 
-#: src/hook/menu.cpp:677 src/launcher/picker.cpp:1415
+#: src/hook/menu.cpp:685 src/launcher/picker.cpp:1435
 msgid "Réglages enregistrés dans [Config] de controls.ini (FFB_Device, FFB_Strength, FFB_Invert)."
 msgstr ""
 
-#: src/hook/menu.cpp:693 src/launcher/picker.cpp:1118
+#: src/hook/menu.cpp:694 src/launcher/picker.cpp:1444
+msgid "Ce jeu"
+msgstr ""
+
+#: src/hook/menu.cpp:699 src/launcher/picker.cpp:1449
+msgid "Gardé avec les options du jeu (« Sauvegarder » ou « Sauvegarder pour ce jeu »)."
+msgstr ""
+
+#: src/hook/menu.cpp:701 src/hook/menu.cpp:1100
+msgid "Des changements ne prendront effet qu'au prochain lancement du jeu : enregistrez-les (« Sauvegarder » ou « Sauvegarder pour ce jeu »), puis relancez le jeu."
+msgstr ""
+
+#: src/hook/menu.cpp:718 src/launcher/picker.cpp:1119
 msgid "Original"
 msgstr ""
 
-#: src/hook/menu.cpp:693 src/launcher/picker.cpp:1118
+#: src/hook/menu.cpp:718 src/launcher/picker.cpp:1119
 msgid "4:3 bandes noires"
 msgstr ""
 
-#: src/hook/menu.cpp:693 src/launcher/picker.cpp:1118
+#: src/hook/menu.cpp:718 src/launcher/picker.cpp:1119
 msgid "16:9 bandes noires"
 msgstr ""
 
-#: src/hook/menu.cpp:693 src/launcher/picker.cpp:1118
+#: src/hook/menu.cpp:718 src/launcher/picker.cpp:1119
 msgid "4:3 étiré"
 msgstr ""
 
-#: src/hook/menu.cpp:694 src/launcher/picker.cpp:1119
+#: src/hook/menu.cpp:719 src/launcher/picker.cpp:1120
 msgid "16:9 étiré"
 msgstr ""
 
-#: src/hook/menu.cpp:694 src/launcher/picker.cpp:1119
+#: src/hook/menu.cpp:719 src/launcher/picker.cpp:1120
 msgid "4:3 recadré"
 msgstr ""
 
-#: src/hook/menu.cpp:694 src/launcher/picker.cpp:1119
+#: src/hook/menu.cpp:719 src/launcher/picker.cpp:1120
 msgid "16:9 recadré"
 msgstr ""
 
-#: src/hook/menu.cpp:695 src/launcher/picker.cpp:1120
+#: src/hook/menu.cpp:719 src/launcher/picker.cpp:1120
+msgid "21:9"
+msgstr ""
+
+#: src/hook/menu.cpp:722 src/launcher/picker.cpp:1121
 msgid "Fenêtre (pixels carrés)"
 msgstr ""
 
-#: src/hook/menu.cpp:695 src/launcher/picker.cpp:1120
+#: src/hook/menu.cpp:722 src/launcher/picker.cpp:1121
 msgid "Fenêtre étirée"
 msgstr ""
 
-#: src/hook/menu.cpp:696 src/launcher/picker.cpp:1121
+#: src/hook/menu.cpp:723 src/launcher/picker.cpp:1122
 msgid "Plein écran"
 msgstr ""
 
-#: src/hook/menu.cpp:696 src/launcher/picker.cpp:1121
+#: src/hook/menu.cpp:723 src/launcher/picker.cpp:1122
 msgid "Plein écran étiré"
 msgstr ""
 
-#: src/hook/menu.cpp:697 src/launcher/picker.cpp:1122
+#: src/hook/menu.cpp:724 src/launcher/picker.cpp:1123
 msgid "Plein écran fenêtré (sans bordure)"
 msgstr ""
 
-#: src/hook/menu.cpp:697 src/launcher/picker.cpp:1122
+#: src/hook/menu.cpp:724 src/launcher/picker.cpp:1123
 msgid "Plein écran fenêtré étiré"
 msgstr ""
 
-#: src/hook/menu.cpp:712 src/launcher/picker.cpp:1137
+#: src/hook/menu.cpp:739 src/launcher/picker.cpp:1138
 msgid "Rapport d'aspect"
 msgstr ""
 
-#: src/hook/menu.cpp:722 src/launcher/picker.cpp:1143
+#: src/hook/menu.cpp:749 src/launcher/picker.cpp:1144
 msgid "Position du recadrage"
 msgstr ""
 
-#: src/hook/menu.cpp:723 src/launcher/picker.cpp:1144
+#: src/hook/menu.cpp:750 src/launcher/picker.cpp:1145
 msgid "-100 : à gauche ou en haut, 0 : au milieu, 100 : à droite ou en bas."
 msgstr ""
 
-#: src/hook/menu.cpp:724 src/launcher/picker.cpp:1145
+#: src/hook/menu.cpp:751 src/launcher/picker.cpp:1146
 msgid "Courber les parties coupées sur les bords"
 msgstr ""
 
-#: src/hook/menu.cpp:728 src/launcher/picker.cpp:1150
+#: src/hook/menu.cpp:755 src/launcher/picker.cpp:1151
 msgid "Milieu non déformé"
 msgstr ""
 
-#: src/hook/menu.cpp:730 src/launcher/picker.cpp:1152
+#: src/hook/menu.cpp:757 src/launcher/picker.cpp:1153
 msgid "Rayon de courbure"
 msgstr ""
 
-#: src/hook/menu.cpp:732 src/launcher/picker.cpp:1153
+#: src/hook/menu.cpp:759 src/launcher/picker.cpp:1154
 msgid "Toute l'image reste visible : le milieu (en pourcentage du cadre) tel que recadré, les parties que le recadrage couperait resserrées sur les bords comme sur un cylindre vu de face. Un petit rayon courbe fort au bord, un grand resserre uniformément."
 msgstr ""
 
-#: src/hook/menu.cpp:736 src/launcher/picker.cpp:1157
+#: src/hook/menu.cpp:763 src/launcher/picker.cpp:1158
 msgid "Courbure seulement quand windowsloader recopie l'image (PRESENT = GDI) : ici l'image est seulement recadrée."
 msgstr ""
 
-#: src/hook/menu.cpp:743 src/launcher/picker.cpp:1161
+#: src/hook/menu.cpp:770 src/launcher/picker.cpp:1162
 msgid "Original : la forme de la résolution de rendu du jeu. Bandes noires : la forme du cadre, l'image entière dedans à sa forme. Étiré : l'image remplit le cadre, déformée. Recadré : l'image remplit le cadre à sa forme, coupée sur les côtés (ou en haut et en bas)."
 msgstr ""
 
-#: src/hook/menu.cpp:755 src/hook/menu.cpp:771 src/launcher/picker.cpp:1186 src/launcher/picker.cpp:1198
+#: src/hook/menu.cpp:774 src/launcher/picker.cpp:1166
+msgid "Ce jeu en 16:9 et 21:9 : sa course en largeur, plus de vue sur les côtés et le HUD aux bords ; ses menus à sa forme au milieu. Au prochain lancement, à la résolution interne (celle de l'écran sans elle), 21:9 à la forme de l'écran quand il est plus large."
+msgstr ""
+
+#: src/hook/menu.cpp:785 src/hook/menu.cpp:801 src/launcher/picker.cpp:1191 src/launcher/picker.cpp:1203
 msgid "Native"
 msgstr ""
 
-#: src/hook/menu.cpp:763 src/launcher/picker.cpp:1190
+#: src/hook/menu.cpp:793 src/launcher/picker.cpp:1195
 msgid "Résolution interne"
 msgstr ""
 
-#: src/hook/menu.cpp:778 src/launcher/picker.cpp:1208
-msgid "Avec l'option du jeu « Écran large » : la course à cette largeur."
+#: src/hook/menu.cpp:807 src/launcher/picker.cpp:1213
+msgid "Avec le rapport d'aspect 21:9 : la course à cette largeur."
 msgstr ""
 
-#: src/hook/menu.cpp:779 src/launcher/picker.cpp:1209
+#: src/hook/menu.cpp:808 src/launcher/picker.cpp:1214
 msgid "Pas d'image plus large que 16:9 pour ce jeu."
 msgstr ""
 
-#: src/hook/menu.cpp:785 src/launcher/picker.cpp:1214
+#: src/hook/menu.cpp:814 src/launcher/picker.cpp:1219
 msgid ""
 "Taille de calcul et de rendu du jeu, avant l'aspect et le mode.\n"
 "Prise en compte au prochain lancement."
 msgstr ""
 
-#: src/hook/menu.cpp:787
+#: src/hook/menu.cpp:816
 msgid "Pas encore prise en charge pour ce jeu."
 msgstr ""
 
-#: src/hook/menu.cpp:789
+#: src/hook/menu.cpp:818
 #, c-format
 msgid "Rendu actuel : %dx%d (%s). Prise en compte au prochain lancement."
 msgstr ""
 
-#: src/hook/menu.cpp:790
+#: src/hook/menu.cpp:819
 msgid "réglages"
 msgstr ""
 
-#: src/hook/menu.cpp:790
+#: src/hook/menu.cpp:819
 msgid "réglage du jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:791 src/launcher/picker.cpp:1216
+#: src/hook/menu.cpp:820 src/launcher/picker.cpp:1221
 msgid "Gardé par « Sauvegarder » dans [Display] du fichier de réglages."
 msgstr ""
 
-#: src/hook/menu.cpp:801 src/hook/menu.cpp:1092
-msgid "(au prochain lancement)"
-msgstr ""
-
-#: src/hook/menu.cpp:809 src/launcher/picker.cpp:1165
+#: src/hook/menu.cpp:823 src/launcher/picker.cpp:1170
 msgid "Mode d'affichage"
 msgstr ""
 
-#: src/hook/menu.cpp:812 src/launcher/picker.cpp:1166
+#: src/hook/menu.cpp:826 src/launcher/picker.cpp:1171
 msgid "Plein écran : l'écran passe à la taille de l'image du jeu. Plein écran fenêtré : une fenêtre sans bordure couvre l'écran, à la résolution du bureau. F11 ou Alt+Entrée : fenêtre / plein écran."
 msgstr ""
 
-#: src/hook/menu.cpp:816 src/launcher/picker.cpp:1169
+#: src/hook/menu.cpp:830 src/launcher/picker.cpp:1174
 msgid "Numéro de l'image dans la barre de titre"
 msgstr ""
 
-#: src/hook/menu.cpp:819 src/launcher/picker.cpp:1171
+#: src/hook/menu.cpp:833 src/launcher/picker.cpp:1176
 msgid "À côté des images par seconde : un jeu bloqué n'affiche plus d'images, son numéro ne change plus."
 msgstr ""
 
-#: src/hook/menu.cpp:822 src/launcher/picker.cpp:1173
+#: src/hook/menu.cpp:836 src/launcher/picker.cpp:1178
 msgid "Le jeu continue quand une autre fenêtre passe devant"
 msgstr ""
 
-#: src/hook/menu.cpp:825 src/launcher/picker.cpp:1175
+#: src/hook/menu.cpp:839 src/launcher/picker.cpp:1180
 msgid "Le jeu n'apprend pas que sa fenêtre a perdu la main, comme sur une borne. Décoché : certains jeux (Sega Rally 3, Battle Gear 4) se mettent en pause jusqu'à un clic sur leur fenêtre."
 msgstr ""
 
-#: src/hook/menu.cpp:828 src/launcher/picker.cpp:1177
+#: src/hook/menu.cpp:842 src/launcher/picker.cpp:1182
 msgid "Toujours"
 msgstr ""
 
-#: src/hook/menu.cpp:828 src/launcher/picker.cpp:1177
+#: src/hook/menu.cpp:842 src/launcher/picker.cpp:1182
 msgid "Jamais"
 msgstr ""
 
-#: src/hook/menu.cpp:831 src/launcher/picker.cpp:1179
+#: src/hook/menu.cpp:845 src/launcher/picker.cpp:1184
 msgid "Synchronisation verticale"
 msgstr ""
 
-#: src/hook/menu.cpp:834 src/launcher/picker.cpp:1180
+#: src/hook/menu.cpp:848 src/launcher/picker.cpp:1185
 msgid "Toujours : chaque image attend le rafraîchissement de l'écran, même si le jeu n'en demande pas (plus de déchirure, un jeu trop rapide tenu au rythme de l'écran). Direct3D 11 aussitôt, Direct3D 9 au prochain lancement. Gardé par « Sauvegarder » (VSYNC)."
 msgstr ""
 
-#: src/hook/menu.cpp:849
+#: src/hook/menu.cpp:863
 #, c-format
 msgid "Rien n'est sauvegardé : impossible d'écrire dans le dossier d'écriture %s"
 msgstr ""
 
-#: src/hook/menu.cpp:857 src/hook/menu.cpp:870 src/hook/menu.cpp:1133 src/launcher/picker.cpp:560 src/launcher/picker.cpp:1023 src/launcher/picker.cpp:1089 src/launcher/picker.cpp:1094
+#: src/hook/menu.cpp:871 src/hook/menu.cpp:884 src/hook/menu.cpp:1154 src/launcher/picker.cpp:560 src/launcher/picker.cpp:1023 src/launcher/picker.cpp:1089 src/launcher/picker.cpp:1094
 #, c-format
 msgid "Impossible d'écrire %s"
 msgstr ""
 
-#: src/hook/menu.cpp:859
+#: src/hook/menu.cpp:873
 msgid "Pas de jeu reconnu"
 msgstr ""
 
-#: src/hook/menu.cpp:864
+#: src/hook/menu.cpp:878
 msgid "Pas de fichier de réglages (lancé sans windowsloader.exe)"
 msgstr ""
 
-#: src/hook/menu.cpp:870 src/launcher/picker.cpp:1093
+#: src/hook/menu.cpp:884 src/launcher/picker.cpp:1093
 #, c-format
 msgid "Enregistré dans %s (ce jeu seulement)"
 msgstr ""
 
-#: src/hook/menu.cpp:870
+#: src/hook/menu.cpp:884
 #, c-format
 msgid "Enregistré dans %s"
 msgstr ""
 
-#: src/hook/menu.cpp:879 src/launcher/picker.cpp:1498
+#: src/hook/menu.cpp:893 src/launcher/picker.cpp:1532
 msgid "Sauvegarder"
 msgstr ""
 
-#: src/hook/menu.cpp:884 src/launcher/picker.cpp:1501
+#: src/hook/menu.cpp:898 src/launcher/picker.cpp:1535
 msgid "Sauvegarder pour ce jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:902 src/hook/menu.cpp:907 src/launcher/picker.cpp:1460
+#: src/hook/menu.cpp:916 src/hook/menu.cpp:921 src/launcher/picker.cpp:1494
 #, c-format
 msgid "Réglages : %s"
 msgstr ""
 
-#: src/hook/menu.cpp:929
+#: src/hook/menu.cpp:943
 #, c-format
 msgid "%s est en pause."
 msgstr ""
 
-#: src/hook/menu.cpp:946
+#: src/hook/menu.cpp:960
 #, c-format
 msgid "Redirection d'écriture active, dossier : %s"
 msgstr ""
 
-#: src/hook/menu.cpp:953 src/hook/menu.cpp:1437
+#: src/hook/menu.cpp:967 src/hook/menu.cpp:1458
 msgid "Impossible d'écrire dans le dossier d'écriture"
 msgstr ""
 
-#: src/hook/menu.cpp:955 src/hook/menu.cpp:1440
+#: src/hook/menu.cpp:969 src/hook/menu.cpp:1461
 msgid "Rien n'est sauvegardé : les réglages et les sauvegardes des jeux sont lus dans les dossiers habituels et ne sont pas écrits."
 msgstr ""
 
-#: src/hook/menu.cpp:966
+#: src/hook/menu.cpp:980
 #, c-format
 msgid "%s, le fichier lu, est plus ancien que %s : les changements faits dans celui-ci depuis ne sont pas lus. Copiez-le par-dessus, ou modifiez celui du dossier d'écriture."
 msgstr ""
 
-#: src/hook/menu.cpp:972
+#: src/hook/menu.cpp:986
 msgid "Reprendre (Tab)"
 msgstr ""
 
-#: src/hook/menu.cpp:977
+#: src/hook/menu.cpp:991
 #, c-format
 msgid "Image %dx%d, fenêtre %ldx%ld."
 msgstr ""
 
-#: src/hook/menu.cpp:982
+#: src/hook/menu.cpp:996
 msgid "Quitter"
 msgstr ""
 
-#: src/hook/menu.cpp:985
+#: src/hook/menu.cpp:999
 msgid "Quitter le jeu ?"
 msgstr ""
 
-#: src/hook/menu.cpp:1032
+#: src/hook/menu.cpp:1046
 msgid "Cartes"
 msgstr ""
 
-#: src/hook/menu.cpp:1036
+#: src/hook/menu.cpp:1050
 #, c-format
 msgid "%s (%s du jeu)"
 msgstr ""
 
-#: src/hook/menu.cpp:1039 src/hook/menu.cpp:1041
+#: src/hook/menu.cpp:1053 src/hook/menu.cpp:1055
 msgid "Émulée"
 msgstr ""
 
-#: src/hook/menu.cpp:1046
+#: src/hook/menu.cpp:1060
 #, c-format
 msgid "Vraie carte sur %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1058
+#: src/hook/menu.cpp:1072
 msgid "Au prochain lancement. Émulée : windowsloader joue la carte. Un port du PC : le jeu parle à la vraie carte branchée dessus ([Emulation] EMULATE_JVS ou EMULATE_DRIVEBOARD = false, [Paths] JVS_PATH ou SERIAL_n_PATH)."
 msgstr ""
 
-#: src/hook/menu.cpp:1073 src/launcher/picker.cpp:1225
+#: src/hook/menu.cpp:1087 src/launcher/picker.cpp:1238
 #, c-format
 msgid "[%s] de %s, pour ce jeu seulement"
 msgstr ""
 
-#: src/hook/menu.cpp:1074
+#: src/hook/menu.cpp:1088
 msgid "(pas de fichier)"
 msgstr ""
 
-#: src/hook/menu.cpp:1078 src/launcher/picker.cpp:1228
+#: src/hook/menu.cpp:1092 src/launcher/picker.cpp:1241
 msgid "Aucune option pour ce jeu."
 msgstr ""
 
-#: src/hook/menu.cpp:1113
-msgid "Des changements ne prendront effet qu'au prochain lancement du jeu : enregistrez-les (« Sauvegarder » ou « Sauvegarder pour ce jeu »), puis relancez le jeu."
+#: src/hook/menu.cpp:1119
+msgid "(au prochain lancement)"
 msgstr ""
 
-#: src/hook/menu.cpp:1122
+#: src/hook/menu.cpp:1143
 msgid "Le serveur précédent s'arrête encore : réessayez dans un instant."
 msgstr ""
 
-#: src/hook/menu.cpp:1129 src/hook/menu.cpp:1237
+#: src/hook/menu.cpp:1150 src/hook/menu.cpp:1258
 msgid "Pas de fichier de réglages (lancé sans windowsloader.exe) : pour cette fois seulement"
 msgstr ""
 
-#: src/hook/menu.cpp:1131
+#: src/hook/menu.cpp:1152
 #, c-format
 msgid "[Outputs] OUTPUTS_NETWORK = %s, enregistré dans %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1146 src/launcher/picker.cpp:1421
+#: src/hook/menu.cpp:1167 src/launcher/picker.cpp:1455
 msgid "Envoyer les sorties réseau (OUTPUTS_NETWORK)"
 msgstr ""
 
-#: src/hook/menu.cpp:1155
+#: src/hook/menu.cpp:1176
 #, c-format
 msgid "Sorties réseau actives : port TCP %d, %d client(s) connecté(s), début annoncé à 127.0.0.1:%d (UDP)."
 msgstr ""
 
-#: src/hook/menu.cpp:1158
+#: src/hook/menu.cpp:1179
 #, c-format
 msgid "Sorties réseau actives : port TCP %d, %d client(s) connecté(s)."
 msgstr ""
 
-#: src/hook/menu.cpp:1161
+#: src/hook/menu.cpp:1182
 #, c-format
 msgid "Sorties réseau : ouverture du port TCP %d..."
 msgstr ""
 
-#: src/hook/menu.cpp:1163
+#: src/hook/menu.cpp:1184
 #, c-format
 msgid "Sorties réseau coupées : le port TCP %d est déjà pris par un autre programme."
 msgstr ""
 
-#: src/hook/menu.cpp:1165
+#: src/hook/menu.cpp:1186
 #, c-format
 msgid "Sorties réseau coupées : le port TCP %d n'a pas pu être ouvert (erreur %d)."
 msgstr ""
 
-#: src/hook/menu.cpp:1167
+#: src/hook/menu.cpp:1188
 msgid "Sorties réseau coupées. Les valeurs ci-dessous sont celles que le jeu donne."
 msgstr ""
 
-#: src/hook/menu.cpp:1168 src/launcher/picker.cpp:1423
+#: src/hook/menu.cpp:1189 src/launcher/picker.cpp:1457
 msgid "Lignes « nom = valeur » terminées par \\r, comme MAME (BackForceFeeder, MAMEHooker)."
 msgstr ""
 
-#: src/hook/menu.cpp:1184
+#: src/hook/menu.cpp:1205
 msgid "Type"
 msgstr ""
 
-#: src/hook/menu.cpp:1185
+#: src/hook/menu.cpp:1206
 msgid "Valeur"
 msgstr ""
 
-#: src/hook/menu.cpp:1186
+#: src/hook/menu.cpp:1207
 msgid "Description"
 msgstr ""
 
-#: src/hook/menu.cpp:1209
+#: src/hook/menu.cpp:1230
 msgid "Ce jeu n'envoie ni lampes ni carte moteur pour l'instant."
 msgstr ""
 
-#: src/hook/menu.cpp:1214 src/launcher/picker.cpp:1428
+#: src/hook/menu.cpp:1235 src/launcher/picker.cpp:1462
 #, c-format
 msgid "windowsloader %s %s (%d bits)"
 msgstr ""
 
-#: src/hook/menu.cpp:1215 src/launcher/picker.cpp:1429
+#: src/hook/menu.cpp:1236 src/launcher/picker.cpp:1463
 msgid "Benjamin Maurin - njz3, licence GPL v3."
 msgstr ""
 
-#: src/hook/menu.cpp:1217 src/launcher/picker.cpp:1431
+#: src/hook/menu.cpp:1238 src/launcher/picker.cpp:1465
 msgid "Avec :"
 msgstr ""
 
-#: src/hook/menu.cpp:1219 src/launcher/picker.cpp:1433
+#: src/hook/menu.cpp:1240 src/launcher/picker.cpp:1467
 msgid "MinHook, Tsuda Kageyu (BSD 2 clauses)"
 msgstr ""
 
-#: src/hook/menu.cpp:1222 src/launcher/picker.cpp:1436
+#: src/hook/menu.cpp:1243 src/launcher/picker.cpp:1470
 msgid "Conventions de linuxloader : controls.ini, menu Tab, mode agent."
 msgstr ""
 
-#: src/hook/menu.cpp:1227
+#: src/hook/menu.cpp:1248
 msgid "Langue"
 msgstr ""
 
-#: src/hook/menu.cpp:1230
+#: src/hook/menu.cpp:1251
 msgid "Langue de l'interface"
 msgstr ""
 
-#: src/hook/menu.cpp:1235
+#: src/hook/menu.cpp:1256
 #, c-format
 msgid "[Launcher] LANGUAGE = %s, enregistré dans %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1243
+#: src/hook/menu.cpp:1264
 msgid "Les textes des jeux décrits au lancement (sorties réseau) changent de langue au prochain lancement. Une autre langue : un fichier lang\\<code>.po à côté du lanceur (voir README.md)."
 msgstr ""
 
-#: src/hook/menu.cpp:1249 src/launcher/picker.cpp:1755
+#: src/hook/menu.cpp:1270 src/launcher/picker.cpp:1789
 msgid "Journal"
 msgstr ""
 
-#: src/hook/menu.cpp:1258
+#: src/hook/menu.cpp:1279
 msgid "Écrire le journal (windowsloader.log)"
 msgstr ""
 
-#: src/hook/menu.cpp:1263
+#: src/hook/menu.cpp:1284
 #, c-format
 msgid "[Launcher] LOG = %s, enregistré dans %s : au prochain lancement"
 msgstr ""
 
-#: src/hook/menu.cpp:1266
+#: src/hook/menu.cpp:1287
 msgid "Pas de fichier de réglages (lancé sans windowsloader.exe) : non enregistré"
 msgstr ""
 
-#: src/hook/menu.cpp:1272
+#: src/hook/menu.cpp:1293
 msgid "Le journal, pour le débogage : à côté du lanceur, ou dans le dossier d'écriture quand il y en a un, refait à chaque lancement ; le précédent gardé dans windowsloader.old.log."
 msgstr ""
 
-#: src/hook/menu.cpp:1318 src/launcher/picker.cpp:1476
+#: src/hook/menu.cpp:1339 src/launcher/picker.cpp:1510
 msgid "Affichage"
 msgstr ""
 
-#: src/hook/menu.cpp:1319 src/launcher/picker.cpp:1450 src/launcher/picker.cpp:1476 src/launcher/picker.cpp:1645
+#: src/hook/menu.cpp:1340 src/launcher/picker.cpp:1484 src/launcher/picker.cpp:1510 src/launcher/picker.cpp:1679
 msgid "Options du jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:1320 src/launcher/picker.cpp:1477
+#: src/hook/menu.cpp:1341 src/launcher/picker.cpp:1511
 msgid "Contrôles"
 msgstr ""
 
-#: src/hook/menu.cpp:1322
+#: src/hook/menu.cpp:1343
 msgid "Jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:1323 src/launcher/picker.cpp:1478
+#: src/hook/menu.cpp:1344 src/launcher/picker.cpp:1512
 msgid "Sorties réseau"
 msgstr ""
 
-#: src/hook/menu.cpp:1324 src/launcher/picker.cpp:1478
+#: src/hook/menu.cpp:1345 src/launcher/picker.cpp:1512
 msgid "À propos"
 msgstr ""
 
@@ -1927,7 +1935,7 @@ msgstr ""
 msgid "Carte LED 837-15070 (mode Cabinet) : LED %d, %s, 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/alls.cpp:1402 src/hook/games/alls.cpp:1411 src/hook/games/rawthrills.cpp:1704 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:269
+#: src/hook/games/alls.cpp:1402 src/hook/games/alls.cpp:1411 src/hook/games/rawthrills.cpp:1739 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:269
 msgid "intensité (0-255)"
 msgstr ""
 
@@ -2023,91 +2031,91 @@ msgstr ""
 msgid "Carte du moteur du volant"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1691
+#: src/hook/games/rawthrills.cpp:1726
 msgid "Lampe du bouton START"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1691
+#: src/hook/games/rawthrills.cpp:1726
 msgid "Lumière 1 (non vue au test)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1691
+#: src/hook/games/rawthrills.cpp:1726
 msgid "Lampe du bouton VIEW"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1692
+#: src/hook/games/rawthrills.cpp:1727
 msgid "Lumière 3 (non vue au test)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1692
+#: src/hook/games/rawthrills.cpp:1727
 msgid "Plaque (Plate)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1692
+#: src/hook/games/rawthrills.cpp:1727
 msgid "Lampe du bouton TUNES"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1693
+#: src/hook/games/rawthrills.cpp:1728
 msgid "Leader"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1693
+#: src/hook/games/rawthrills.cpp:1728
 msgid "Haut (Top) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1693
+#: src/hook/games/rawthrills.cpp:1728
 msgid "Haut (Top) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1693
+#: src/hook/games/rawthrills.cpp:1728
 msgid "Haut (Top) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1694
+#: src/hook/games/rawthrills.cpp:1729
 msgid "Tableau de bord (Dash) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1694
+#: src/hook/games/rawthrills.cpp:1729
 msgid "Caisson (Subwoofer) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1694
+#: src/hook/games/rawthrills.cpp:1729
 msgid "Caisson (Subwoofer) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1695
+#: src/hook/games/rawthrills.cpp:1730
 msgid "Caisson (Subwoofer) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1695
+#: src/hook/games/rawthrills.cpp:1730
 msgid "Tableau de bord (Dash) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1695
+#: src/hook/games/rawthrills.cpp:1730
 msgid "Tableau de bord (Dash) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1696
+#: src/hook/games/rawthrills.cpp:1731
 msgid "Compteur (Speedo, 48 LED)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1696
+#: src/hook/games/rawthrills.cpp:1731
 msgid "Feu de frein (Brake, 32 LED)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1697
+#: src/hook/games/rawthrills.cpp:1732
 msgid "Échappement (Tailpipe) 1, 16 LED"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1697
+#: src/hook/games/rawthrills.cpp:1732
 msgid "Échappement (Tailpipe) 2, 16 LED"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1701
+#: src/hook/games/rawthrills.cpp:1736
 msgid "la carte LED série (LedDisplay)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1704
+#: src/hook/games/rawthrills.cpp:1739
 msgid "part des LED allumées (0-255)"
 msgstr ""
 
@@ -2475,7 +2483,7 @@ msgstr ""
 msgid "Fichier de lancement créé : %s"
 msgstr ""
 
-#: src/launcher/picker.cpp:617 src/launcher/picker.cpp:1568
+#: src/launcher/picker.cpp:617 src/launcher/picker.cpp:1602
 msgid "Dossier des jeux"
 msgstr ""
 
@@ -2512,178 +2520,178 @@ msgstr ""
 msgid "Enregistré dans %s : pris au prochain lancement du jeu"
 msgstr ""
 
-#: src/launcher/picker.cpp:1215
+#: src/launcher/picker.cpp:1220
 msgid "Prise en compte seulement par les jeux dont le module sait la changer (voir GAMES.md) ; les autres gardent la leur."
 msgstr ""
 
-#: src/launcher/picker.cpp:1254
+#: src/launcher/picker.cpp:1246
 msgid "Les cartes (émulées ou une vraie carte sur un port série du PC) se choisissent dans le menu Tab du jeu : ses ports ne sont connus qu'une fois le jeu lancé."
 msgstr ""
 
-#: src/launcher/picker.cpp:1328
+#: src/launcher/picker.cpp:1348
 msgid "« Lier » : les actions de chaque périphérique assignées en appuyant sur la touche, le bouton ou l'axe, écrites aussitôt dans controls.ini. Les numéros JOY sont ceux du jeu : les manettes de [ControllerGUIDs], puis les autres dans l'ordre de Windows."
 msgstr ""
 
-#: src/launcher/picker.cpp:1333
+#: src/launcher/picker.cpp:1353
 msgid "Options"
 msgstr ""
 
-#: src/launcher/picker.cpp:1349
+#: src/launcher/picker.cpp:1369
 msgid "controls.ini n'existe pas encore : il est écrit au premier lancement d'un jeu, avec ses valeurs par défaut."
 msgstr ""
 
-#: src/launcher/picker.cpp:1387
+#: src/launcher/picker.cpp:1407
 msgid "Assignations"
 msgstr ""
 
-#: src/launcher/picker.cpp:1388
+#: src/launcher/picker.cpp:1408
 msgid "Les entrées de chaque action, séparées par des virgules, dans la syntaxe expliquée en tête de controls.ini (KEY_A, JOY0_BUTTON_0, JOY0_AXIS_0...), écrites par « Sauvegarder »."
 msgstr ""
 
-#: src/launcher/picker.cpp:1413
+#: src/launcher/picker.cpp:1433
 msgid "AUTO : le volant du joueur 1 ; sinon le nom du dispositif tel que Windows le donne (« vJoy Device »)."
 msgstr ""
 
-#: src/launcher/picker.cpp:1504
+#: src/launcher/picker.cpp:1538
 msgid "Fermer (Échap)"
 msgstr ""
 
-#: src/launcher/picker.cpp:1560
+#: src/launcher/picker.cpp:1594
 #, c-format
 msgid "%d jeux"
 msgstr ""
 
-#: src/launcher/picker.cpp:1560
+#: src/launcher/picker.cpp:1594
 #, c-format
 msgid "%d jeu"
 msgstr ""
 
-#: src/launcher/picker.cpp:1570
+#: src/launcher/picker.cpp:1604
 msgid "Choisir..."
 msgstr ""
 
-#: src/launcher/picker.cpp:1583
+#: src/launcher/picker.cpp:1617
 #, c-format
 msgid "Dossier introuvable : les jeux restent ceux de %s"
 msgstr ""
 
-#: src/launcher/picker.cpp:1589
+#: src/launcher/picker.cpp:1623
 msgid "Afficher les jeux absents"
 msgstr ""
 
-#: src/launcher/picker.cpp:1596
+#: src/launcher/picker.cpp:1630
 msgid "Les jeux que windowsloader connaît mais qui ne sont pas dans le dossier des jeux, grisés : leur fiche se lit, ils ne se lancent pas."
 msgstr ""
 
-#: src/launcher/picker.cpp:1604
+#: src/launcher/picker.cpp:1638
 #, c-format
 msgid "Aucun jeu trouvé dans %s. Choisissez le dossier des jeux en haut : chaque dossier qui y contient un jeu reconnu par windowsloader devient une ligne de la liste."
 msgstr ""
 
-#: src/launcher/picker.cpp:1647
+#: src/launcher/picker.cpp:1681
 msgid "Créer un fichier de lancement"
 msgstr ""
 
-#: src/launcher/picker.cpp:1649
+#: src/launcher/picker.cpp:1683
 msgid "Lancer le jeu"
 msgstr ""
 
-#: src/launcher/picker.cpp:1655
+#: src/launcher/picker.cpp:1689
 msgid "Ouvrir le dossier du jeu"
 msgstr ""
 
-#: src/launcher/picker.cpp:1660
+#: src/launcher/picker.cpp:1694
 msgid "Ouvrir l'ini du jeu"
 msgstr ""
 
-#: src/launcher/picker.cpp:1690
+#: src/launcher/picker.cpp:1724
 msgid "Version non prise en charge : le jeu peut s'arrêter sur une erreur"
 msgstr ""
 
-#: src/launcher/picker.cpp:1693
+#: src/launcher/picker.cpp:1727
 msgid "Absent du dossier des jeux"
 msgstr ""
 
-#: src/launcher/picker.cpp:1700
+#: src/launcher/picker.cpp:1734
 msgid "Plateforme"
 msgstr ""
 
-#: src/launcher/picker.cpp:1702
+#: src/launcher/picker.cpp:1736
 msgid "celle connue"
 msgstr ""
 
-#: src/launcher/picker.cpp:1704
+#: src/launcher/picker.cpp:1738
 msgid "Version"
 msgstr ""
 
-#: src/launcher/picker.cpp:1704
+#: src/launcher/picker.cpp:1738
 msgid "une autre"
 msgstr ""
 
-#: src/launcher/picker.cpp:1705
+#: src/launcher/picker.cpp:1739
 msgid "Versions prises en charge"
 msgstr ""
 
-#: src/launcher/picker.cpp:1706
+#: src/launcher/picker.cpp:1740
 msgid "Dossier"
 msgstr ""
 
-#: src/launcher/picker.cpp:1707
+#: src/launcher/picker.cpp:1741
 msgid "Programme"
 msgstr ""
 
-#: src/launcher/picker.cpp:1708
+#: src/launcher/picker.cpp:1742
 msgid "Arguments"
 msgstr ""
 
-#: src/launcher/picker.cpp:1713
+#: src/launcher/picker.cpp:1747
 msgid "Link"
 msgstr ""
 
-#: src/launcher/picker.cpp:1714
+#: src/launcher/picker.cpp:1748
 msgid "Émulé"
 msgstr ""
 
-#: src/launcher/picker.cpp:1719
+#: src/launcher/picker.cpp:1753
 msgid "Jouer (Entrée)"
 msgstr ""
 
-#: src/launcher/picker.cpp:1722
+#: src/launcher/picker.cpp:1756
 msgid "Options du jeu (O)"
 msgstr ""
 
-#: src/launcher/picker.cpp:1738
+#: src/launcher/picker.cpp:1772
 msgid "Actualiser (F5)"
 msgstr ""
 
-#: src/launcher/picker.cpp:1741
+#: src/launcher/picker.cpp:1775
 msgid "Quitter (Échap)"
 msgstr ""
 
-#: src/launcher/picker.cpp:1763
+#: src/launcher/picker.cpp:1797
 #, c-format
 msgid ""
 "Le journal des jeux, %s\\windowsloader.log, refait à chaque lancement (pour le débogage) ;\n"
 "le précédent gardé dans windowsloader.old.log. Pris en compte au prochain lancement d'un jeu."
 msgstr ""
 
-#: src/launcher/picker.cpp:1770
+#: src/launcher/picker.cpp:1804
 msgid "Entrée : jouer   Flèches : choisir   O : options du jeu   Clic droit : menu"
 msgstr ""
 
-#: src/launcher/picker.cpp:1784
+#: src/launcher/picker.cpp:1818
 msgid "Le jeu n'a pas démarré"
 msgstr ""
 
-#: src/launcher/picker.cpp:1791
+#: src/launcher/picker.cpp:1825
 msgid "OK (Entrée)"
 msgstr ""
 
-#: src/launcher/picker.cpp:1833
+#: src/launcher/picker.cpp:1867
 #, c-format
 msgid "windowsloader %s %s — choix du jeu"
 msgstr ""
 
-#: src/launcher/picker.cpp:1912
+#: src/launcher/picker.cpp:1946
 msgid "Impossible d'ouvrir la fenêtre de choix du jeu (Direct3D 11)."
 msgstr ""

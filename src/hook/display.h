@@ -52,6 +52,7 @@ enum WlAspect
     WL_ASPECT_16_9_STRETCH,
     WL_ASPECT_4_3_CROP,
     WL_ASPECT_16_9_CROP,
+    WL_ASPECT_21_9, // the games with a wide picture (wl_display_wide_supported): theirs at 21:9
     WL_ASPECT_COUNT
 };
 
