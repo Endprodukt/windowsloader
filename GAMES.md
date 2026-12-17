@@ -1715,7 +1715,7 @@ lighter on grass and dirt, gone in the air), the counter-steer in a
 slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
 dirt under each wheel, pulling to the side that is in them), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
 rev limiter (revving standing at the start shakes and rocks the wheel harder), a knock at each gear change, the
-boosts (double gas, the start's: a shake while they last; the nitro not found yet), the knocks on walls and cars from their side, light knocks
+boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side, light knocks
 (things run over, a brush), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
 and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
 logged), not yet on a wheel.

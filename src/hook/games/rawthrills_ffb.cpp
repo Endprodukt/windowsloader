@@ -72,8 +72,8 @@ struct CarFields
     unsigned gear, rpm, revLimit, throttle, velocity, airCount, steps;
     unsigned boost;                // 3 floats: a boost's (double gas, the start's) rise 0..amount, its
                                    // amount (0.47-0.52), the seconds left (0: none)
-    unsigned power;                // float, the engine's power factor: 1, 1.14-1.15 in a nitro, 1.2 in the
-                                   // start's boost (0: none, no nitro found)
+    unsigned power;                // float, the engine's power factor: 1, 1.14-1.19 in a nitro, 1.2 in
+                                   // Drift's and SuperCars' start boost (0: none, no nitro found)
     float slideFull;               // degrees of slide for the full counter-steer
     float joltFloor;               // m/s, a wheel's jolt below which the suspension's own
     float knock, knockFull;        // m/s per step, a knock's least and full jerk (the cornering's
@@ -92,7 +92,7 @@ static const CarFields g_fields[] = {
     // The Fast and the Furious: its car object at 0x971980
     {"The Fast and the Furious", 0x4c874c, 0x432335, {0xa1, 0x4c, 0x87, 0x4c, 0x00}, 5, 0x5ab0ac, 13, 12, {4, 4},
      0x10, 0x01, 0x5c, 0x144, 0x1c0, 0x760, 0, 0, 0x890,
-     0x84c, 0x854, 0x8e4, 0x8e8, 0x838, 0x868, 0x9d0, 0x954, 0, 12.0f, 1.0f, 2.5f, 10.0f},
+     0x84c, 0x854, 0x8e4, 0x8e8, 0x838, 0x868, 0x9d0, 0x954, 0x938, 12.0f, 1.0f, 2.5f, 10.0f},
     // Drift: a heap object
     {"Drift", 0x536b9c, 0x44ec82, {0xa1, 0x9c, 0x6b, 0x53, 0x00}, 5, 0x59a3d0, 12, -1, {3, 6},
      0x1c, 0, 0x7c0, 0x14c, 0, 0, 0x310, 5, 0x90,
@@ -222,7 +222,8 @@ static int read_car(Reading *r)
         const float *boost = (const float *)(car + f->boost);
         r->boost = boost[2] > 0.0f && boost[2] < 10.0f && boost[1] > 0.0f && boost[1] < 2.0f && boost[0] > 0.0f ? fminf(boost[0], 1.0f) : 0.0f;
         float power = f->power ? *(const float *)(car + f->power) : 1.0f;
-        r->nitro = power > 1.01f && power < 3.0f && !(boost[2] > 0.0f && boost[2] < 10.0f);
+        // (Drift's and SuperCars' start boost sets 1.2 with its timer: not a nitro; a nitro in a boost still counts)
+    r->nitro = power > 1.01f && power < 3.0f && !(power > 1.195f && boost[2] > 0.0f && boost[2] < 10.0f);
         r->materials = 0;
         for (int i = 0; i < f->touchedCount && i < 8; i++)
         {

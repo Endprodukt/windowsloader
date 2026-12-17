@@ -367,12 +367,13 @@ To decide:
     countdown (The Fast and the Furious' mode 12), revving standing shaking and rocking the wheel harder, a
     knock at each gear change, the boosts (double gas and the start's: the car's boost floats, The Fast and the
     Furious +0x954, Drift +0x87c, SuperCars +0x894: rise, amount, seconds left), the nitro (the engine's power
-    factor, Drift +0x82c, SuperCars +0x844: 1.14-1.15 for 3.5 s; 1.2 with the start's boost), light knocks (a
+    factor, The Fast and the Furious +0x938: 1.18-1.19 for 3.75 s, Drift +0x82c, SuperCars +0x844: 1.14-1.15
+    for 3.5 s; Drift's and SuperCars' start boost 1.2, The Fast and the Furious' boosts leave it at 1), light knocks (a
     third of a knock's jerk: things run over, not told apart from a brush), the side push while touching a car or
     a wall (the acceleration across the car beyond the cornering's), stronger and longer knocks.
-  - Not found: The Fast and the Furious' nitro (START N2O, its bottles collected in the race): the agent's races
-    collected none, its power factor not seen moving. Next: a race driven by hand with bottles while the car
-    object is read (scratchpad probe), its floats near 1.0 that rise for a few seconds.
+  - The Fast and the Furious' nitro needs the N2O upgrade (the car's upgrade screen, mode 6: the wheel's angle
+    picks the item, +0.8 to +1.0 of the agent's steering is N2O, the gas chooses); found 2026-12-17 with it in
+    the agent, its three Start presses logged as nitro.
   - Not checked: that the light knocks are the things run over (cones, bins): only their count seen (17 to 30
     in a two minute race of the agent, which hits the walls a lot).
   - Not checked: hard braking and the nitro's onset may count as light knocks in Drift and SuperCars (their
