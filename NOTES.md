@@ -287,6 +287,9 @@ To decide:
     Furious, Drift, Super Bikes and Super Bikes 2).
   - Not checked: the card profiles on a cabinet.
   - Limit: Drift, SuperCars and Super Bikes 2 run at 47 to 58 frames/s in 1920x1080 on a Core i5-4590.
+- **The Fast and the Furious Drift**
+  - Bug: a crash at its start, seen once: `sdaemon.exe+0x637c3`, while it draws its loading screen. Cause not
+    found: the log of that start is missing.
 
 ### Other makers
 
