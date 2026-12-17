@@ -272,8 +272,11 @@ To decide:
 ### Raw Thrills
 
 - **The Fast and the Furious**
-  - Bug: black bands on the grass and the road on one PC with an Intel GPU. Perhaps settled by the correction
-    made for Intel since (to confirm).
+  - Fixed 2026-12-17: black bands on the grass (the Central Park hills) and the road, seen with Intel and
+    NVIDIA (RTX 3060) GPUs alike: its textures are dynamic ones with 3 or 5 mip levels, whose lower levels
+    came out black; the textures a game makes dynamic itself are now made managed ones on every GPU when
+    d3dx9_43.dll is there (d3d8to9_device.cpp, levels_lost; on Intel each dynamic one, as before). To
+    confirm on the Intel PC.
   - Not checked: a race of four.
 - **Drift**
   - Seen in its switch test (3.03 copy, calibrated): no gear at the start, Gear3 / Gear1 give THREE / ONE,
@@ -311,6 +314,15 @@ To decide:
     of the game's size drawn full screen out of the race, in wide screen, would show the bars. None seen in
     the three games.
   - Limit: SuperCars at a larger size draws one screen (its triple screen width, 4080, not kept).
+  - The race's vertex shaders (The Fast and the Furious' cars, 32 shaders) are widened too: the constant their
+    position's x is the product with (`dp4 oPos.x`, `m4x4 oPos`, `dp4 rN.x` then `mov oPos, rN`) found when
+    the shader is made, kept per shader, scaled for each of their draws in the race and put back after
+    (fixed 2026-12-17: the cars were drawn 4:3 stretched across 21:9). A shader whose position is computed
+    otherwise is logged ("a vertex shader whose position's x is not found") and drawn stretched; none in
+    the three games. Limit: a shader writing only some of oPos' components, its y first, would get its y
+    row widened (d3d8to9's swizzle rewrite); none seen.
+  - The wide screen box is on the Tab menu's display page under the internal resolution (still the game
+    option `WIDE_SCREEN` in `[Game.<short name>]`), no longer on the game options page.
 - **The Fast and the Furious, Drift, SuperCars: physics force feedback** (rawthrills_ffb.cpp, `FFB_PHYSICS`)
   - Not checked: on a real wheel. Tried in the agent mode only (2026-12-17): the effects logged in races of the
     three games (spring 0.15-0.3 at speed, counter-steer centre to 0.35, knocks, landings, gear changes);

@@ -1663,7 +1663,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 
 **Native resolution**: 640x480.
 
-**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With `WIDE_SCREEN` and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
+**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With `WIDE_SCREEN` (the Wide screen box under it on the display page) and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
 
 **Own options** (`[Game.fnf]`)
 
@@ -1738,7 +1738,7 @@ linked race, force feedback in the right direction, inputs in the switch test.
 
 **Native resolution**: 640x480.
 
-**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With `WIDE_SCREEN` and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
+**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With `WIDE_SCREEN` (the Wide screen box under it on the display page) and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
 
 **Own options** (`[Game.fnfdrift]`)
 
@@ -1921,7 +1921,7 @@ cabinet: solo race, linked race, inputs in the switch test.
 
 **Native resolution**: 1360x768.
 
-**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (16:9; a wider size falls back to its shape). With `WIDE_SCREEN` and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440. Its `-stretch` device, 1920x1080 with the picture in its top left corner, is then made at the picture's size; a `-res` argument of its own leaves the size to the game.
+**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (16:9; a wider size falls back to its shape). With `WIDE_SCREEN` (the Wide screen box under it on the display page) and a wider size (16:9, 21:9): the menus stay at the game's shape in the middle with black bars, the race (its demo's too) shows more on the sides (Hor+) and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440. Its `-stretch` device, 1920x1080 with the picture in its top left corner, is then made at the picture's size; a `-res` argument of its own leaves the size to the game.
 
 **Own options** (`[Game.fnfsc]`)
 

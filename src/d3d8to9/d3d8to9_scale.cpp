@@ -36,6 +36,8 @@ static float g_s, g_ox;
 static bool g_inRace;   // this frame's (asked at each Present)
 static D3DMATRIX g_proj; // the game's projection, as it set it
 static bool g_projSet, g_projWide;
+#include <unordered_map>
+static std::unordered_map<IDirect3DVertexShader9 *, int> g_positionX; // each shader's x row (wl_rs_shader_position)
 
 void wl_d3d8_render_scale(int gameW, int gameH, int width, int height, int (*race)(void))
 {
@@ -394,20 +396,36 @@ static Program *program(IDirect3DDevice9 *dev, DWORD fvf)
 	return p.failed ? nullptr : &p;
 }
 
+void wl_rs_shader_position(IDirect3DVertexShader9 *shader, int positionX)
+{
+	g_positionX[shader] = positionX; // a shader made again at a freed one's address replaces its row
+}
+
+// The race's 3D view widened now: into the target, through the game's whole picture
+static bool race_view(IDirect3DDevice9 *dev)
+{
+	return g_inRace && g_gameVp.X == 0 && g_gameVp.Width == g_gameW && g_gameVp.Y == 0 && g_gameVp.Height == g_gameH && wl_rs_target(dev);
+}
+
+// The x narrowed by the game's shape over the target's, the height kept (Hor+)
+static float race_k()
+{
+	return (float)g_gameW / g_gameH / ((float)g_w / g_h);
+}
+
 // The race's 3D view as wide as the target (fixed function, into the target, through the whole width):
 // its projection's x narrowed by the game's shape over the target's, the height kept (Hor+)
 static void projection(IDirect3DDevice9 *dev)
 {
 	if (!g_race || !g_projSet)
 		return;
-	const bool wide = g_inRace && g_gameVp.X == 0 && g_gameVp.Width == g_gameW && g_gameVp.Y == 0 && g_gameVp.Height == g_gameH &&
-	                  wl_rs_target(dev);
+	const bool wide = race_view(dev);
 	if (wide == g_projWide)
 		return;
 	D3DMATRIX m = g_proj;
 	if (wide)
 	{
-		const float k = (float)g_gameW / g_gameH / ((float)g_w / g_h);
+		const float k = race_k();
 		m._11 *= k, m._21 *= k, m._31 *= k, m._41 *= k;
 	}
 	dev->SetTransform(D3DTS_PROJECTION, &m);
@@ -422,7 +440,17 @@ void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices, 
 	IDirect3DVertexShader9 *vs = nullptr;
 	if (SUCCEEDED(dev->GetVertexShader(&vs)) && vs)
 	{
+		const auto found = g_positionX.find(vs);
+		const int positionX = found != g_positionX.end() ? found->second : -1;
 		vs->Release();
+		// The game's vertex shader (The Fast and the Furious' cars): the x row of the matrix it
+		// places its vertices with widened for this draw, as the fixed function's projection
+		if (g_race && positionX >= 0 && race_view(dev) && SUCCEEDED(dev->GetVertexShaderConstantF((UINT)positionX, d.saved, 1)))
+		{
+			const float k = race_k(), row[4] = {d.saved[0] * k, d.saved[1] * k, d.saved[2] * k, d.saved[3] * k};
+			dev->SetVertexShaderConstantF((UINT)positionX, row, 1);
+			d.positionX = positionX;
+		}
 		return;
 	}
 	if (FAILED(dev->GetFVF(&d.fvf)))
@@ -480,6 +508,8 @@ void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices, 
 
 void wl_rs_draw_end(IDirect3DDevice9 *dev, WlRsDraw &d)
 {
+	if (d.positionX >= 0)
+		dev->SetVertexShaderConstantF((UINT)d.positionX, d.saved, 1); // the game's row again
 	if (!d.on)
 		return;
 	dev->SetVertexShader(nullptr);

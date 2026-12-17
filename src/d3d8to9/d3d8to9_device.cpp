@@ -29,21 +29,25 @@ static void log_texture(const char *what, D3DFORMAT Format, UINT Width, UINT Hei
 		wl_log("d3d8to9: %s format %u (%ux%u, usage 0x%lx, pool %d) failed 0x%08lx", what, (unsigned)Format, Width, Height, Usage, (int)Pool, hr);
 }
 
-// windowsloader: on an Intel GPU (HD Graphics 4600), a dynamic texture with mip levels, three of them,
-// filled one by one and without an error, shows its lower ones black: the scenery black far away in
-// Nicktoons Nitro Racing. Made a managed one instead, Direct3D keeping its content in memory and
-// sending it to the GPU (Direct3DTexture8::LockRect then leaves out the flags of dynamic textures)
-static bool levels_lost(IDirect3D9 *d3d, UINT Adapter)
+// windowsloader: a dynamic texture with mip levels, filled one level at a time without an error,
+// shows its lower levels black. Seen on an Intel GPU (HD Graphics 4600: the scenery black far away in
+// Nicktoons Nitro Racing) and on an NVIDIA one (RTX 3060: The Fast and the Furious' hills striped
+// black where their grass takes its lower levels, its own dynamic textures). A managed texture is
+// made instead, its content kept in memory by Direct3D and sent to the GPU (Direct3DTexture8::LockRect
+// then leaves out the flags of dynamic textures): on Intel each dynamic one, elsewhere those the game
+// made dynamic itself, and only with D3DX (a managed texture is filled by UpdateTexture and CopyRects
+// through D3DXLoadSurfaceFromSurface)
+static bool levels_lost(IDirect3D9 *d3d, UINT Adapter, bool gameDynamic)
 {
 	static int intel = -1;
 	if (intel < 0)
 	{
 		D3DADAPTER_IDENTIFIER9 id;
 		intel = SUCCEEDED(d3d->GetAdapterIdentifier(Adapter, 0, &id)) && id.VendorId == 0x8086;
-		if (intel)
-			wl_log("d3d8to9: an Intel GPU: the dynamic textures with mip levels made managed ones");
+		wl_log("d3d8to9: the dynamic textures with mip levels made managed ones: %s",
+		       intel ? "each (an Intel GPU)" : D3DXLoadSurfaceFromSurface ? "those the game makes dynamic" : "none (d3dx9_43.dll missing)");
 	}
-	return intel != 0;
+	return intel || (gameDynamic && D3DXLoadSurfaceFromSurface != nullptr);
 }
 
 struct VertexShaderInfo
@@ -359,6 +363,7 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateTexture(UINT Width, UINT Height
 	if (Usage & (D3DUSAGE_RENDERTARGET | D3DUSAGE_DEPTHSTENCIL))
 		wl_rs_create(Width, Height);
 
+	const bool GameDynamic = (Usage & D3DUSAGE_DYNAMIC) != 0; // windowsloader: as the game asked it (levels_lost)
 	if (Pool == D3DPOOL_DEFAULT)
 	{
 		D3DDEVICE_CREATION_PARAMETERS CreationParams;
@@ -378,7 +383,7 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateTexture(UINT Width, UINT Height
 	if (Pool == D3DPOOL_DEFAULT && Usage == D3DUSAGE_DYNAMIC && Levels != 1)
 	{
 		D3DDEVICE_CREATION_PARAMETERS CreationParams;
-		if (SUCCEEDED(ProxyInterface->GetCreationParameters(&CreationParams)) && levels_lost(D3D->GetProxyInterface(), CreationParams.AdapterOrdinal))
+		if (SUCCEEDED(ProxyInterface->GetCreationParameters(&CreationParams)) && levels_lost(D3D->GetProxyInterface(), CreationParams.AdapterOrdinal, GameDynamic))
 		{
 			Pool = D3DPOOL_MANAGED;
 			Usage = 0;
@@ -1718,6 +1723,26 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateVertexShader(const DWORD *pDecl
 		LOG << "> Dumping translated shader assembly:" << std::endl << std::endl << SourceCode << std::endl;
 #endif
 
+		// windowsloader: the constant its position's x is the product with (dp4 oPos.x, r0, c0,
+		// m4x4 oPos, r1, c90, or dp4 r0.x, v0, c0 then mov oPos, r0), the row the render scale's wide
+		// screen widens (wl_rs_shader_position)
+		int PositionX = -1;
+		{
+			std::smatch Match;
+			if (std::regex_search(SourceCode, Match, std::regex("    (?:dp4 oPos(?:\\.x[yzw]*)?|m4x4 oPos(?:\\.x[yzw]*)?), [rv][0-9]+, c([0-9]+)(?![0-9\\[])")))
+				PositionX = std::stoi(Match[1].str());
+			else if (std::regex_search(SourceCode, Match, std::regex("    mov oPos, (r[0-9]+)\\n")))
+			{
+				// the last product into that register's x before
+				const std::string Before = Match.prefix().str();
+				const std::regex Product("    (?:dp4 " + Match[1].str() + "\\.x[yzw]*|m4x4 " + Match[1].str() + "(?:\\.x[yzw]*)?), [rv][0-9]+, c([0-9]+)(?![0-9\\[])");
+				for (std::sregex_iterator It(Before.begin(), Before.end(), Product), End; It != End; ++It)
+					PositionX = std::stoi((*It)[1].str());
+			}
+			if (PositionX < 0 && wl_rs_wide())
+				wl_log("d3d8to9: render scale: a vertex shader whose position's x is not found: its draws not widened in the race");
+		}
+
 		if (D3DXAssembleShader != nullptr)
 		{
 			hr = D3DXAssembleShader(SourceCode.data(), static_cast<UINT>(SourceCode.size()), nullptr, nullptr, D3DXASM_FLAGS, &Assembly, &ErrorBuffer);
@@ -1751,6 +1776,8 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateVertexShader(const DWORD *pDecl
 		ShaderInfo = new VertexShaderInfo();
 
 		hr = ProxyInterface->CreateVertexShader(static_cast<const DWORD *>(Assembly->GetBufferPointer()), &ShaderInfo->Shader);
+		if (SUCCEEDED(hr))
+			wl_rs_shader_position(ShaderInfo->Shader, PositionX); // windowsloader
 
 		Assembly->Release();
 	}

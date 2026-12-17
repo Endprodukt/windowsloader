@@ -1560,38 +1560,10 @@ static void page_display(void)
                                     "dedans à sa forme. Étiré : l'image remplit le cadre, déformée. Recadré : l'image remplit le cadre à sa "
                                     "forme, coupée sur les côtés (ou en haut et en bas)."));
     ImGui::PopTextWrapPos();
-    ImGui::SetNextItemWidth(list_width());
-    if (ImGui::Combo(wl_tr("Mode d'affichage"), &mode, modes, WL_MODE_COUNT))
-        wl_display_set(aspect, mode);
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", wl_tr("Plein écran : l'écran passe à la taille de l'image du jeu. Plein écran fenêtré : une fenêtre sans "
-                                    "bordure couvre l'écran, à la résolution du bureau. F11 ou Alt+Entrée : fenêtre / plein écran."));
-    ImGui::PopTextWrapPos();
-    bool showFrame = wl_display_show_frame() != 0;
-    if (ImGui::Checkbox(wl_tr("Numéro de l'image dans la barre de titre"), &showFrame))
-        wl_display_set_show_frame(showFrame);
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", wl_tr("À côté des images par seconde : un jeu bloqué n'affiche plus d'images, son numéro ne change plus."));
-    ImGui::PopTextWrapPos();
-    bool keepActive = wl_display_keep_active() != 0;
-    if (ImGui::Checkbox(wl_tr("Le jeu continue quand une autre fenêtre passe devant"), &keepActive))
-        wl_display_set_keep_active(keepActive);
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", wl_tr("Le jeu n'apprend pas que sa fenêtre a perdu la main, comme sur une borne. Décoché : certains jeux "
-                                    "(Sega Rally 3, Battle Gear 4) se mettent en pause jusqu'à un clic sur leur fenêtre."));
-    ImGui::PopTextWrapPos();
-    const char *vsyncs[WL_VSYNC_COUNT] = {wl_tr("Celle du jeu"), wl_tr("Toujours"), wl_tr("Jamais")};
-    int vsync = wl_display_vsync();
-    ImGui::SetNextItemWidth(list_width());
-    if (ImGui::Combo(wl_tr("Synchronisation verticale"), &vsync, vsyncs, WL_VSYNC_COUNT))
-        wl_display_set_vsync(vsync);
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", wl_tr("Toujours : chaque image attend le rafraîchissement de l'écran, même si le jeu n'en demande pas (plus "
-                                    "de déchirure, un jeu trop rapide tenu au rythme de l'écran). Direct3D 11 aussitôt, Direct3D 9 au "
-                                    "prochain lancement. Gardé par « Sauvegarder » (VSYNC)."));
-    ImGui::PopTextWrapPos();
     ImGui::Spacing();
 
+    // The internal resolution, then the game's wide screen option (its module's WIDE_SCREEN, shown
+    // here rather than in the game options page)
     int w, h, sw, sh, current = -1;
     wl_display_internal(&w, &h);
     wl_display_internal_next(&sw, &sh);
@@ -1633,6 +1605,52 @@ static void page_display(void)
         ImGui::TextDisabled(wl_tr("Rendu actuel : %dx%d (%s). Prise en compte au prochain lancement."), g_bbW, g_bbH,
                             w ? wl_tr("réglages") : wl_tr("réglage du jeu"));
     ImGui::TextDisabled("%s", wl_tr("Gardé par « Sauvegarder » dans [Display] du fichier de réglages."));
+    if (wl_display_wide_supported())
+        for (int i = 0; i < wl_game_option_count(); i++)
+        {
+            const WlGameOption *o = wl_game_option_at(i);
+            if (_stricmp(o->key, "WIDE_SCREEN"))
+                continue;
+            ImGui::PushID("wide");
+            wl_game_option_widget(o, wl_game_option_edit(i), NULL);
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", wl_tr("(au prochain lancement)"));
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", wl_tr(o->help));
+            ImGui::PopTextWrapPos();
+            ImGui::PopID();
+        }
+    ImGui::Spacing();
+    ImGui::SetNextItemWidth(list_width());
+    if (ImGui::Combo(wl_tr("Mode d'affichage"), &mode, modes, WL_MODE_COUNT))
+        wl_display_set(aspect, mode);
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", wl_tr("Plein écran : l'écran passe à la taille de l'image du jeu. Plein écran fenêtré : une fenêtre sans "
+                                    "bordure couvre l'écran, à la résolution du bureau. F11 ou Alt+Entrée : fenêtre / plein écran."));
+    ImGui::PopTextWrapPos();
+    bool showFrame = wl_display_show_frame() != 0;
+    if (ImGui::Checkbox(wl_tr("Numéro de l'image dans la barre de titre"), &showFrame))
+        wl_display_set_show_frame(showFrame);
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", wl_tr("À côté des images par seconde : un jeu bloqué n'affiche plus d'images, son numéro ne change plus."));
+    ImGui::PopTextWrapPos();
+    bool keepActive = wl_display_keep_active() != 0;
+    if (ImGui::Checkbox(wl_tr("Le jeu continue quand une autre fenêtre passe devant"), &keepActive))
+        wl_display_set_keep_active(keepActive);
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", wl_tr("Le jeu n'apprend pas que sa fenêtre a perdu la main, comme sur une borne. Décoché : certains jeux "
+                                    "(Sega Rally 3, Battle Gear 4) se mettent en pause jusqu'à un clic sur leur fenêtre."));
+    ImGui::PopTextWrapPos();
+    const char *vsyncs[WL_VSYNC_COUNT] = {wl_tr("Celle du jeu"), wl_tr("Toujours"), wl_tr("Jamais")};
+    int vsync = wl_display_vsync();
+    ImGui::SetNextItemWidth(list_width());
+    if (ImGui::Combo(wl_tr("Synchronisation verticale"), &vsync, vsyncs, WL_VSYNC_COUNT))
+        wl_display_set_vsync(vsync);
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", wl_tr("Toujours : chaque image attend le rafraîchissement de l'écran, même si le jeu n'en demande pas (plus "
+                                    "de déchirure, un jeu trop rapide tenu au rythme de l'écran). Direct3D 11 aussitôt, Direct3D 9 au "
+                                    "prochain lancement. Gardé par « Sauvegarder » (VSYNC)."));
+    ImGui::PopTextWrapPos();
 }
 
 // The settings file: "Sauvegarder" to the file read, "Sauvegarder pour ce jeu" to the game's own
@@ -1878,6 +1896,8 @@ static void page_game_options(void)
     for (int i = 0; i < count; i++)
     {
         const WlGameOption *o = wl_game_option_at(i);
+        if (!_stricmp(o->key, "WIDE_SCREEN") && wl_display_wide_supported())
+            continue; // on the display page, under the internal resolution
         char *value = wl_game_option_edit(i), was[WL_OPTION_VALUE_SIZE];
         memcpy(was, value, sizeof was);
         ImGui::PushID(i);

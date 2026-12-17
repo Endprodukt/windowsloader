@@ -40,6 +40,10 @@ void wl_rs_before_present(IDirect3DDevice9 *dev);
 // The game's projection (wide screen: widened at the race's draws; GetTransform its own)
 void wl_rs_projection(const D3DMATRIX &m);
 bool wl_rs_game_projection(D3DMATRIX &m);
+// A vertex shader made for the game: the constant its position's x is the product with (its
+// projection's x row, widened at the race's draws as the fixed function's projection), -1 not found;
+// looked up by the shader bound at each draw
+void wl_rs_shader_position(IDirect3DVertexShader9 *shader, int positionX);
 // Before / after a draw: its pretransformed vertices placed by our vertex shader when they go into
 // a scaled target (returns the state to put back)
 struct WlRsDraw
@@ -47,6 +51,7 @@ struct WlRsDraw
 	DWORD fvf = 0;
 	bool on = false;
 	float saved[16];
+	int positionX = -1; // the vertex shader's x row widened, saved[0..3] its value
 };
 // (its vertices: the first of the draw, count of them, to see where it lies; nullptr when unknown)
 void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices = nullptr, UINT stride = 0, UINT count = 0);
