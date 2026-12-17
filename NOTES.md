@@ -351,6 +351,12 @@ To decide:
     through the whole picture (d3d8to9_scale.cpp's g_frame3D, a frame late), their loading screens kept at
     the game's shape. Seen in the three games at 21:9: fly-in, countdown, race and finish wide, continue and
     results screens in the middle.
+- **Drift: dark patches with hard edges in the sky at 21:9** (fixed 2026-12-17, seen by the user at Takayama):
+  the game draws a picture of its own render target (512x512) as a 435 pixel square that slides across the
+  screen; the wide race's HUD rule put it at the left edge while its middle was in the left third, in the
+  middle otherwise, so it jumped and lay misplaced. Pretransformed draws textured with a render target the
+  game made itself (marked at CreateTexture: d3d8to9 makes the default pool's textures render targets too)
+  now stay with the 3D view (d3d8to9_scale.cpp's scene_texture). Seen in the agent's Takayama race at 21:9.
 - **The Fast and the Furious, Drift, SuperCars: the car's shadow flickering** (fixed 2026-12-17): drawn on the
   road with ZBIAS 12 to 16 on a D24S8 depth buffer, which d3d8to9 turned into a bias of 1 / (2^20 - 1) a unit;
   now 1 / (2^16 - 1) for every depth format (d3d8types.cpp's CalcDepthBias), the shadow steady in consecutive
@@ -376,6 +382,17 @@ To decide:
     the agent, its three Start presses logged as nitro.
   - Not checked: that the light knocks are the things run over (cones, bins): only their count seen (17 to 30
     in a two minute race of the agent, which hits the walls a lot).
+  - Changed 2026-12-17 after a drive (no engine at the start, no damping standing, car contacts like small
+    things): the start's countdown counted in Drift (mode 11) and SuperCars (12) too, their physics running
+    there before GO (only The Fast and the Furious' 12 was); the cars' throttle is 0 until GO in all three, the
+    revs tell. The engine as linuxloader's Cruis'n Blast's: a rumble at 12 to 50 Hz by the revs (it was at the
+    revs' own frequency, up to 130 Hz, which a wheel's motor barely plays), up to 0.16 standing; the revs'
+    rise rocks the wheel to the left (up to 0.28). The damper standing 0.34 (0.16). A jerk while the car
+    touches a car or a wall (its flag) is a knock of at least 0.35 (it was 0.1, a thing's), shoved in within
+    20 ms and out over 200 ms with a low thud (50 ms); light knocks only without that flag. A car whose physics
+    stopped (the loading's last car) is not taken again until its steps move (it played in 200 ms pulses).
+    Seen in the agent: forces sent through each game's countdown (up to 0.10 in The Fast and the Furious,
+    0.28 in Drift and SuperCars).
   - Not checked: hard braking and the nitro's onset may count as light knocks in Drift and SuperCars (their
     jerk near the threshold); the side push is the acceleration beyond the car's yaw turning its speed, too
     big in a drift along a wall (Drift). To tune on a wheel.

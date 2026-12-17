@@ -364,6 +364,7 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateTexture(UINT Width, UINT Height
 		wl_rs_create(Width, Height);
 
 	const bool GameDynamic = (Usage & D3DUSAGE_DYNAMIC) != 0; // windowsloader: as the game asked it (levels_lost)
+	const bool GameTarget = (Usage & D3DUSAGE_RENDERTARGET) != 0; // windowsloader: as the game asked it (wl_rs_game_target)
 	if (Pool == D3DPOOL_DEFAULT)
 	{
 		D3DDEVICE_CREATION_PARAMETERS CreationParams;
@@ -397,6 +398,8 @@ HRESULT STDMETHODCALLTYPE Direct3DDevice8::CreateTexture(UINT Width, UINT Height
 	if (FAILED(hr))
 		return hr;
 
+	if (GameTarget)
+		wl_rs_game_target(TextureInterface); // windowsloader
 	*ppTexture = ProxyAddressLookupTable->FindAddress<Direct3DTexture8>(TextureInterface);
 
 	return D3D_OK;

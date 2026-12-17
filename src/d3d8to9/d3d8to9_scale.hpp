@@ -19,6 +19,8 @@ bool wl_rs_wide(); // wide screen: the race wider than the game's shape
 void wl_rs_present(D3DPRESENT_PARAMETERS &pp);
 // A render target or depth buffer the game makes: at its back buffer's size, the size chosen
 void wl_rs_create(UINT &width, UINT &height);
+// A texture the game made a render target itself (d3d8to9 makes its default pool ones render targets too)
+void wl_rs_game_target(IDirect3DTexture9 *texture);
 // A surface's size as the game knows it (the size chosen: its own)
 void wl_rs_desc(UINT &width, UINT &height);
 // A surface of the size chosen (the game's back buffer, its targets of that size)

@@ -269,6 +269,36 @@ bool wl_rs_game_projection(D3DMATRIX &m)
 }
 
 // ------------------------------------------------------------------------------
+// A draw textured with a render target's picture (not a HUD's: a picture of the scene the game made),
+// its stage 0; told by a mark on the textures the game made render targets
+static const GUID g_gameTargetMark = {0x6c1f7a52, 0x3b0e, 0x4d8a, {0x9e, 0x41, 0x2a, 0x77, 0xd0, 0x15, 0xc3, 0x88}};
+
+void wl_rs_game_target(IDirect3DTexture9 *texture)
+{
+	const DWORD one = 1;
+	texture->SetPrivateData(g_gameTargetMark, &one, sizeof one, 0);
+}
+
+static bool scene_texture(IDirect3DDevice9 *dev)
+{
+	DWORD op = D3DTOP_DISABLE;
+	if (FAILED(dev->GetTextureStageState(0, D3DTSS_COLOROP, &op)) || op == D3DTOP_DISABLE)
+		return false; // the texture left bound, not drawn with
+	IDirect3DBaseTexture9 *base = nullptr;
+	if (FAILED(dev->GetTexture(0, &base)) || !base)
+		return false;
+	bool rt = false;
+	IDirect3DTexture9 *t = nullptr;
+	if (SUCCEEDED(base->QueryInterface(IID_IDirect3DTexture9, (void **)&t)))
+	{
+		DWORD mark = 0, size = sizeof mark;
+		rt = SUCCEEDED(t->GetPrivateData(g_gameTargetMark, &mark, &size)) && mark == 1;
+		t->Release();
+	}
+	base->Release();
+	return rt;
+}
+
 // The pretransformed vertices (XYZRHW): what the game placed in its own pixels placed in the
 // target's by a vertex shader, whether they come from memory or from a vertex buffer. Its constants
 // c0 to c3 (saved and put back around the draw): c0 x and y to the viewport's -1..1, c1 z, c2 white
@@ -502,6 +532,8 @@ void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices, 
 			const float middle = (x0 + x1) / 2.0f;
 			if (x0 <= 1.0f && x1 >= g_gameW - 1.0f)
 				kx = (float)g_w / g_gameW, bx = 0.0f;
+			else if ((d.fvf & D3DFVF_TEXCOUNT_MASK) && scene_texture(dev))
+				; // a picture of the scene (Drift's, sliding across it, 435 pixels wide): with the 3D view, in the middle
 			else if (middle < g_gameW * 0.3125f)
 				bx = 0.0f;
 			else if (middle > g_gameW * 0.6875f)

@@ -57,7 +57,8 @@ struct CarFields
     int checkLength;
     unsigned mode;                 // the game's mode (rawthrills.cpp's fnf_race...)
     int race;                      // its value in a race
-    int start;                     // its value at the start's countdown when not race's (-1)
+    int start;                     // its value at the start's countdown (loading, then the physics running
+                                   // with the revs before GO, the throttle still 0)
     int select[2];                 // the modes of a player's choices before a race
     unsigned flags;                // int: 0x20 touching a wall or a car, airBit in the air
     unsigned airBit;               // 0: none, the air counter tells it
@@ -94,11 +95,11 @@ static const CarFields g_fields[] = {
      0x10, 0x01, 0x5c, 0x144, 0x1c0, 0x760, 0, 0, 0x890,
      0x84c, 0x854, 0x8e4, 0x8e8, 0x838, 0x868, 0x9d0, 0x954, 0x938, 12.0f, 1.0f, 2.5f, 10.0f},
     // Drift: a heap object
-    {"Drift", 0x536b9c, 0x44ec82, {0xa1, 0x9c, 0x6b, 0x53, 0x00}, 5, 0x59a3d0, 12, -1, {3, 6},
+    {"Drift", 0x536b9c, 0x44ec82, {0xa1, 0x9c, 0x6b, 0x53, 0x00}, 5, 0x59a3d0, 12, 11, {3, 6},
      0x1c, 0, 0x7c0, 0x14c, 0, 0, 0x310, 5, 0x90,
      0x7d8, 0x7e0, 0x7e4, 0x7e8, 0x7f0, 0x844, 0x7b8, 0x87c, 0x82c, 25.0f, 0.4f, 5.0f, 22.0f},
     // SuperCars: a heap object, Drift's fields 0x18 further
-    {"SuperCars", 0x702804, 0x450b06, {0x8b, 0x0d, 0x04, 0x28, 0x70, 0x00}, 6, 0x76f1b4, 13, -1, {3, 6},
+    {"SuperCars", 0x702804, 0x450b06, {0x8b, 0x0d, 0x04, 0x28, 0x70, 0x00}, 6, 0x76f1b4, 13, 12, {3, 6},
      0x1c, 0, 0x7d8, 0x14c, 0, 0, 0x310, 6, 0x90,
      0x7f0, 0x7f8, 0x7fc, 0x800, 0x808, 0x85c, 0x7d0, 0x894, 0x844, 15.0f, 0.5f, 6.0f, 25.0f},
 };
@@ -223,7 +224,7 @@ static int read_car(Reading *r)
         r->boost = boost[2] > 0.0f && boost[2] < 10.0f && boost[1] > 0.0f && boost[1] < 2.0f && boost[0] > 0.0f ? fminf(boost[0], 1.0f) : 0.0f;
         float power = f->power ? *(const float *)(car + f->power) : 1.0f;
         // (Drift's and SuperCars' start boost sets 1.2 with its timer: not a nitro; a nitro in a boost still counts)
-    r->nitro = power > 1.01f && power < 3.0f && !(power > 1.195f && boost[2] > 0.0f && boost[2] < 10.0f);
+        r->nitro = power > 1.01f && power < 3.0f && !(power > 1.195f && boost[2] > 0.0f && boost[2] < 10.0f);
         r->materials = 0;
         for (int i = 0; i < f->touchedCount && i < 8; i++)
         {
@@ -446,18 +447,25 @@ static void take(const Reading *r)
         float j[3] = {h[0] - s.accel[0], h[1] - s.accel[1], h[2] - s.accel[2]};
         float jerk = sqrtf(dot3(j, j));
         int rising = r->touching && !p->touching && jerk > 0.5f;
-        // a light knock (something run over, a brush): a third of a knock's least jerk, its own event
-        if (jerk > g_car->knock * 0.3f && jerk <= g_car->knock && !rising && s.sinceHit > 9 && s.sinceBump > 9 && s.speed > 5.0f)
+        // touching a car or a wall (the car's flag): a jerk from a third of a knock's is a body's blow,
+        // heavy (another car's weight), not a thing run over's
+        // (at the touch's start only: along a wall the push and the scrape play, not a knock 6 times a second)
+        int contact = (r->touching || p->touching) && s.scrapeReadings < 3 && jerk > g_car->knock * 0.3f;
+        // a light knock (something run over: not touching a car or a wall): a third of a knock's least
+        // jerk, its own event
+        if (jerk > g_car->knock * 0.3f && jerk <= g_car->knock && !contact && !rising && s.sinceHit > 9 && s.sinceBump > 9 && s.speed > 5.0f)
         {
             s.bumps++;
             s.sinceBump = 0;
             s.bumpSide = clampf(dot3(j, r->right) / (jerk + 1e-6f) * 1.5f, -1.0f, 1.0f);
         }
-        if ((jerk > g_car->knock || rising) && (s.sinceHit > 9 || jerk > s.hitStrength * g_car->knockFull * 1.5f))
+        if ((jerk > g_car->knock || rising || contact) && (s.sinceHit > 9 || jerk > s.hitStrength * g_car->knockFull * 1.5f))
         {
             s.hits++;
             s.sinceHit = 0;
             s.hitStrength = jerk > g_car->knock ? clampf(jerk / g_car->knockFull, 0.15f, 1.0f) : 0.1f;
+            if (contact || rising) // a car's or a wall's blow: at least a firm one
+                s.hitStrength = clampf(0.35f + 0.65f * jerk / g_car->knockFull, 0.35f, 1.0f);
             float side = dot3(j, r->right) / (jerk + 1e-6f); // + pushed to the right: the obstacle on the left
             s.hitSide = clampf(side * 1.5f, -1.0f, 1.0f);
         }
@@ -616,7 +624,8 @@ static void effects(DWORD now, Out *out)
     out->spring = steering * g_fx.weightSmooth * grounded;
     float still = clampf(1.0f - s.speed / 4.0f, 0.0f, 1.0f);
     g_fx.stillSmooth += (still * still - g_fx.stillSmooth) * fminf(dt / 0.3f, 1.0f);
-    out->damper = steering * (0.04f + 0.08f * pace + 0.12f * g_fx.stillSmooth) * grounded;
+    // standing (the start's countdown) the tyres scrub on the ground: a heavy damper
+    out->damper = steering * (0.04f + 0.08f * pace + 0.30f * g_fx.stillSmooth) * grounded;
     // The game's own centring, the same at any speed: lighter when slow, heavier fast
     g_fx.gameScale = 1.0f + (steering > 1.0f ? 1.0f : steering) * (0.5f * powf(pace, 0.7f) - 0.4f) * grounded;
 
@@ -665,22 +674,26 @@ static void effects(DWORD now, Out *out)
     left += kerbs * g_fx.kick;
     offer_sine(out, kerbs * g_fx.jolt, 25.0f);
 
-    // The engine: its revs shake the wheel, more on the throttle and slow, the road taking over at
-    // speed; the rev limiter buzzes
+    // The engine (as linuxloader's Cruis'n Blast's): its revs shake the wheel at 12 Hz idling to 50 Hz
+    // at the top (as fast as the revs, up to 130 Hz, a wheel's motor would barely move), more on the
+    // throttle and standing, the road taking over at speed. Revved standing or slow (the start's
+    // countdown, its throttle still 0 in the car: the revs tell), the engine's torque rocks the car:
+    // the wheel jerked to the left, back as the revs settle. The rev limiter buzzes
     g_fx.rpmSmooth += (r->rpm - g_fx.rpmSmooth) * fminf(dt / 0.1f, 1.0f);
+    // (dt is 0 when GetTickCount has not moved: no rise then, rpmLast kept)
+    float rise = g_fx.rpmLast > 0.0f && dt > 0.0f ? (r->rpm - g_fx.rpmLast) / dt : 0.0f; // revs per second
+    if (dt > 0.0f)
+        g_fx.rpmLast = r->rpm;
+    float slow = 1.0f - fminf(s.speed / 6.0f, 1.0f);
+    if (rise > 3000.0f)
+        g_fx.revKick += fminf((rise - 3000.0f) / 30000.0f, 0.05f) * (0.3f + 0.7f * slow);
+    g_fx.revKick = clampf(g_fx.revKick * expf(-dt / 0.12f), 0.0f, 0.28f);
+    left += engine * g_fx.revKick * grounded;
     if (g_fx.rpmSmooth > 400.0f && grounded > 0.0f)
     {
-        // revved at a standstill (the start's countdown): the whole car shaking, by the revs
-        float revs = clampf(g_fx.rpmSmooth / r->revLimit, 0.0f, 1.0f);
-        float shake = engine * ((0.015f + 0.025f * r->throttle) * (1.0f - 0.6f * pace) + 0.20f * g_fx.stillSmooth * revs) * grounded;
-        offer_sine(out, shake, 60000.0f / g_fx.rpmSmooth);
-        // the engine's torque rocking the car as it revs up (stronger standing): the wheel nudged
-        // (dt is 0 when GetTickCount has not moved: no rise then, rpmLast kept)
-        float rise = g_fx.rpmLast > 0.0f && dt > 0.0f ? (r->rpm - g_fx.rpmLast) / dt : 0.0f;
-        if (dt > 0.0f)
-            g_fx.rpmLast = r->rpm;
-        g_fx.revKick = g_fx.revKick * expf(-dt / 0.08f) + clampf(rise / 30000.0f, -0.5f, 0.5f) * dt / 0.08f;
-        left += engine * (0.05f + 0.15f * g_fx.stillSmooth) * clampf(g_fx.revKick, -1.0f, 1.0f) * grounded;
+        float revs = clampf((g_fx.rpmSmooth - 500.0f) / 7000.0f, 0.0f, 1.0f);
+        float shake = engine * ((0.04f + 0.06f * revs + 0.06f * r->throttle) * (1.0f - 0.5f * pace) + 0.06f * revs * g_fx.stillSmooth) * grounded;
+        offer_sine(out, shake, 1000.0f / (12.0f + 38.0f * revs));
         float limiter = r->revLimit * 0.96f;
         if (r->rpm > limiter && r->throttle > 0.5f)
             offer_sine(out, engine * 0.04f * fminf((r->rpm - limiter) / (r->revLimit * 0.04f), 1.0f) * grounded, 16.0f);
@@ -723,7 +736,8 @@ static void effects(DWORD now, Out *out)
     if (g_fx.nitroMs && now - g_fx.nitroMs < 200)
         offer_sine(out, engine * 0.55f * expf(-(float)(now - g_fx.nitroMs) / 90.0f), 40.0f);
 
-    // The knocks: from the obstacle's side (80 ms) and a rattle (400 ms); a scrape along a wall
+    // The knocks (a car's, a wall's): the wheel shoved hard from the obstacle's side, in within 20 ms,
+    // out over some 200 ms (a car's weight, not a thing's), and a low thud; a scrape along a wall
     if (s.hits != g_fx.hits)
     {
         g_fx.hits = s.hits;
@@ -733,12 +747,12 @@ static void effects(DWORD now, Out *out)
         EVENT_LOG("rawthrills: ffb: knock %.2f from the %s (%.2f) at %.0f km/h", g_fx.hitStrength, g_fx.hitSide > 0 ? "left" : "right", g_fx.hitSide,
                   s.speed * 3.6f);
     }
-    if (g_fx.hitMs && now - g_fx.hitMs < 400)
+    if (g_fx.hitMs && now - g_fx.hitMs < 600)
     {
         float t = (float)(now - g_fx.hitMs);
         // pushed to the right (side > 0): the obstacle on the left, the wheel knocked to the left
-        left += impacts * 0.9f * g_fx.hitStrength * g_fx.hitSide * expf(-t / 110.0f);
-        offer_sine(out, impacts * 0.5f * g_fx.hitStrength * expf(-t / 140.0f), 30.0f);
+        left += impacts * (0.5f + 0.5f * g_fx.hitStrength) * g_fx.hitSide * (1.0f - expf(-t / 20.0f)) * expf(-t / 200.0f);
+        offer_sine(out, impacts * 0.5f * g_fx.hitStrength * expf(-t / 140.0f), 50.0f);
     }
     // A light knock (something run over): a short thud from its side, 120 ms
     if (s.bumps != g_fx.bumps)
@@ -838,18 +852,26 @@ static DWORD WINAPI rtffb_thread(void *)
         Reading r;
         DWORD now = GetTickCount();
         static DWORD stepMs;
+        static unsigned frozen = ~0u; // the steps of a car whose physics stopped: not taken again until they move
         if (race && read_car(&r))
         {
-            if (!g_car_state.valid || r.steps != g_car_state.last.steps)
+            if (r.steps != frozen && (!g_car_state.valid || r.steps != g_car_state.last.steps))
             {
                 take(&r);
                 stepMs = now;
+                frozen = ~0u;
             }
-            else if (now - stepMs > 200)
-                reset_state(); // the physics stopped (a pause): nothing played from its last reading
+            else if (g_car_state.valid && now - stepMs > 200)
+            {
+                frozen = r.steps;
+                reset_state(); // the physics stopped (a pause, the loading's last car): nothing played from it
+            }
         }
         else
+        {
+            frozen = ~0u;
             reset_state();
+        }
         Out o;
         effects(now, &o);
         double f = g_gameForce * gain(GAIN_GAME) * g_fx.gameScale + o.constant;
