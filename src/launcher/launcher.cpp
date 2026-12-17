@@ -129,6 +129,7 @@ static void usage(void)
         "                   information: a program with another CRC32 is played all the same, but for the\n"
         "                   games told by it: Raw Thrills' sdaemon.exe, Crazy Speed Arcade's Client_r.exe,\n"
         "                   Road Fighters 3D's jgt.dll)\n"
+        "  --version        the version, in one line: windowsloader <version> <edition> (<32|64>-bit)\n"
         "  -h, --help       this help\n"
         "\n"
         "A 32-bit game needs windowsloader.exe + windowsloader32.dll, a 64-bit game windowsloader64.exe +\n"
@@ -1087,6 +1088,11 @@ int wmain(int argc, wchar_t **argv)
         if (!wcscmp(a, L"-h") || !wcscmp(a, L"--help"))
         {
             usage();
+            return 0;
+        }
+        else if (!wcscmp(a, L"--version"))
+        {
+            say("windowsloader " WL_BUILD_VERSION " " WL_EDITION " (%d-bit)\n", WL_SELF_BITS);
             return 0;
         }
         else if (!wcscmp(a, L"--list-games"))

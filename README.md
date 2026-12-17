@@ -112,6 +112,7 @@ windowsloader [options] <game.exe> [game arguments...]
 | `--write-dir <folder>`, `--seed-dir <folder>` | See [Write folder](#write-folder) |
 | `--log <file>`, `--quiet`, `--debug` | See [When something goes wrong](#when-something-goes-wrong) |
 | `--list-games` | The known games: short name, version, program, CRC32 |
+| `--version` | One line, for example `windowsloader 0.1.0-20261217-1-njz3 FFB Edition (32-bit)` |
 
 `--help` gives the others, for tests and automation. Road Fighters 3D is a DLL: give `jgt.dll` as the game.
 
