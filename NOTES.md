@@ -114,6 +114,12 @@ More in [README.md](README.md), "Build".
 - The picker's settings window offers 21:9 and sizes wider than 16:9 only to the games with a wide picture
   (wl_game_options_wide: The Fast and the Furious, Drift, SuperCars), and the internal resolution to every game (the menu knows which modules take it; the picker does not).
 - `[Launcher] SHOW_MISSING_GAMES` is not yet in the default `windowsloader.ini` text (display.cpp).
+- `[Outputs] OUTPUTS_MODE = WINDOWS`, MAME's Windows outputs (18/12/2026, linuxloader's 9b4629e): tried with a
+  test client of MAME's protocol on Sega Racing Classic (32 bits) and Initial D Zero (64 bits, amdaemon leaving
+  it to the game): the start and stop broadcasts, the registration, the values and their names, a late tool
+  getting every known value, the menu's off and on, NETWORK unchanged (TCP). Not yet tried: MAMEHooker itself,
+  the menu's list clicked in game (the agent has no command for it; the same restart as its box), the picker's
+  list on screen.
 - The picker's binding by pressing (17/12/2026): the Tab menu's binding page moved to `src/common/bindui.cpp`,
   drawn by both; controls.ini's syntax, defaults, player numbering and capture moved from controls.cpp to
   `src/common/controlsini.cpp`; the picker reads the controllers with SDL3 (`src/launcher/pads.cpp`) while its

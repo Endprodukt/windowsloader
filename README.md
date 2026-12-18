@@ -267,6 +267,13 @@ commands to BackForceFeeder or MAMEHooker, with MAME's protocol: TCP port 8000 (
 announced on UDP 8001 (`OUTPUTS_NETWORK_UDP_PORT`). The menu's page lists the values the running game sends;
 [GAMES.md](GAMES.md) gives them for each game.
 
+`OUTPUTS_MODE = WINDOWS` (the list under the box, in the menu and the picker's settings) sends the same values
+instead as MAME's Windows version does, for older tools that read only those (MAMEHooker...), as linuxloader's
+Windows version does: a hidden `MAMEOutput` window, `MAMEOutputStart`/`MAMEOutputStop` broadcast, each value by
+`MAMEOutputUpdateState` to the tools registered (`MAMEOutputRegister`), its name by `MAMEOutputGetIDString`
+(`WM_COPYDATA`, id 0 the game's short name). One or the other: `NETWORK` (the default) or `WINDOWS`. Changed in the
+menu, the outputs start again the new way at once and the choice is saved.
+
 ### Languages
 
 The picker and the menu are in French or English: `[Launcher] LANGUAGE` is `AUTO` (Windows' language), `fr` or

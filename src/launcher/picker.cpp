@@ -831,6 +831,7 @@ static struct
     int aspect, mode, cropPosition, cropBarrel, barrelCenter, barrelRadius, showFrame, keepActive, vsync, width, height, gdi;
     // [Input], [Outputs]
     bool buttonsFromOne, keyboardBackground, outputs;
+    int outputsWindows; // [Outputs] OUTPUTS_MODE: 1 WINDOWS, 0 NETWORK
     // controls.ini: [Config] but the force feedback's, the bindings of [Common] and [Driving]
     int controlsFound, padsOpen; // padsOpen: the controllers read for the bindings (pads.h)
     IniRow config[32], bindings[2][PICKER_ROWS];
@@ -983,6 +984,8 @@ static void options_open(const Entry *e)
     g_opt.keyboardBackground = wl_parse_bool(v, 0) != 0;
     ini_get(f, "Outputs", "OUTPUTS_NETWORK", "", v, sizeof v);
     g_opt.outputs = wl_parse_bool(v, 0) != 0;
+    ini_get(f, "Outputs", "OUTPUTS_MODE", "NETWORK", v, sizeof v);
+    g_opt.outputsWindows = !_stricmp(v, "WINDOWS");
     // controls.ini, as controls.cpp reads it
     g_opt.controlsFound = GetFileAttributesW(g_controls) != INVALID_FILE_ATTRIBUTES;
     if (g_opt.controlsFound)
@@ -1047,6 +1050,7 @@ static void options_save(int forGame)
     ok &= ini_put(f, "Input", "BUTTONS_FROM_ONE", g_opt.buttonsFromOne ? "true" : "false");
     ok &= ini_put(f, "Input", "KEYBOARD_BACKGROUND", g_opt.keyboardBackground ? "true" : "false");
     ok &= ini_put(f, "Outputs", "OUTPUTS_NETWORK", g_opt.outputs ? "true" : "false");
+    ok &= ini_put(f, "Outputs", "OUTPUTS_MODE", g_opt.outputsWindows ? "WINDOWS" : "NETWORK");
     char section[96];
     wl_utf8(g_opt.section, section, sizeof section);
     for (int i = 0; i < g_opt.count; i++)
@@ -1453,11 +1457,30 @@ static void page_ffb(void)
         ImGui::TextDisabled("%s", wl_tr("Gardé avec les options du jeu (« Sauvegarder » ou « Sauvegarder pour ce jeu »)."));
 }
 
-// The menu's "Sorties réseau": the server's switch, the values being the running game's
+// The menu's "Sorties réseau": the server's switch and how the values go out (OUTPUTS_MODE), the
+// values being the running game's
 static void page_outputs(void)
 {
-    if (ImGui::Checkbox(wl_tr("Envoyer les sorties réseau (OUTPUTS_NETWORK)"), &g_opt.outputs))
+    if (ImGui::Checkbox(wl_tr("Envoyer les sorties (OUTPUTS_NETWORK)"), &g_opt.outputs))
         g_opt.status[0] = 0;
+    // One or the other: Windows is MAME's Windows version's window messages, for the older tools
+    // that read only those, as linuxloader's Windows version has it
+    ImGui::BeginDisabled(!g_opt.outputs);
+    const char *modeLabels[] = {wl_tr("Réseau (TCP/UDP)"), wl_tr("Windows (messages de fenêtre MAME)")};
+    int windows = g_opt.outputsWindows ? 1 : 0;
+    if (ImGui::BeginCombo(wl_tr("Sorties envoyées par (OUTPUTS_MODE)"), modeLabels[windows]))
+    {
+        for (int i = 0; i < 2; i++)
+            if (ImGui::Selectable(modeLabels[i], i == windows))
+            {
+                g_opt.outputsWindows = i;
+                g_opt.status[0] = 0;
+            }
+        ImGui::EndCombo();
+    }
+    ImGui::EndDisabled();
+    help_text(wl_tr("Windows : les sorties comme la version Windows de MAME les envoie, pour les outils plus anciens qui ne "
+                    "lisent que celles-là (MAMEHooker...). L'un ou l'autre, pas les deux."));
     help_text(wl_tr("Lignes « nom = valeur » terminées par \\r, comme MAME (BackForceFeeder, MAMEHooker)."));
 }
 

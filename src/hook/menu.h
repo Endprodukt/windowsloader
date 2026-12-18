@@ -68,3 +68,6 @@ int wl_menu_save(int forGame, char *status, size_t size);
 // server started or stopped at once, [Outputs] OUTPUTS_NETWORK written to the file read for the next
 // starts; 1 when done, status the message shown
 int wl_menu_outputs(int on, char *status, size_t size);
+// The same page's OUTPUTS_MODE (1 WINDOWS, 0 NETWORK): saved at once as wl_menu_outputs does, the
+// outputs started again the new way when on; 1 when done
+int wl_menu_outputs_mode(int windows, char *status, size_t size);

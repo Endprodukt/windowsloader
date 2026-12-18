@@ -27,6 +27,14 @@
 // on 0x80, on 14 bits.
 // The values are kept even when they are not sent: the menu's "Sorties réseau" page lists those
 // the game can send (the boards declare them as they are registered) with their last value.
+//
+// With [Outputs] OUTPUTS_MODE = WINDOWS the same values go out instead as MAME's Windows version
+// sends them (src/osd/windows/output.cpp), for the older tools that read only those (MAMEHooker...),
+// as linuxloader's Windows version does: a hidden window "MAMEOutput", the registered messages
+// MAMEOutputStart/Stop broadcast at the start and the end, a tool registering (MAMEOutputRegister,
+// its window and id) gets every known value and then each change as MAMEOutputUpdateState (output
+// id, value), and an id's name with MAMEOutputGetIDString (WM_COPYDATA, id 0 the game's name). One
+// or the other, never both.
 
 #include <winsock2.h>
 #include <windows.h>
@@ -93,6 +101,8 @@ static int g_rawDrive;     // a Sega drive board's own bytes seen: the force is 
 static int g_servoStarted; // the servo board's first frames sent
 static int g_sentTorque = 1000;
 static volatile LONG g_noServo; // wl_outputs_no_servo
+static volatile LONG g_windowsMode = -1; // the sender running or last started is the Windows one; -1 before any
+static volatile LONG g_modeWanted;       // OUTPUTS_MODE: 1 WINDOWS, 0 NETWORK (read at the start, the menu's choice)
 static void servo_frame(unsigned char command, int first, int second);
 
 static void pending_append(const char *text, size_t length)
@@ -297,6 +307,31 @@ static void outputs_off(void)
     LeaveCriticalSection(&g_lock);
 }
 
+// The lines made since the last time, into *batch (grown as needed); *stop when the sender is to end
+// after them
+static size_t take_pending(char **batch, size_t *batchSize, int *stop)
+{
+    EnterCriticalSection(&g_lock);
+    *stop = g_stopping;
+    size_t length = g_pendingUsed;
+    if (length > *batchSize)
+    {
+        char *grown = (char *)realloc(*batch, length);
+        if (grown)
+        {
+            *batch = grown;
+            *batchSize = length;
+        }
+        else
+            length = 0;
+    }
+    if (length)
+        memcpy(*batch, g_pending, length);
+    g_pendingUsed = 0;
+    LeaveCriticalSection(&g_lock);
+    return length;
+}
+
 static DWORD WINAPI server_thread(LPVOID)
 {
     wl_busy_enter(); // the server's sockets are not the game's
@@ -338,24 +373,8 @@ static DWORD WINAPI server_thread(LPVOID)
     {
         accept_clients(listener);
         // The lines made since the last time
-        EnterCriticalSection(&g_lock);
-        int stop = g_stopping;
-        size_t length = g_pendingUsed;
-        if (length > batchSize)
-        {
-            char *grown = (char *)realloc(batch, length);
-            if (grown)
-            {
-                batch = grown;
-                batchSize = length;
-            }
-            else
-                length = 0;
-        }
-        if (length)
-            memcpy(batch, g_pending, length);
-        g_pendingUsed = 0;
-        LeaveCriticalSection(&g_lock);
+        int stop;
+        size_t length = take_pending(&batch, &batchSize, &stop);
         for (int i = 0; i < OUT_CLIENTS; i++)
         {
             if (length)
@@ -376,8 +395,215 @@ static DWORD WINAPI server_thread(LPVOID)
     return 0;
 }
 
+// MAME's Windows outputs (src/osd/windows/output.cpp): only the window's thread touches what follows
+#define WIN_OUTPUT_WINDOW "MAMEOutput"
+#define WIN_COPYDATA_ID_STRING 1
+#define WIN_NAME_MAX 32
+
+struct WinClient
+{
+    HWND hwnd;
+    LPARAM id;
+};
+
+static UINT g_omStart, g_omStop, g_omUpdateState, g_omRegister, g_omUnregister, g_omGetIdString;
+static HWND g_outputWindow;
+static WinClient g_winClients[OUT_CLIENTS];
+static int g_winClientCount;
+static char (*g_winNames)[WIN_NAME_MAX]; // an output's id is its index + 1, given in the order first sent
+static int g_winNameCount, g_winNameCapacity;
+
+static int win_name_id(const char *name)
+{
+    for (int i = 0; i < g_winNameCount; i++)
+        if (!strcmp(g_winNames[i], name))
+            return i + 1;
+    if (g_winNameCount == g_winNameCapacity)
+    {
+        int capacity = g_winNameCapacity ? g_winNameCapacity * 2 : 64;
+        char(*grown)[WIN_NAME_MAX] = (char(*)[WIN_NAME_MAX])realloc(g_winNames, (size_t)capacity * WIN_NAME_MAX);
+        if (!grown)
+            return 0;
+        g_winNames = grown;
+        g_winNameCapacity = capacity;
+    }
+    snprintf(g_winNames[g_winNameCount], WIN_NAME_MAX, "%s", name);
+    return ++g_winNameCount;
+}
+
+// Lines "name = value\r" as MAMEOutputUpdateState, to one client or (only NULL) to all; mame_start
+// and mame_stop are the window's broadcasts instead
+static void win_send_lines(const char *lines, size_t length, HWND only)
+{
+    size_t start = 0;
+    while (start < length)
+    {
+        size_t end = start;
+        while (end < length && lines[end] != '\r')
+            end++;
+        char line[96];
+        size_t lineLength = end - start < sizeof line - 1 ? end - start : sizeof line - 1;
+        memcpy(line, lines + start, lineLength);
+        line[lineLength] = 0;
+        start = end + 1;
+
+        char *equals = strstr(line, " = ");
+        if (!equals)
+            continue;
+        *equals = 0;
+        if (!strcmp(line, "mame_start") || !strcmp(line, "mame_stop"))
+            continue;
+        int id = win_name_id(line);
+        if (!id)
+            continue;
+        LPARAM value = (LPARAM)atoi(equals + 3);
+        if (only)
+            PostMessageA(only, g_omUpdateState, (WPARAM)id, value);
+        else
+            for (int i = 0; i < g_winClientCount; i++)
+                PostMessageA(g_winClients[i].hwnd, g_omUpdateState, (WPARAM)id, value);
+    }
+}
+
+static void win_send_id_string(HWND to, LPARAM id)
+{
+    const char *name = id == 0 ? g_game : (id > 0 && id <= g_winNameCount ? g_winNames[id - 1] : "");
+    struct
+    {
+        UINT32 id;
+        char string[WIN_NAME_MAX + 64];
+    } data;
+    data.id = (UINT32)id;
+    snprintf(data.string, sizeof data.string, "%s", name);
+    COPYDATASTRUCT copy;
+    copy.dwData = WIN_COPYDATA_ID_STRING;
+    copy.cbData = (DWORD)(sizeof(UINT32) + strlen(data.string) + 1);
+    copy.lpData = &data;
+    // As MAME, but a tool that hangs cannot hold the window's thread (its stop, the menu's restart)
+    DWORD_PTR result;
+    SendMessageTimeoutA(to, WM_COPYDATA, (WPARAM)g_outputWindow, (LPARAM)&copy, SMTO_ABORTIFHUNG, 500, &result);
+}
+
+static LRESULT CALLBACK win_output_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
+{
+    if (message == g_omRegister && message)
+    {
+        HWND client = (HWND)wparam;
+        int known = 0;
+        for (int i = 0; i < g_winClientCount; i++)
+            known |= g_winClients[i].hwnd == client && g_winClients[i].id == lparam;
+        if (!known && g_winClientCount < OUT_CLIENTS)
+        {
+            g_winClients[g_winClientCount].hwnd = client;
+            g_winClients[g_winClientCount].id = lparam;
+            g_winClientCount++;
+            wl_log("outputs: a Windows client registered");
+        }
+        char state[8192];
+        EnterCriticalSection(&g_lock);
+        size_t length = build_state(state, sizeof state);
+        LeaveCriticalSection(&g_lock);
+        win_send_lines(state, length, client);
+        return 1;
+    }
+    if (message == g_omUnregister && message)
+    {
+        for (int i = 0; i < g_winClientCount; i++)
+            if (g_winClients[i].hwnd == (HWND)wparam && g_winClients[i].id == lparam)
+            {
+                g_winClients[i] = g_winClients[--g_winClientCount];
+                wl_log("outputs: a Windows client unregistered");
+                break;
+            }
+        return 1;
+    }
+    if (message == g_omGetIdString && message)
+    {
+        win_send_id_string((HWND)wparam, lparam);
+        return 1;
+    }
+    return DefWindowProcA(hwnd, message, wparam, lparam);
+}
+
+// The Windows sender: its window made on this thread of its own, which runs its messages
+static DWORD WINAPI window_thread(LPVOID)
+{
+    wl_busy_enter(); // the window is not the game's: its hooks leave it alone
+    g_omStart = RegisterWindowMessageA("MAMEOutputStart");
+    g_omStop = RegisterWindowMessageA("MAMEOutputStop");
+    g_omUpdateState = RegisterWindowMessageA("MAMEOutputUpdateState");
+    g_omRegister = RegisterWindowMessageA("MAMEOutputRegister");
+    g_omUnregister = RegisterWindowMessageA("MAMEOutputUnregister");
+    g_omGetIdString = RegisterWindowMessageA("MAMEOutputGetIDString");
+    HINSTANCE instance = GetModuleHandleA(NULL);
+    WNDCLASSA windowClass = {};
+    windowClass.lpfnWndProc = win_output_proc;
+    windowClass.hInstance = instance;
+    windowClass.lpszClassName = WIN_OUTPUT_WINDOW;
+    DWORD err = 0;
+    if (!RegisterClassA(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+        err = GetLastError();
+    else
+    {
+        g_outputWindow =
+            CreateWindowExA(0, WIN_OUTPUT_WINDOW, WIN_OUTPUT_WINDOW, WS_OVERLAPPEDWINDOW, 0, 0, 1, 1, NULL, NULL, instance, NULL);
+        if (!g_outputWindow)
+            err = GetLastError();
+    }
+    if (!g_outputWindow)
+    {
+        wl_log("outputs: cannot make the MAMEOutput window (error %lu), no Windows outputs", err);
+        InterlockedExchange(&g_error, err ? (LONG)err : -1);
+        outputs_off();
+        return 0;
+    }
+    g_winClientCount = 0;
+    InterlockedExchange(&g_clientCount, 0);
+    PostMessageA(HWND_BROADCAST, g_omStart, (WPARAM)g_outputWindow, 0);
+    InterlockedExchange(&g_listening, 1);
+    wl_log("outputs: Windows outputs, window MAMEOutput (game \"%s\")", g_game);
+
+    char *batch = NULL;
+    size_t batchSize = 0;
+    for (;;)
+    {
+        MSG message;
+        while (PeekMessageA(&message, NULL, 0, 0, PM_REMOVE))
+        {
+            TranslateMessage(&message);
+            DispatchMessageA(&message);
+        }
+        int stop;
+        size_t length = take_pending(&batch, &batchSize, &stop);
+        if (length)
+            win_send_lines(batch, length, NULL);
+        InterlockedExchange(&g_clientCount, g_winClientCount);
+        if (stop)
+            break;
+        MsgWaitForMultipleObjects(0, NULL, FALSE, 10, QS_ALLINPUT);
+    }
+    InterlockedExchange(&g_listening, 0);
+    PostMessageA(HWND_BROADCAST, g_omStop, (WPARAM)g_outputWindow, 0);
+    DestroyWindow(g_outputWindow);
+    g_outputWindow = NULL;
+    g_winClientCount = 0;
+    InterlockedExchange(&g_clientCount, 0);
+    free(batch);
+    wl_log("outputs: Windows outputs stopped, window MAMEOutput closed");
+    return 0;
+}
+
+// OUTPUTS_MODE as the settings file has it: 1 for WINDOWS
+static int mode_from_settings(void)
+{
+    char mode[32];
+    wl_settings_get("Outputs", "OUTPUTS_MODE", "NETWORK", mode, sizeof mode);
+    return !_stricmp(mode, "WINDOWS");
+}
+
 static int server_start(void)
 {
+    InterlockedExchange(&g_windowsMode, g_modeWanted);
     g_tcpPort = wl_settings_get_int("Outputs", "OUTPUTS_NETWORK_PORT", 8000);
     g_udpPort = wl_settings_get_int("Outputs", "OUTPUTS_NETWORK_UDP_PORT", 8001);
     EnterCriticalSection(&g_lock);
@@ -389,11 +615,12 @@ static int server_start(void)
     InterlockedExchange(&g_on, 1);
     LeaveCriticalSection(&g_lock);
     InterlockedExchange(&g_error, 0);
-    // The sockets are made by the thread: at the start, here is DllMain, under the loader's lock
-    g_thread = CreateThread(NULL, 0, server_thread, NULL, 0, NULL);
+    // The sockets (or the window) are made by the thread: at the start, here is DllMain, under the
+    // loader's lock
+    g_thread = CreateThread(NULL, 0, g_windowsMode ? window_thread : server_thread, NULL, 0, NULL);
     if (!g_thread)
     {
-        wl_log("outputs: cannot start the server's thread, no network outputs");
+        wl_log("outputs: cannot start the server's thread, no outputs");
         outputs_off();
         return 0;
     }
@@ -405,6 +632,7 @@ void wl_outputs_init(void)
     // The values are kept from now on, for the menu's page, whether they are sent or not
     InitializeCriticalSection(&g_lock);
     snprintf(g_game, sizeof g_game, "%s", wl_game_name());
+    InterlockedExchange(&g_modeWanted, mode_from_settings());
     InterlockedExchange(&g_lockReady, 1);
     if (!wl_settings_get_bool("Outputs", "OUTPUTS_NETWORK", 0))
         return;
@@ -452,6 +680,16 @@ int wl_outputs_enable(int on)
     LeaveCriticalSection(&g_lock);
     wl_log("outputs: stopped from the menu");
     return 1;
+}
+
+void wl_outputs_set_mode(int windows)
+{
+    InterlockedExchange(&g_modeWanted, windows != 0);
+}
+
+int wl_outputs_windows(void)
+{
+    return g_windowsMode >= 0 && (g_on || g_listening || g_error) ? g_windowsMode : g_modeWanted;
 }
 
 int wl_outputs_enabled(void)
