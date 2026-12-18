@@ -164,13 +164,18 @@ static SRWLOCK g_devicesLock = SRWLOCK_INIT;
 // device; with it a spring, a damper and a sine, made the first time a game gives them
 // (wl_ffb_set_effects, wl_ffb_set_conditions), when the device has those effects (a damper: a
 // friction for a device without one). [Config] of controls.ini: FFB_Strength (percent, 100), FFB_Invert (0/1), FFB_Device
-// (AUTO, or empty: player 1's wheel; else a force feedback device's name as the system gives
-// it, compared whole without case or the spaces around; --set ForceFeedback.FFB_DEVICE=
-// overrides it, as Supermodel's, Flycast's, linuxloader's and sm2-emu's). The chosen device
-// alone plays the effects, whichever device the wheel is read from; of two of the same name,
-// player 1's. Not connected: player 1's wheel, until it is plugged in (devices are reassigned
-// at each plug). A change from the settings menu takes effect at once: the old device's
-// effect closed, the current force sent to the new one.
+// (AUTO, or empty: player 1's wheel, else the first device with a constant force, as
+// linuxloader's: a button box or pedals as player 1 have none, the wheel after them is taken;
+// else a force feedback device's name as the system gives it, compared whole without case or the
+// spaces around; --set ForceFeedback.FFB_DEVICE= overrides it, as Supermodel's, Flycast's,
+// linuxloader's and sm2-emu's). The chosen device alone plays the effects, whichever device the
+// wheel is read from; of two of the same name, player 1's, else the first that has a constant
+// force (a Fanatec base is two devices of one name, one without the motor). Not connected: the
+// automatic choice, until it is plugged in (devices are reassigned at each plug). A change from
+// the settings menu takes effect at once: the old device's effect closed, the current force sent
+// to the new one. Windows can take a DirectInput wheel's exclusive access away while the game runs
+// (linuxloader's Fanatec ClubSport V2.5 once the game's window drew): acquiring it again stops all
+// its effects, so a device that reports their status has them started again (restart_stopped).
 // ------------------------------------------------------------------------------
 
 static SDL_Haptic *g_haptic;
@@ -180,6 +185,10 @@ static int g_springEffect = -1, g_sineEffect = -1, g_damperEffect = -1; // ffb.h
 static int g_springTried, g_sineTried, g_damperTried;
 static unsigned g_effectsSerial;
 static int g_hapticPlayer = -1; // 0: the effects are on player 1's device; -1 another one or none
+static int g_hapticStatus;      // the device reports its effects' status (SDL_HAPTIC_STATUS)
+static Uint64 g_statusChecked;  // the last check of the effects' status (SDL_GetTicks)
+static int g_restarts;          // effects started again, the first ones logged
+static int g_restartRun;        // checks in a row that started an effect again
 static unsigned g_ffbSerial;
 static double g_ffbStrength = 1.0;
 
@@ -256,12 +265,14 @@ static void close_haptic(void)
     g_hapticEffect = g_springEffect = g_sineEffect = g_damperEffect = -1;
     g_springTried = g_sineTried = g_damperTried = 0;
     g_hapticPlayer = -1;
+    g_hapticStatus = 0;
     ffb_lock();
     g_ffbPlaying[0] = 0;
     LeaveCriticalSection(&g_ffbLock);
 }
 
-// The connected force feedback devices' names, for the settings menu
+// The connected force feedback devices' names, for the settings menu, each once (a Fanatec base
+// is two devices of one name: the name picks the one with the motor, so both were the same entry)
 static void list_ffb_devices(void)
 {
     int count = 0;
@@ -271,21 +282,54 @@ static void list_ffb_devices(void)
     for (int i = 0; ids && i < count && g_ffbCount < MAX_FFB_DEVICES; i++)
     {
         const char *name = SDL_GetHapticNameForID(ids[i]);
-        snprintf(g_ffbNames[g_ffbCount++], sizeof g_ffbNames[0], "%s", name ? name : "?");
+        int known = 0;
+        for (int k = 0; k < g_ffbCount && !known; k++)
+            known = same_device(g_ffbNames[k], name ? name : "?");
+        if (!known)
+            snprintf(g_ffbNames[g_ffbCount++], sizeof g_ffbNames[0], "%s", name ? name : "?");
     }
     LeaveCriticalSection(&g_ffbLock);
     SDL_free(ids);
 }
 
+// A device the effects can go to: it has a constant force
+static int usable(SDL_Haptic *h)
+{
+    return h && (SDL_GetHapticFeatures(h) & SDL_HAPTIC_CONSTANT) != 0;
+}
+
+// The first connected device with a constant force, opened, other than player 1's (already
+// tried); NULL for none
+static SDL_Haptic *open_first_usable(SDL_HapticID skip)
+{
+    int count = 0;
+    SDL_HapticID *ids = SDL_GetHaptics(&count);
+    SDL_Haptic *h = NULL;
+    for (int i = 0; ids && i < count && !h; i++)
+    {
+        if (ids[i] == skip)
+            continue;
+        h = SDL_OpenHaptic(ids[i]);
+        if (h && !usable(h))
+        {
+            SDL_CloseHaptic(h);
+            h = NULL;
+        }
+    }
+    SDL_free(ids);
+    return h;
+}
+
 // The chosen device, opened; NULL when none is connected by that name. Player 1's own device
-// first when it has the name (the one the wheel is read from), then the first of that name
+// first when it has the name (the one the wheel is read from), then the first of that name with
+// a constant force
 static SDL_Haptic *open_chosen(SDL_Haptic **player1)
 {
     char chosen[128];
     ffb_lock();
     snprintf(chosen, sizeof chosen, "%s", g_ffbDevice);
     LeaveCriticalSection(&g_ffbLock);
-    if (*player1 && same_device(SDL_GetHapticName(*player1), chosen))
+    if (*player1 && usable(*player1) && same_device(SDL_GetHapticName(*player1), chosen))
     {
         SDL_Haptic *h = *player1;
         *player1 = NULL;
@@ -295,8 +339,11 @@ static SDL_Haptic *open_chosen(SDL_Haptic **player1)
     SDL_HapticID *ids = SDL_GetHaptics(&count);
     SDL_Haptic *h = NULL;
     for (int i = 0; ids && i < count && !h; i++)
-        if (same_device(SDL_GetHapticNameForID(ids[i]), chosen))
-            h = SDL_OpenHaptic(ids[i]);
+        if (same_device(SDL_GetHapticNameForID(ids[i]), chosen) && (h = SDL_OpenHaptic(ids[i])) && !usable(h))
+        {
+            SDL_CloseHaptic(h);
+            h = NULL;
+        }
     SDL_free(ids);
     return h;
 }
@@ -379,6 +426,7 @@ static void open_haptic(void)
     list_ffb_devices();
     SDL_Joystick *joy = g_players[0].joy;
     SDL_Haptic *player1 = joy && SDL_IsJoystickHaptic(joy) ? SDL_OpenHapticFromJoystick(joy) : NULL, *own = player1;
+    SDL_HapticID ownId = own ? SDL_GetHapticID(own) : 0; // own may be closed below
     char chosen[128];
     ffb_lock();
     snprintf(chosen, sizeof chosen, "%s", g_ffbDevice);
@@ -388,18 +436,31 @@ static void open_haptic(void)
         g_haptic = open_chosen(&player1);
         static char told[128]; // said once for each name
         if (!g_haptic && strcmp(told, chosen))
-            wl_log("controls: force feedback: \"%s\" (FFB_Device) not connected: player 1's wheel until it is", chosen);
+            wl_log("controls: force feedback: \"%s\" (FFB_Device) not connected: the automatic choice until it is", chosen);
         snprintf(told, sizeof told, "%s", g_haptic ? "" : chosen);
     }
-    if (!g_haptic)
+    // The automatic choice: player 1's device when it has a constant force, else the first
+    // connected one that has (a button box or pedals as player 1: the wheel after them)
+    const int automatic = !g_haptic;
+    const int p1NoConstant = player1 && !usable(player1);
+    if (!g_haptic && usable(player1))
         g_haptic = player1;
     else if (player1)
         SDL_CloseHaptic(player1);
-    g_hapticPlayer = g_haptic && g_haptic == own ? 0 : -1;
+    g_hapticPlayer = g_haptic && g_haptic == own ? 0 : -1; // (own: still open when it is g_haptic)
     if (!g_haptic)
     {
-        if (joy && SDL_IsJoystickHaptic(joy))
-            wl_log("controls: force feedback: cannot open player 1's device (%s)", SDL_GetError());
+        g_haptic = open_first_usable(ownId);
+        // player 1's wheel by another device of its name (a Fanatec base's one with the motor)
+        if (g_haptic && joy && same_device(SDL_GetHapticName(g_haptic), SDL_GetJoystickName(joy)))
+            g_hapticPlayer = 0;
+    }
+    if (!g_haptic)
+    {
+        if (p1NoConstant)
+            wl_log("controls: force feedback: player 1's device has no constant force, no other device has one");
+        else if (joy && SDL_IsJoystickHaptic(joy))
+            wl_log("controls: force feedback: cannot open player 1's device (%s), no other with a constant force", SDL_GetError());
         return;
     }
     if (!(SDL_GetHapticFeatures(g_haptic) & SDL_HAPTIC_CONSTANT))
@@ -426,7 +487,11 @@ static void open_haptic(void)
     ffb_lock();
     snprintf(g_ffbPlaying, sizeof g_ffbPlaying, "%s", name ? name : "?");
     LeaveCriticalSection(&g_ffbLock);
-    wl_log("controls: force feedback on %s (%s), strength %d%%%s", g_ffbPlaying, chosen[0] && same_device(name, chosen) ? "FFB_Device" : "player 1",
+    g_hapticStatus = (SDL_GetHapticFeatures(g_haptic) & SDL_HAPTIC_STATUS) != 0;
+    g_statusChecked = SDL_GetTicks();
+    g_restartRun = 0;
+    wl_log("controls: force feedback on %s (%s), strength %d%%%s", g_ffbPlaying,
+           !automatic ? "FFB_Device" : g_hapticPlayer == 0 ? "player 1" : "automatic: the first with a constant force",
            (int)(g_ffbStrength * 100), g_ffbInvert ? ", inverted" : "");
 }
 
@@ -464,10 +529,49 @@ static void update_effects(void)
         g_sineEffect = extra_effect(&e, SDL_HAPTIC_SINE, "sine");
 }
 
+// The effects the device stopped by itself started again (with their parameters, which it keeps):
+// Windows can take a DirectInput wheel's exclusive access away while the game runs; SDL acquires
+// it again at the next update and reports success, but acquiring stops every effect of the
+// device (linuxloader's Fanatec ClubSport V2.5: no force at all, nothing in the log). Asked every
+// quarter second, of a device that reports its effects' status
+static void restart_stopped(void)
+{
+    Uint64 now = SDL_GetTicks();
+    if (!g_hapticStatus || now - g_statusChecked < 250)
+        return;
+    g_statusChecked = now;
+    const int ids[] = {g_hapticEffect, g_springEffect, g_damperEffect, g_sineEffect};
+    int restarted = 0;
+    for (int i = 0; i < (int)(sizeof ids / sizeof ids[0]); i++)
+    {
+        if (ids[i] < 0)
+            continue;
+        SDL_ClearError();
+        bool playing = SDL_GetHapticEffectStatus(g_haptic, ids[i]);
+        if (playing || SDL_GetError()[0]) // the status unknown (an error): left alone
+            continue;
+        if (SDL_RunHapticEffect(g_haptic, ids[i], 1))
+        {
+            restarted = 1;
+            if (g_restarts++ < 20)
+                wl_log("controls: force feedback: effect %d had stopped on the device: started again", ids[i]);
+        }
+    }
+    // A device that reports its effects stopped at each check (its status not to be trusted, a
+    // force of 0 told as stopped): no more restarts, 8 checks in a row (2 seconds)
+    g_restartRun = restarted ? g_restartRun + 1 : 0;
+    if (g_restartRun >= 8)
+    {
+        g_hapticStatus = 0;
+        wl_log("controls: force feedback: %s reports its effects stopped at each check: no more restarts", SDL_GetHapticName(g_haptic));
+    }
+}
+
 static void update_haptic(void)
 {
     if (!g_haptic)
         return;
+    restart_stopped();
     update_effects();
     unsigned serial;
     double f = wl_ffb_get(&serial);

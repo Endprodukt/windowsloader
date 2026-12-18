@@ -2607,8 +2607,8 @@ msgid "Les entrées de chaque action, séparées par des virgules, dans la synta
 msgstr "Each action's inputs, separated by commas, in the syntax explained at the top of controls.ini (KEY_A, JOY0_BUTTON_0, JOY0_AXIS_0...), written by \"Save\"."
 
 #: src/launcher/picker.cpp:1441
-msgid "AUTO : le volant du joueur 1 ; sinon le nom du dispositif tel que Windows le donne (« vJoy Device »)."
-msgstr "AUTO: player 1's wheel; else the device's name as Windows gives it (\"vJoy Device\")."
+msgid "AUTO : le volant du joueur 1, sinon le premier dispositif à retour de force ; sinon le nom du dispositif tel que Windows le donne (« vJoy Device »)."
+msgstr "AUTO: player 1's wheel, else the first device with force feedback; else the device's name as Windows gives it (\"vJoy Device\")."
 
 #: src/launcher/picker.cpp:1565
 msgid "Fermer (Échap)"

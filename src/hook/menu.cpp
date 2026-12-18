@@ -662,7 +662,7 @@ static void page_ffb(void)
     wl_controls_ffb_settings(&strength, &invert);
     const char *pad = wl_controls_player_name(0);
     ImGui::Text(wl_tr("Volant : %s"), pad[0] ? pad : wl_tr("aucun (joueur 1)"));
-    // The device the effects go to: Automatique (player 1's wheel) or one by its name
+    // The device the effects go to: Automatique (player 1's wheel, else the first with a constant force) or one by its name
     char device[128], names[16][128], label[160], playing[128];
     int connected = wl_controls_ffb_device(device, sizeof device);
     int count = wl_controls_ffb_devices(names, 16);

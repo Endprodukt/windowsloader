@@ -208,8 +208,10 @@ action, then press the key or move the axis. "Ajouter" adds a second input, "Dé
 
 On the menu's force feedback page, or in `controls.ini`, `[Config]`:
 
-- `FFB_Device`: `AUTO` (player 1's wheel) or a device's name. It may be another device than the one the
-  steering is read from.
+- `FFB_Device`: `AUTO` (player 1's wheel; when it has no constant force, a button box or pedals as player 1,
+  the first device that has one) or a device's name. It may be another device than the one the steering is read
+  from. Effects the device drops by itself (Windows taking a wheel's exclusive access back while the game
+  runs) are started again within a quarter second.
 - `FFB_Strength`: 0 to 200 %, for all the effects.
 - `FFB_Invert`: 1 when the wheel pushes the wrong way.
 

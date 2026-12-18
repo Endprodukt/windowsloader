@@ -1438,7 +1438,7 @@ static void page_ffb(void)
     ImGui::SetNextItemWidth(list_width());
     if (ImGui::InputText(wl_tr("Dispositif de retour de force"), g_opt.ffbDevice, sizeof g_opt.ffbDevice))
         g_opt.status[0] = 0;
-    help_text(wl_tr("AUTO : le volant du joueur 1 ; sinon le nom du dispositif tel que Windows le donne (« vJoy Device »)."));
+    help_text(wl_tr("AUTO : le volant du joueur 1, sinon le premier dispositif à retour de force ; sinon le nom du dispositif tel que Windows le donne (« vJoy Device »)."));
     ImGui::Spacing();
     ImGui::TextDisabled("%s", wl_tr("Réglages enregistrés dans [Config] de controls.ini (FFB_Device, FFB_Strength, FFB_Invert)."));
     // The game's own (its module's: the physics force feedback), kept with its options

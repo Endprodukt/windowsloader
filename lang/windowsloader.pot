@@ -2600,7 +2600,7 @@ msgid "Les entrées de chaque action, séparées par des virgules, dans la synta
 msgstr ""
 
 #: src/launcher/picker.cpp:1441
-msgid "AUTO : le volant du joueur 1 ; sinon le nom du dispositif tel que Windows le donne (« vJoy Device »)."
+msgid "AUTO : le volant du joueur 1, sinon le premier dispositif à retour de force ; sinon le nom du dispositif tel que Windows le donne (« vJoy Device »)."
 msgstr ""
 
 #: src/launcher/picker.cpp:1565

@@ -378,6 +378,17 @@ To decide:
   now 1 / (2^16 - 1) for every depth format (d3d8types.cpp's CalcDepthBias), the shadow steady in consecutive
   frames. Affects every Direct3D 8 game using ZBIAS with a 24 or 32 bit depth buffer (decals, shadows: 16 times
   the bias they had).
+- **Force feedback device, linuxloader's Fanatec handling** (2026-12-18, from linuxloader a3ec2bf, its PR #15;
+  controls.cpp): `FFB_Device = AUTO` is player 1's device when it has a constant force, else the first connected
+  device that has one (a button box or pedals as player 1 had none: no force at all). A named device: the first of
+  that name with a constant force (a Fanatec base is two force feedback devices of one name, one without the motor,
+  which has no constant force); the menu's list shows each name once. Each quarter second, a device that reports its
+  effects' status (SDL_HAPTIC_STATUS) has each effect that stopped started again ("effect N had stopped on the
+  device: started again", 20 lines at most; a status error leaves it alone, a device that tells stopped at
+  8 checks in a row gets no more restarts): on linuxloader, Windows took a Fanatec ClubSport V2.5's exclusive
+  DirectInput access away once the game's window drew, SDL acquired it again and reported success, and acquiring
+  stopped every effect (no force, nothing in the log). Not checked here: no wheel on this PC; a game booted with the
+  build only. To check on a Fanatec: forces from the start, the log's "force feedback on" line and any restarts.
 - **The Fast and the Furious, Drift, SuperCars: physics force feedback** (rawthrills_ffb.cpp, `FFB_PHYSICS`)
   - Not checked: on a real wheel. Tried in the agent mode only (2026-12-17): the effects logged in races of the
     three games (spring 0.15-0.3 at speed, counter-steer centre to 0.35, knocks, landings, gear changes);
