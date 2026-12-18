@@ -1083,10 +1083,45 @@ static void take_focus(HWND wnd)
     }
 }
 
-static void focus_start(void)
+static int agent_mode(void)
 {
     wchar_t agent[8];
-    if (GetEnvironmentVariableW(WL_ENV_AGENT, agent, 8) && agent[0] == L'1')
+    return GetEnvironmentVariableW(WL_ENV_AGENT, agent, 8) && agent[0] == L'1';
+}
+
+// Agent mode leaves the game's window behind (focus_start), but Direct3D 9 refuses a windowed device
+// (D3DERR_NOTAVAILABLE) while another program shows a full screen window in front (a front end):
+// the window (its top level one: the device's may be the multisampling child) is then put in front,
+// the device asked again by the caller. 1: done
+int wl_display_agent_front(HWND wnd)
+{
+    if (!agent_mode() || !wnd || !IsWindow(wnd))
+        return 0;
+    HWND top = GetAncestor(wnd, GA_ROOT);
+    if (top)
+        wnd = top;
+    HWND fg = GetForegroundWindow();
+    char what[160];
+    describe_window(fg, what, sizeof what);
+    wl_log("display: the device refused with %s in front: the game's window %p put in front (agent mode)", what, wnd);
+    take_focus(wnd);
+    if (!focus_is_ours())
+        wl_log("display: the game's window could not be put in front");
+    return 1;
+}
+
+// The other program leaves its full screen once it has seen it lost the front, on its own thread:
+// a while given, the messages sent to this thread's windows handled meanwhile (the posted ones left)
+void wl_display_agent_wait(void)
+{
+    MSG m;
+    PeekMessageW(&m, NULL, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+    Sleep(100);
+}
+
+static void focus_start(void)
+{
+    if (agent_mode())
         return;
     g_focusMsg = RegisterWindowMessageW(L"windowsloader take focus");
     g_focusUntil = GetTickCount64() + FOCUS_MS;
