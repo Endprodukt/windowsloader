@@ -483,12 +483,12 @@ static const struct
     {"View2", WL_N("Vue 2 (bleu)")},
     {"View3", WL_N("Vue 3 (jaune)")},
     {"View4", WL_N("Vue 4 (vert)")},
-    {"Gear1", WL_N("1re")},
-    {"Gear2", WL_N("2e")},
-    {"Gear3", WL_N("3e")},
-    {"Gear4", WL_N("4e")},
-    {"Gear5", WL_N("5e")},
-    {"Gear6", WL_N("6e")},
+    {"Gear1", WL_N("1re vitesse")},
+    {"Gear2", WL_N("2e vitesse")},
+    {"Gear3", WL_N("3e vitesse")},
+    {"Gear4", WL_N("4e vitesse")},
+    {"Gear5", WL_N("5e vitesse")},
+    {"Gear6", WL_N("6e vitesse")},
     {"PedalLeft", WL_N("Pédale gauche")},
     {"PedalRight", WL_N("Pédale droite")},
     {"ShiftLeft", WL_N("Levier à gauche")},
@@ -548,8 +548,8 @@ static const struct
     {"Bill", WL_N("Bill")},
     {"Tunes", WL_N("Musique")},
     {"Music", WL_N("Musique")},
-    {"Button2", WL_N("Bouton 2")},
-    {"Button3", WL_N("Bouton 3")},
+    {"Button2", WL_N("Vue 2")}, // the Raw Thrills panel's button 2 (The Fast and the Furious: View 2)
+    {"Button3", WL_N("Vue 3")},
     {"Handlebar", WL_N("Guidon")},
     {"Jump", WL_N("Saut")},
     {"Flip", WL_N("Flip")},
@@ -1063,16 +1063,48 @@ static void binding_row(int section, int i, const char *name)
     ImGui::PopID();
 }
 
+// The game's own name of a row's input, or ""
+static const char *row_input_name(int section, int i)
+{
+    const WlInput *in = input_for_key(g_rows[section][i].key);
+    return in && in->name ? in->name : "";
+}
+
+// The view buttons kept together: a game whose input View1 also has Button2 and Button3 (The Fast and
+// the Furious, Drift, SuperCars: Vue 1 to 3 on keys apart, ViewChange, View2 or Nitro, View3) lists
+// them under View1's row, in that order.
+static const char *const g_viewFollowers[] = {"Button2", "Button3"};
+
+// The listed row of the game's input name, or -1
+static int row_of_input(int section, const char *name)
+{
+    for (int i = 0; i < g_rowCounts[section]; i++)
+        if (row_kept(g_rows[section][i].key) && !_stricmp(row_input_name(section, i), name))
+            return i;
+    return -1;
+}
+
+static int view_follower(const char *name)
+{
+    for (int k = 0; k < (int)(sizeof g_viewFollowers / sizeof g_viewFollowers[0]); k++)
+        if (!_stricmp(name, g_viewFollowers[k]))
+            return 1;
+    return 0;
+}
+
 // One section's rows on the device's page. A race cabinet is one player, so player 2 is left out
 // and player 1 shares the section's title. Only the actions this game reads are listed.
 static void draw_bindings(int section)
 {
     static const char *labels[2] = {WL_N("Tous les jeux"), WL_N("Conduite")};
     int tableOpen = 0;
+    int viewRow = row_of_input(section, "View1");
     for (int i = 0; i < g_rowCounts[section]; i++)
     {
         if (!row_kept(g_rows[section][i].key))
             continue;
+        if (viewRow >= 0 && view_follower(row_input_name(section, i)))
+            continue; // listed under View1
         int player;
         const char *name = generic_name(g_rows[section][i].key, &player);
         if (!tableOpen)
@@ -1091,6 +1123,13 @@ static void draw_bindings(int section)
         }
         if (tableOpen)
             binding_row(section, i, name);
+        if (tableOpen && i == viewRow)
+            for (int k = 0; k < (int)(sizeof g_viewFollowers / sizeof g_viewFollowers[0]); k++)
+            {
+                int f = row_of_input(section, g_viewFollowers[k]);
+                if (f >= 0)
+                    binding_row(section, f, generic_name(g_rows[section][f].key, &player));
+            }
     }
     if (tableOpen)
         ImGui::EndTable();
@@ -1361,6 +1400,25 @@ static void page_controls(void)
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", wl_tr("Les touches (Échap d'ExitGame comprise) lues même quand la fenêtre d'un autre programme est devant, "
                                       "comme les manettes le sont toujours."));
+    // The game's options about its controls (gameoptions.h: FIRST_GEAR), written at once to its section
+    for (int i = 0; i < wl_game_option_count(); i++)
+    {
+        const WlGameOption *o = wl_game_option_at(i);
+        if (!wl_controls_option(o->key))
+            continue;
+        char *value = wl_game_option_edit(i);
+        ImGui::PushID(o->key);
+        if (wl_game_option_widget(o, value, NULL))
+        {
+            wl_settings_write(wl_settings_file(), wl_game_option_section(), o->key, value);
+            wl_log("menu: [%s] %s = %s", wl_game_option_section(), o->key, value);
+            if (o->apply)
+                o->apply(value);
+        }
+        if (o->help && ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", wl_tr(o->help));
+        ImGui::PopID();
+    }
     LONG map = InterlockedExchange(&g_mapRequest, -2); // the agent's "menu map N"
     if (map >= 0 && map < count)
     {
@@ -1830,6 +1888,8 @@ static void page_game_options(void)
     for (int i = 0; i < count; i++)
     {
         const WlGameOption *o = wl_game_option_at(i);
+        if (wl_controls_option(o->key))
+            continue; // on the controls page
         char *value = wl_game_option_edit(i), was[WL_OPTION_VALUE_SIZE];
         memcpy(was, value, sizeof was);
         ImGui::PushID(i);

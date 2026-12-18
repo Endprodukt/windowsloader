@@ -100,8 +100,7 @@ More in [README.md](README.md), "Build".
 
 ### To check next
 
-- D1GP Arcade, Valve Limit R, Wasteland Racers: the link without DirectPlay's NAT helper (good on Wacky Races
-  and Chase H.Q. 2).
+- D1GP Arcade, Valve Limit R, Wasteland Racers: the link without DirectPlay's NAT helper.
 - Mario Kart DX 1.18 and Initial D 6 to 8: a linked race played to its end.
 - Initial D and SWDC without a server: a whole race.
 - The picker, the Tab menu and the games at 320x240.
@@ -132,7 +131,7 @@ Bugs:
 
 Not checked:
 
-- Links with more than two real cabinets. Four were only tried on one PC, with SuperCars.
+- Links with more than two real cabinets.
 - `LINK = AUTO` on cabinets, for most games.
 - The real Sega card reader as a whole, and unplugging a reader during a game.
 - Serial passthrough with a real I/O or wheel board.
@@ -273,9 +272,22 @@ To decide:
   - Bug: black bands on the grass and the road on one PC with an Intel GPU. Perhaps settled by the correction
     made for Intel since (to confirm).
   - Not checked: a race of four.
+- **Drift**
+  - Bug: a crash at its start, seen once: `sdaemon.exe+0x637c3`, while it draws its loading screen. Cause not
+    found: the log of that start is missing.
+  - To confirm on a real wheel: the calibration of the 3.03 copy (`8DB683D1`), which crashed at
+    `sdaemon.exe+0x57292`. The game's own bug: its steering gives no min byte (NULL) to `+0x457240`; the hook
+    gives one.
+  - Not checked: the `8467C744` copy against `8DB683D1`. `scripts/pe_pages.py` on each copy, then `--diff`, gives
+    the pages where they differ.
+  - Not supported: Drift 3.09 (`sdaemon.exe` CRC-32 `CD0B374B`, built 2019, with a `gun.exe` boot shell).
+    Its program is wrapped in a Sentinel LDK envelope (sections `.AKS1`/`.AKS2`, encrypted on disk), reads a
+    WinUSB I/O board and drives the wheel motor without PortTalk; its data files are those of 3.03. A port
+    needs the envelope passed at run time, every address found again and the WinUSB board emulated.
+  - Not supported: the program's `-6speed` switch (6 gears), not used by the cabinet.
 - **Super Bikes**
-  - Bug: a crash seen once while a track loads, `sdaemon.exe+0x74391`, the route object being absent. Not
-    reproduced in 12 starts. Next: Start at different moments of the loading, then without the second Start.
+  - Bug: a crash seen once while a track loads, `sdaemon.exe+0x74391`, the route object being absent. Next:
+    Start at different moments of the loading, then without the second Start.
 - **Super Bikes 2**
   - Not checked: the lamps on a cabinet; two of them never lit in the light test.
 - **SnoCross**
@@ -285,11 +297,9 @@ To decide:
 - **All**
   - Not done: the volume buttons are kept to the service menu in five games only (Dirty Drivin', The Fast and the
     Furious, Drift, Super Bikes and Super Bikes 2).
-  - Not checked: the card profiles on a cabinet.
+  - Not checked: the card profiles on a cabinet; `FIRST_GEAR` (The Fast and the Furious, Drift, SuperCars) in a
+    race played by hand.
   - Limit: Drift, SuperCars and Super Bikes 2 run at 47 to 58 frames/s in 1920x1080 on a Core i5-4590.
-- **The Fast and the Furious Drift**
-  - Bug: a crash at its start, seen once: `sdaemon.exe+0x637c3`, while it draws its loading screen. Cause not
-    found: the log of that start is missing.
 
 ### Other makers
 

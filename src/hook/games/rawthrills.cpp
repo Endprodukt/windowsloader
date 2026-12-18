@@ -258,7 +258,13 @@ enum
     RT_BUTTON2, // the panel's buttons 2 and 3 (Drift's switch test "2", "3"; its menus' navigation)
     RT_BUTTON3,
     RT_CARD, // the Aime card (rtprofiles.cpp)
-    RT_COUNT
+    RT_COUNT,
+    // The Fast and the Furious and its Drift only (g_carInputs): the 4 position lever set at once
+    RT_GEAR1 = RT_COUNT,
+    RT_GEAR2,
+    RT_GEAR3,
+    RT_GEAR4,
+    RT_CAR_COUNT
 };
 
 static WlInput g_inputs[RT_COUNT] = {
@@ -280,6 +286,25 @@ static WlInput g_inputs[RT_COUNT] = {
     {"Button3", "View3", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
 };
+
+// The Fast and the Furious and its Drift: g_inputs (copied at the start, car_inputs), their panel's
+// view buttons View1 to View3 (the switch test's names), then the lever's 4 positions held (an H
+// shifter); GearUp and GearDown still step it
+static WlInput g_carInputs[RT_CAR_COUNT];
+static const WlInput g_gearInputs[] = {
+    {"Gear1", "Gear1", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear2", "Gear2", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear3", "Gear3", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear4", "Gear4", WL_INPUT_SWITCH, 0, 1, 0},
+};
+static_assert(sizeof g_gearInputs / sizeof g_gearInputs[0] == RT_CAR_COUNT - RT_COUNT, "a gear's input for each RT_GEAR*");
+
+static void car_inputs(void)
+{
+    memcpy(g_carInputs, g_inputs, sizeof g_inputs);
+    g_carInputs[RT_VIEW].name = "View1";
+    memcpy(g_carInputs + RT_COUNT, g_gearInputs, sizeof g_gearInputs);
+}
 
 // Nicktoons, a kart: no handbrake, no gears, no tunes
 static WlInput g_kartInputs[] = {
@@ -306,7 +331,7 @@ enum
 enum
 {
     GEARS_SEQUENTIAL, // SHIFT up, the developer key Down made input 0x1006 (Super Bikes)
-    GEARS_LEVER,      // a 4 position lever (6 with Drift's -6speed), kept here from up and down
+    GEARS_LEVER,      // a 4 position lever, kept here from up and down
     GEARS_NONE        // a kart
 };
 
@@ -318,7 +343,7 @@ struct RtGame
     unsigned ioVar;
     int gears;
     Site shiftDownKey; // GEARS_SEQUENTIAL
-    unsigned gameState, sixSpeed;
+    unsigned gameState;
     int brakePedalSwitch; // the brake pedal also presses the brake switch
     Site ffb;             // va 0: none
 };
@@ -331,7 +356,7 @@ static const RtGame g_superbikes = {
     {0x4b8006, {0x81, 0xf9, 0xff, 0x00, 0x00, 0x00}, 6},
     {0x4b81df, {0x8a, 0x91, 0xc8, 0x43, 0x59, 0x03}, 6},
     IO_WRITE, {0x44aaf6, {0x36, 0xc7, 0x05, 0x04, 0x45, 0x55, 0x00, 0x00, 0x07, 0x00, 0x00}, 11}, 0,
-    GEARS_SEQUENTIAL, {0x45c650, {0x68, 0xd0, 0x00, 0x00, 0x00}, 5}, 0x57eb88, 0,
+    GEARS_SEQUENTIAL, {0x45c650, {0x68, 0xd0, 0x00, 0x00, 0x00}, 5}, 0x57eb88,
     1, {0}};
 
 static const RtGame g_fnf = {
@@ -342,7 +367,7 @@ static const RtGame g_fnf = {
     {0x483b76, {0x81, 0xf9, 0xff, 0x00, 0x00, 0x00}, 6},
     {0x483d4f, {0x8a, 0x91, 0x88, 0x69, 0x5b, 0x03}, 6},
     IO_STORE, {0x440240, {0x89, 0x35, 0x94, 0x59, 0x53, 0x00}, 6}, 0x535994,
-    GEARS_LEVER, {0}, 0, 0,
+    GEARS_LEVER, {0}, 0,
     0, {0x46de10, {0xa1, 0xd4, 0x2e, 0x5b, 0x00, 0x85, 0xc0, 0x75, 0x03}, 9}};
 
 static const RtGame g_drift = {
@@ -353,7 +378,7 @@ static const RtGame g_drift = {
     {0x4cd686, {0x81, 0xf9, 0xff, 0x00, 0x00, 0x00}, 6},
     {0x4cd85f, {0x8a, 0x91, 0x20, 0x59, 0x5b, 0x04}, 6},
     IO_IMM, {0x4553f6, {0xc7, 0x05, 0x1c, 0xfc, 0x56, 0x00, 0x00, 0x1f, 0x00, 0x00}, 10}, 0,
-    GEARS_LEVER, {0}, 0, 0x537fa4,
+    GEARS_LEVER, {0}, 0,
     1, {0x48a830, {0xa1, 0xa4, 0x3c, 0x5a, 0x00, 0x85, 0xc0, 0x75, 0x03}, 9}};
 
 static const RtGame g_nicktoons = {
@@ -364,7 +389,7 @@ static const RtGame g_nicktoons = {
     {0x49541c, {0x81, 0xf9, 0xff, 0x00, 0x00, 0x00}, 6},
     {0x49560c, {0x8a, 0x91, 0x70, 0xc7, 0xe4, 0x01}, 6},
     IO_IMM, {0x444456, {0xc7, 0x05, 0x14, 0xda, 0x5e, 0x00, 0x00, 0x10, 0x00, 0x00}, 10}, 0,
-    GEARS_NONE, {0}, 0, 0,
+    GEARS_NONE, {0}, 0,
     0, {0x485010, {0xa1, 0xc8, 0x57, 0x64, 0x00, 0x85, 0xc0, 0x75, 0x03}, 9}};
 
 // Nicktoons: its board object, read at boot and every frame (its lamps and watchdog sent to it),
@@ -377,25 +402,44 @@ static const unsigned NT_BOARD_STATE = 0x1e57b08;
 static const RtGame *g_jamma;
 static WlInput *g_jammaInputs;
 
-static int g_lever, g_leverUp, g_leverDown; // the lever kept here, 0 = 1st
+static int g_lever = -1, g_leverUp, g_leverDown; // the lever kept here, 0 = 1st, -1 neutral (at the start)
+static int g_leverH; // a gear of Gear1..Gear4 held at the last report (an H shifter): neutral once released
 
 static const unsigned char LEVER_4[4] = {0x10, 0x20, 0x40, 0x80};
-// Drift's 6 speed gate: its column (0x10 left, 0x20 right) and row (0x40 up, 0x80 down)
-static const unsigned char LEVER_6[6] = {0x50, 0x60, 0x10, 0x20, 0x90, 0xa0};
 
-// An input of the JAMMA games' tables by its name (Nicktoons' has fewer)
+// [Game.<name>] FIRST_GEAR (the controls page): the lever put in 1st at the game's start and at each
+// race's, for a player without an H shifter; off, in neutral at the start as the cabinet's
+static volatile int g_firstGear;
+static volatile LONG g_leverStart; // FIRST_GEAR read on at the start (rt_settings): the 1st asked once
+static unsigned rt_screen(void);   // the game's screen (rt_records'), 0 when not known
+
+// The lever to be put in 1st now: FIRST_GEAR on, and the game's start (the settings read after the
+// loop's first calls, SuperCars' thread started with the board) or a race begun since the last call
+// (the game's screen 0xB or 0xC)
+static int rt_lever_first(int *inRace)
+{
+    unsigned screen = rt_screen();
+    int race = screen == 0xB || screen == 0xC, first = InterlockedExchange(&g_leverStart, 0) != 0, begun = race && *inRace == 0;
+    *inRace = race;
+    if (begun)
+        wl_log("rawthrills: a race begun (screen 0x%x)%s", screen, g_firstGear ? ": the lever in 1st" : "");
+    return g_firstGear && (first || begun);
+}
+
+// An input of the JAMMA games' tables (g_carInputs in g_inputs' order), by its name in Nicktoons'
+// (it has fewer)
 static int jamma_pressed(int i)
 {
-    if (g_jammaInputs == g_inputs)
-        return held(g_inputs, i);
+    if (g_jammaInputs != g_kartInputs)
+        return held(g_jammaInputs, i);
     WlInput *in = wl_input_find(g_inputs[i].name);
     return in && wl_input_get(in) != 0;
 }
 
 static int jamma_value(int i)
 {
-    if (g_jammaInputs == g_inputs)
-        return wl_input_get(&g_inputs[i]);
+    if (g_jammaInputs != g_kartInputs)
+        return wl_input_get(&g_jammaInputs[i]);
     WlInput *in = wl_input_find(g_inputs[i].name);
     return in ? wl_input_get(in) : g_inputs[i].rawRest;
 }
@@ -461,15 +505,26 @@ static void make_reports(unsigned char r[3][4])
     }
     else if (g_jamma->gears == GEARS_LEVER)
     {
-        int six = g_jamma->sixSpeed && *(volatile unsigned *)at(g_jamma->sixSpeed) == 0;
-        int last = six ? 5 : 3;
-        if (up && !g_leverUp && g_lever < last)
+        static int inRace = -1;
+        if (rt_lever_first(&inRace))
+            g_lever = 0;
+        // stepped by GearUp / GearDown, the gear kept (from neutral, GearUp gives the 1st)
+        if (up && !g_leverUp && g_lever < 3)
             g_lever++;
         if (down && !g_leverDown && g_lever > 0)
             g_lever--;
-        if (g_lever > last)
-            g_lever = last;
-        bike |= six ? LEVER_6[g_lever] : LEVER_4[g_lever];
+        // Gear1..Gear4 held: that position; all released, neutral
+        int h = -1;
+        for (int g = 0; g < 4; g++)
+            if (jamma_pressed(RT_GEAR1 + g))
+                h = g;
+        if (h >= 0)
+            g_lever = h;
+        else if (g_leverH)
+            g_lever = -1;
+        g_leverH = h >= 0;
+        if (g_lever >= 0)
+            bike |= LEVER_4[g_lever];
     }
     g_leverUp = up;
     g_leverDown = down;
@@ -858,9 +913,13 @@ static int install_jamma(const RtGame *g, int nicktoons)
         memcpy(code + g->io.length - 4, &board, 4);
         put(g->io.va, code, g->io.length, "keyboard and mouse controls (off)");
     }
-    g_jammaInputs = nicktoons ? g_kartInputs : g_inputs;
+    if (g->gears == GEARS_LEVER)
+        car_inputs();
+    g_jammaInputs = nicktoons ? g_kartInputs : g->gears == GEARS_LEVER ? g_carInputs : g_inputs;
     if (nicktoons)
         wl_inputs_set_table(g_kartInputs, (int)(sizeof g_kartInputs / sizeof g_kartInputs[0]));
+    else if (g_jammaInputs == g_carInputs)
+        wl_inputs_set_table(g_carInputs, RT_CAR_COUNT);
     else
         wl_inputs_set_table(g_inputs, RT_COUNT);
     wl_game_set_boards("Controls on Raw Thrills JAMMA USB board (its reports given to the game's parser)",
@@ -1160,6 +1219,10 @@ enum
     SC_VOLUP,
     SC_VOLDOWN,
     SC_CARD,
+    SC_GEAR1, // the lever's 4 positions held (an H shifter); GearUp and GearDown still step it
+    SC_GEAR2,
+    SC_GEAR3,
+    SC_GEAR4,
     SC_COUNT
 };
 
@@ -1171,7 +1234,7 @@ static WlInput g_scInputs[SC_COUNT] = {
     {"Start", "P1_Start", WL_INPUT_SWITCH, 0, 1, 0},
     {"Service", "P1_Service", WL_INPUT_SWITCH, 0, 1, 0},
     {"Test", "Test", WL_INPUT_SWITCH, 0, 1, 0},
-    {"View", "ViewChange", WL_INPUT_SWITCH, 0, 1, 0},
+    {"View1", "ViewChange", WL_INPUT_SWITCH, 0, 1, 0},
     {"Button2", "Nitro", WL_INPUT_SWITCH, 0, 1, 0},
     {"Music", "MusicUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"Button3", "View3", WL_INPUT_SWITCH, 0, 1, 0},
@@ -1181,6 +1244,10 @@ static WlInput g_scInputs[SC_COUNT] = {
     {"VolumeUp", "VolumeUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"VolumeDown", "VolumeDown", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear1", "Gear1", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear2", "Gear2", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear3", "Gear3", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear4", "Gear4", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 static const Site SC_SET_CONTROL = {0x4a9510, {0x8b, 0x44, 0x24, 0x04, 0xa9, 0x00, 0x00, 0x01, 0x00}, 9};
@@ -1212,7 +1279,7 @@ static DWORD WINAPI sc_thread(void *)
     static const unsigned keypadCodes[12] = {0x10081, 0x10082, 0x10083, 0x10084, 0x10085, 0x10086, 0x10087, 0x10088, 0x10089, 0x1008a, 0x10080, 0x1008b};
     unsigned sent = 0xFFFFFFFF; // every switch sent the first time
     unsigned sentKey = 0;
-    int gear = 0, sentGear = -1, upHeld = 0, downHeld = 0;
+    int gear = -1, upHeld = 0, downHeld = 0, hHeld = 0, inRace = -1; // -1 neutral (at the start)
     for (;;)
     {
         unsigned now = 0;
@@ -1228,19 +1295,28 @@ static DWORD WINAPI sc_thread(void *)
                 set(switches[i].code, (now & bit) != 0);
         }
         sent = now;
-        // the 4 position lever, moved by the shifts
+        // the 4 position lever, stepped by the shifts (the gear kept; from neutral, GearUp gives the
+        // 1st), or held by Gear1..Gear4 (an H shifter: all released, neutral)
         int up = held(g_scInputs, SC_GEARUP), down = held(g_scInputs, SC_GEARDOWN);
+        if (rt_lever_first(&inRace))
+            gear = 0;
         if (up && !upHeld && gear < 3)
             gear++;
         if (down && !downHeld && gear > 0)
             gear--;
+        int h = -1;
+        for (int g = 0; g < 4; g++)
+            if (held(g_scInputs, SC_GEAR1 + g))
+                h = g;
+        if (h >= 0)
+            gear = h;
+        else if (hHeld)
+            gear = -1;
+        hHeld = h >= 0;
         upHeld = up, downHeld = down;
-        if (gear != sentGear)
-        {
-            for (int i = 0; i < 4; i++)
-                set(0x10005 + i, i == gear);
-            sentGear = gear;
-        }
+        // sent each time as the axes (once at the start, the game's own start forgot it)
+        for (int i = 0; i < 4; i++)
+            set(0x10005 + i, i == gear);
         unsigned char k = keypad_key();
         unsigned key = k == KEYPAD_NONE ? 0 : keypadCodes[k];
         if (key != sentKey)
@@ -2238,6 +2314,10 @@ static const RtKnown g_known[] = {
     {"fnfsb", "The Fast and the Furious Super Bikes", 0x25ED956B, 0x400000, FAM_JAMMA, &g_superbikes},
     {"fnf", "The Fast and the Furious", 0x9AEBF60F, 0x400000, FAM_JAMMA, &g_fnf},
     {"fnfdrift", "The Fast and the Furious Drift", 0x8467C744, 0x400000, FAM_JAMMA, &g_drift},
+    // the TeknoParrot collection's copy (Drift 3.03): the same program (2010), every fix's bytes where this one has them.
+    // Its fixed reads (the menus' state 0x59a3d4, the records, the wheel's force) played in this copy; the two
+    // copies' bytes not compared (8467C744 not at hand): scripts/pe_pages.py lists a copy's pages to diff
+    {"fnfdrift", "The Fast and the Furious Drift", 0x8DB683D1, 0x400000, FAM_JAMMA, &g_drift},
     {"nicktoons", "Nicktoons Nitro Racing", 0xEC2F7B39, 0x400000, FAM_NICKTOONS, &g_nicktoons},
     {"h2overdrive", "H2Overdrive", 0x30E58AB0, 0x400000, FAM_H2O, NULL},
     {"fnfsc", "The Fast and the Furious SuperCars", 0xB01B9D7D, 0x400000, FAM_SUPERCARS, NULL},
@@ -2259,6 +2339,21 @@ static void __cdecl drift_text(int arg)
 {
     if (*(void *volatile *)at(0x5998d8))
         oDriftText(arg);
+}
+
+// Drift's wheel calibration (asked at the first start, its write folder empty): +0x457240 widens a
+// channel's range by each sample (value, its min and max slots, min / max bytes, ...). Its steering
+// (+0x45742c, the board's byte at 0x45b5690) gives no min byte (NULL), which its first sample after
+// the reset (+0x4562c2, the min slot 0) writes all the same: a write to address 0 at +0x57292 once the
+// wheel reads more than 1, so at once. A byte of its own given instead
+typedef int(__cdecl *DriftCalibrateFn)(int, int, int, unsigned char *, unsigned char *, unsigned char *, unsigned char *, int);
+static DriftCalibrateFn oDriftCalibrate;
+
+static int __cdecl drift_calibrate(int value, int minSlot, int maxSlot, unsigned char *minByte, unsigned char *maxByte,
+                                   unsigned char *a6, unsigned char *a7, int first)
+{
+    static unsigned char spare;
+    return oDriftCalibrate(value, minSlot, maxSlot, minByte ? minByte : &spare, maxByte, a6, a7, first);
 }
 
 // The link (link.h): [Game.<name>] LINK and CABINET, the game's own sockets made the link's
@@ -2489,6 +2584,18 @@ static int rt_pin_mode(void)
     return 0;
 }
 
+// The game's screen (rt_records'), 0 when not known
+static unsigned rt_screen(void)
+{
+    const RtRecords *records = rt_records();
+    return records ? *(volatile unsigned *)at(records->screen) : 0;
+}
+
+static void rt_first_gear(const char *value)
+{
+    g_firstGear = wl_parse_bool(value, 0);
+}
+
 static int rt_card_held(void)
 {
     WlInput *in = wl_input_find("Card");
@@ -2509,6 +2616,8 @@ static void rt_settings(void)
         wl_rtprofiles_start("dirtydrivin", dd_pin_mode, dd_card_held);
     }
     const RtRecords *records = rt_records();
+    if (records)
+        g_leverStart = g_firstGear = wl_game_option_bool("FIRST_GEAR");
     if (records)
     {
         wl_rtprofiles_records(records->file, 8, records->size, records->count, 0x13);
@@ -2646,6 +2755,10 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
             static const unsigned char text[6] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08};
             if (!memcmp(at(0x44d290), text, 6))
                 wl_hook_code(at(0x44d290), (void *)drift_text, (void **)&oDriftText, "Drift's boot text (not written once destroyed)");
+            static const Site calibrate = {0x457240, {0x8b, 0x4c, 0x24, 0x04, 0x33, 0xc0, 0x83, 0xf9, 0x01}, 9};
+            if (site_ok(&calibrate))
+                wl_hook_code(at(calibrate.va), (void *)drift_calibrate, (void **)&oDriftCalibrate,
+                             "Drift's wheel calibration (its steering's missing min byte)");
             // Its screen's size (0x56FC10): the copies' data says 1280x720 or 1920x1080, its menus are
             // drawn for 640x480 in a corner, the 3D over the whole picture; 640x480 as
             // windowsarcadeloader's profile
@@ -2691,7 +2804,10 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
     if (k->family == FAM_BATMAN)
         wl_game_use_options("batman"); // the link, the Aime card, ArcServer
     else if (rt_records())
-        wl_game_use_options("rtcard"); // the link, the Aime card, ArcServer
+    {
+        wl_game_use_options("rtcard"); // the link, the Aime card, ArcServer, the lever's 1st
+        wl_game_option_hooks("FIRST_GEAR", rt_first_gear, NULL);
+    }
     else if (k->family != FAM_DIRTYDRIVIN)
         wl_game_use_options("link8");
     wl_game_on_settings(rt_settings);

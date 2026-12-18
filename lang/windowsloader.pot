@@ -171,7 +171,7 @@ msgstr ""
 msgid "Port HTTP du titre ABaaS, 80 en général. Pris au prochain lancement."
 msgstr ""
 
-#: src/common/gameoptions.cpp:133 src/common/gameoptions.cpp:175 src/common/gameoptions.cpp:237 src/common/gameoptions.cpp:442 src/common/gameoptions.cpp:594 src/common/gameoptions.cpp:694 src/common/gameoptions.cpp:702 src/common/gameoptions.cpp:710
+#: src/common/gameoptions.cpp:133 src/common/gameoptions.cpp:175 src/common/gameoptions.cpp:237 src/common/gameoptions.cpp:442 src/common/gameoptions.cpp:594 src/common/gameoptions.cpp:694 src/common/gameoptions.cpp:706 src/common/gameoptions.cpp:727
 msgid "Numéro de carte Aime"
 msgstr ""
 
@@ -389,7 +389,7 @@ msgstr ""
 msgid "Octet du port parallèle"
 msgstr ""
 
-#: src/common/gameoptions.cpp:290 src/hook/menu.cpp:2069 src/launcher/picker.cpp:934
+#: src/common/gameoptions.cpp:290 src/hook/menu.cpp:2129 src/launcher/picker.cpp:934
 msgid "Retour de force"
 msgstr ""
 
@@ -498,7 +498,7 @@ msgstr ""
 msgid "Sa place dans le link, chaque borne la sienne ; 0 : trouvée par l'adresse du PC dans LINK (la liste des adresses des bornes, dans le fichier). La borne 1 mène la course."
 msgstr ""
 
-#: src/common/gameoptions.cpp:502 src/hook/menu.cpp:1541
+#: src/common/gameoptions.cpp:502 src/hook/menu.cpp:1599
 msgid "Celle du jeu"
 msgstr ""
 
@@ -591,7 +591,7 @@ msgstr ""
 msgid "AUTO : les bornes qui lancent le jeu en LAN se trouvent seules sur le réseau et prennent les numéros 1 à 8 libres, son Network.MachineId, dans n'importe quel ordre et en n'importe quel nombre. Vide ou OFF : la borne seule, son réseau coupé. Sinon la liste des adresses des bornes (192.168.1.4, 192.168.1.5), la même sur chacune."
 msgstr ""
 
-#: src/common/gameoptions.cpp:596 src/common/gameoptions.cpp:657 src/common/gameoptions.cpp:696 src/common/gameoptions.cpp:704 src/common/gameoptions.cpp:712
+#: src/common/gameoptions.cpp:596 src/common/gameoptions.cpp:657 src/common/gameoptions.cpp:696 src/common/gameoptions.cpp:708 src/common/gameoptions.cpp:729
 msgid "Serveur des profils (ArcServer)"
 msgstr ""
 
@@ -712,6 +712,14 @@ msgstr ""
 msgid "Les sons du jeu plus forts d'autant (jusqu'au plein volume de DirectSound). Monter d'abord BGM et SE VOLUME dans le menu de test du jeu (plein volume à 18 ; 8 en usine, 17 dB en dessous). 0 : tels quels."
 msgstr ""
 
+#: src/common/gameoptions.cpp:702
+msgid "Décoché, le levier est au point mort au départ, comme sur la borne : la 1re se passe avec GearUp ou Gear1. Coché, il est en 1re au lancement du jeu et au départ de chaque course (GearUp et GearDown seulement)."
+msgstr ""
+
+#: src/common/gameoptions.cpp:709
+msgid "Démarrer la course en 1re"
+msgstr ""
+
 #: src/common/lang.cpp:614
 #, c-format
 msgid "Automatique (%s)"
@@ -741,7 +749,7 @@ msgstr ""
 msgid "Service"
 msgstr ""
 
-#: src/hook/menu.cpp:452 src/hook/menu.cpp:1729
+#: src/hook/menu.cpp:452 src/hook/menu.cpp:1787
 msgid "Quitter le jeu"
 msgstr ""
 
@@ -878,27 +886,27 @@ msgid "Vue 4 (vert)"
 msgstr ""
 
 #: src/hook/menu.cpp:486
-msgid "1re"
+msgid "1re vitesse"
 msgstr ""
 
 #: src/hook/menu.cpp:487
-msgid "2e"
+msgid "2e vitesse"
 msgstr ""
 
 #: src/hook/menu.cpp:488
-msgid "3e"
+msgid "3e vitesse"
 msgstr ""
 
 #: src/hook/menu.cpp:489
-msgid "4e"
+msgid "4e vitesse"
 msgstr ""
 
 #: src/hook/menu.cpp:490
-msgid "5e"
+msgid "5e vitesse"
 msgstr ""
 
 #: src/hook/menu.cpp:491
-msgid "6e"
+msgid "6e vitesse"
 msgstr ""
 
 #: src/hook/menu.cpp:492
@@ -1037,12 +1045,12 @@ msgstr ""
 msgid "Musique"
 msgstr ""
 
-#: src/hook/menu.cpp:551
-msgid "Bouton 2"
+#: src/hook/menu.cpp:551 src/hook/menu.cpp:566
+msgid "Vue 2"
 msgstr ""
 
 #: src/hook/menu.cpp:552
-msgid "Bouton 3"
+msgid "Vue 3"
 msgstr ""
 
 #: src/hook/menu.cpp:553
@@ -1091,10 +1099,6 @@ msgstr ""
 
 #: src/hook/menu.cpp:565
 msgid "Vue 1"
-msgstr ""
-
-#: src/hook/menu.cpp:566
-msgid "Vue 2"
 msgstr ""
 
 #: src/hook/menu.cpp:567
@@ -1148,7 +1152,7 @@ msgstr ""
 msgid "Chapeau %d"
 msgstr ""
 
-#: src/hook/menu.cpp:1019 src/hook/menu.cpp:1335
+#: src/hook/menu.cpp:1019 src/hook/menu.cpp:1374
 msgid "Lier"
 msgstr ""
 
@@ -1169,612 +1173,612 @@ msgstr ""
 msgid "Par défaut : %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1070
+#: src/hook/menu.cpp:1099
 msgid "Tous les jeux"
 msgstr ""
 
-#: src/hook/menu.cpp:1070
+#: src/hook/menu.cpp:1099
 msgid "Conduite"
 msgstr ""
 
-#: src/hook/menu.cpp:1112
+#: src/hook/menu.cpp:1151
 #, c-format
 msgid "Liaisons : %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1121 src/hook/menu.cpp:1638
+#: src/hook/menu.cpp:1160 src/hook/menu.cpp:1696
 msgid "Fermer"
 msgstr ""
 
-#: src/hook/menu.cpp:1128
+#: src/hook/menu.cpp:1167
 msgid "Réinitialiser..."
 msgstr ""
 
-#: src/hook/menu.cpp:1135
+#: src/hook/menu.cpp:1174
 msgid "Remettre les liaisons de ce périphérique par défaut ?"
 msgstr ""
 
-#: src/hook/menu.cpp:1136 src/hook/menu.cpp:1736
+#: src/hook/menu.cpp:1175 src/hook/menu.cpp:1794
 msgid "Oui"
 msgstr ""
 
-#: src/hook/menu.cpp:1142 src/hook/menu.cpp:1742
+#: src/hook/menu.cpp:1181 src/hook/menu.cpp:1800
 msgid "Non"
 msgstr ""
 
-#: src/hook/menu.cpp:1152
+#: src/hook/menu.cpp:1191
 msgid "Cette section de controls.ini est vide."
 msgstr ""
 
-#: src/hook/menu.cpp:1190
+#: src/hook/menu.cpp:1229
 #, c-format
 msgid "Appuyez sur une commande de %s pour : %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1192
+#: src/hook/menu.cpp:1231
 msgid "Tournez vers la gauche."
 msgstr ""
 
-#: src/hook/menu.cpp:1193
+#: src/hook/menu.cpp:1232
 msgid "Échap : annuler"
 msgstr ""
 
-#: src/hook/menu.cpp:1194
+#: src/hook/menu.cpp:1233
 msgid "Annuler"
 msgstr ""
 
-#: src/hook/menu.cpp:1288
+#: src/hook/menu.cpp:1327
 msgid "appuyé"
 msgstr ""
 
-#: src/hook/menu.cpp:1300
+#: src/hook/menu.cpp:1339
 msgid "Le jeu est piloté par l'agent (--agent) : les manettes ne sont pas lues, l'assignation est désactivée."
 msgstr ""
 
-#: src/hook/menu.cpp:1306
+#: src/hook/menu.cpp:1345
 msgid "Périphériques"
 msgstr ""
 
-#: src/hook/menu.cpp:1311 src/hook/menu.cpp:1931
+#: src/hook/menu.cpp:1350 src/hook/menu.cpp:1991
 msgid "Nom"
 msgstr ""
 
-#: src/hook/menu.cpp:1312
+#: src/hook/menu.cpp:1351
 msgid "Dans controls.ini"
 msgstr ""
 
-#: src/hook/menu.cpp:1319
+#: src/hook/menu.cpp:1358
 msgid "Clavier"
 msgstr ""
 
-#: src/hook/menu.cpp:1324
+#: src/hook/menu.cpp:1363
 msgid " (retour de force)"
 msgstr ""
 
-#: src/hook/menu.cpp:1347
+#: src/hook/menu.cpp:1386
 msgid "Aucune manette branchée."
 msgstr ""
 
-#: src/hook/menu.cpp:1350
+#: src/hook/menu.cpp:1389
 msgid "Numéroter les boutons à partir de 1 (comme Windows et vJoy)"
 msgstr ""
 
-#: src/hook/menu.cpp:1357
+#: src/hook/menu.cpp:1396
 msgid "controls.ini garde les numéros de SDL, qui commencent à 0 : « Bouton 1 » y est JOY0_BUTTON_0."
 msgstr ""
 
-#: src/hook/menu.cpp:1359
+#: src/hook/menu.cpp:1398
 msgid "Lire le clavier en arrière-plan"
 msgstr ""
 
-#: src/hook/menu.cpp:1362
+#: src/hook/menu.cpp:1401
 msgid "Les touches (Échap d'ExitGame comprise) lues même quand la fenêtre d'un autre programme est devant, comme les manettes le sont toujours."
 msgstr ""
 
-#: src/hook/menu.cpp:1375
+#: src/hook/menu.cpp:1433
 msgid "Ce que reçoit le jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:1400
+#: src/hook/menu.cpp:1458
 msgid "Zones mortes et options"
 msgstr ""
 
-#: src/hook/menu.cpp:1412
+#: src/hook/menu.cpp:1470
 #, c-format
 msgid "Volant : %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1412
+#: src/hook/menu.cpp:1470
 msgid "aucun (joueur 1)"
 msgstr ""
 
-#: src/hook/menu.cpp:1418 src/hook/menu.cpp:1423
+#: src/hook/menu.cpp:1476 src/hook/menu.cpp:1481
 msgid "Automatique"
 msgstr ""
 
-#: src/hook/menu.cpp:1420
+#: src/hook/menu.cpp:1478
 #, c-format
 msgid "%s (non connecté)"
 msgstr ""
 
-#: src/hook/menu.cpp:1421
+#: src/hook/menu.cpp:1479
 msgid "Dispositif de retour de force"
 msgstr ""
 
-#: src/hook/menu.cpp:1437
+#: src/hook/menu.cpp:1495
 #, c-format
 msgid "Effets joués sur : %s%s"
 msgstr ""
 
-#: src/hook/menu.cpp:1437
+#: src/hook/menu.cpp:1495
 msgid "aucun"
 msgstr ""
 
-#: src/hook/menu.cpp:1438
+#: src/hook/menu.cpp:1496
 msgid " (le choisi n'est pas branché : automatique)"
 msgstr ""
 
-#: src/hook/menu.cpp:1441
+#: src/hook/menu.cpp:1499
 msgid "Force"
 msgstr ""
 
-#: src/hook/menu.cpp:1444
+#: src/hook/menu.cpp:1502
 msgid "Inverser le sens"
 msgstr ""
 
-#: src/hook/menu.cpp:1449
+#: src/hook/menu.cpp:1507
 msgid "vers la gauche"
 msgstr ""
 
-#: src/hook/menu.cpp:1449
+#: src/hook/menu.cpp:1507
 msgid "vers la droite"
 msgstr ""
 
-#: src/hook/menu.cpp:1449
+#: src/hook/menu.cpp:1507
 msgid "aucune"
 msgstr ""
 
-#: src/hook/menu.cpp:1450
+#: src/hook/menu.cpp:1508
 msgid "Force demandée par le jeu :"
 msgstr ""
 
-#: src/hook/menu.cpp:1452
+#: src/hook/menu.cpp:1510
 msgid "Réglages enregistrés dans [Config] de controls.ini (FFB_Device, FFB_Strength, FFB_Invert)."
 msgstr ""
 
-#: src/hook/menu.cpp:1468
+#: src/hook/menu.cpp:1526
 msgid "Original"
 msgstr ""
 
-#: src/hook/menu.cpp:1468
+#: src/hook/menu.cpp:1526
 msgid "4:3 bandes noires"
 msgstr ""
 
-#: src/hook/menu.cpp:1468
+#: src/hook/menu.cpp:1526
 msgid "16:9 bandes noires"
 msgstr ""
 
-#: src/hook/menu.cpp:1468
+#: src/hook/menu.cpp:1526
 msgid "4:3 étiré"
 msgstr ""
 
-#: src/hook/menu.cpp:1469
+#: src/hook/menu.cpp:1527
 msgid "16:9 étiré"
 msgstr ""
 
-#: src/hook/menu.cpp:1469
+#: src/hook/menu.cpp:1527
 msgid "4:3 recadré"
 msgstr ""
 
-#: src/hook/menu.cpp:1469
+#: src/hook/menu.cpp:1527
 msgid "16:9 recadré"
 msgstr ""
 
-#: src/hook/menu.cpp:1470
+#: src/hook/menu.cpp:1528
 msgid "Fenêtre (pixels carrés)"
 msgstr ""
 
-#: src/hook/menu.cpp:1470
+#: src/hook/menu.cpp:1528
 msgid "Fenêtre étirée"
 msgstr ""
 
-#: src/hook/menu.cpp:1471
+#: src/hook/menu.cpp:1529
 msgid "Plein écran"
 msgstr ""
 
-#: src/hook/menu.cpp:1471
+#: src/hook/menu.cpp:1529
 msgid "Plein écran étiré"
 msgstr ""
 
-#: src/hook/menu.cpp:1472
+#: src/hook/menu.cpp:1530
 msgid "Plein écran fenêtré (sans bordure)"
 msgstr ""
 
-#: src/hook/menu.cpp:1472
+#: src/hook/menu.cpp:1530
 msgid "Plein écran fenêtré étiré"
 msgstr ""
 
-#: src/hook/menu.cpp:1486
+#: src/hook/menu.cpp:1544
 msgid "Rapport d'aspect"
 msgstr ""
 
-#: src/hook/menu.cpp:1496
+#: src/hook/menu.cpp:1554
 msgid "Position du recadrage"
 msgstr ""
 
-#: src/hook/menu.cpp:1497
+#: src/hook/menu.cpp:1555
 msgid "-100 : à gauche ou en haut, 0 : au milieu, 100 : à droite ou en bas."
 msgstr ""
 
-#: src/hook/menu.cpp:1498
+#: src/hook/menu.cpp:1556
 msgid "Courber les parties coupées sur les bords"
 msgstr ""
 
-#: src/hook/menu.cpp:1502
+#: src/hook/menu.cpp:1560
 msgid "Milieu non déformé"
 msgstr ""
 
-#: src/hook/menu.cpp:1504
+#: src/hook/menu.cpp:1562
 msgid "Rayon de courbure"
 msgstr ""
 
-#: src/hook/menu.cpp:1506
+#: src/hook/menu.cpp:1564
 msgid "Toute l'image reste visible : le milieu (en pourcentage du cadre) tel que recadré, les parties que le recadrage couperait resserrées sur les bords comme sur un cylindre vu de face. Un petit rayon courbe fort au bord, un grand resserre uniformément."
 msgstr ""
 
-#: src/hook/menu.cpp:1510
+#: src/hook/menu.cpp:1568
 msgid "Courbure seulement quand windowsloader recopie l'image (PRESENT = GDI) : ici l'image est seulement recadrée."
 msgstr ""
 
-#: src/hook/menu.cpp:1517
+#: src/hook/menu.cpp:1575
 msgid "Original : la forme de la résolution de rendu du jeu. Bandes noires : la forme du cadre, l'image entière dedans à sa forme. Étiré : l'image remplit le cadre, déformée. Recadré : l'image remplit le cadre à sa forme, coupée sur les côtés (ou en haut et en bas)."
 msgstr ""
 
-#: src/hook/menu.cpp:1522
+#: src/hook/menu.cpp:1580
 msgid "Mode d'affichage"
 msgstr ""
 
-#: src/hook/menu.cpp:1525
+#: src/hook/menu.cpp:1583
 msgid "Plein écran : l'écran passe à la taille de l'image du jeu. Plein écran fenêtré : une fenêtre sans bordure couvre l'écran, à la résolution du bureau. F11 ou Alt+Entrée : fenêtre / plein écran."
 msgstr ""
 
-#: src/hook/menu.cpp:1529
+#: src/hook/menu.cpp:1587
 msgid "Numéro de l'image dans la barre de titre"
 msgstr ""
 
-#: src/hook/menu.cpp:1532
+#: src/hook/menu.cpp:1590
 msgid "À côté des images par seconde : un jeu bloqué n'affiche plus d'images, son numéro ne change plus."
 msgstr ""
 
-#: src/hook/menu.cpp:1535
+#: src/hook/menu.cpp:1593
 msgid "Le jeu continue quand une autre fenêtre passe devant"
 msgstr ""
 
-#: src/hook/menu.cpp:1538
+#: src/hook/menu.cpp:1596
 msgid "Le jeu n'apprend pas que sa fenêtre a perdu la main, comme sur une borne. Décoché : certains jeux (Sega Rally 3, Battle Gear 4) se mettent en pause jusqu'à un clic sur leur fenêtre."
 msgstr ""
 
-#: src/hook/menu.cpp:1541
+#: src/hook/menu.cpp:1599
 msgid "Toujours"
 msgstr ""
 
-#: src/hook/menu.cpp:1541
+#: src/hook/menu.cpp:1599
 msgid "Jamais"
 msgstr ""
 
-#: src/hook/menu.cpp:1544
+#: src/hook/menu.cpp:1602
 msgid "Synchronisation verticale"
 msgstr ""
 
-#: src/hook/menu.cpp:1547
+#: src/hook/menu.cpp:1605
 msgid "Toujours : chaque image attend le rafraîchissement de l'écran, même si le jeu n'en demande pas (plus de déchirure, un jeu trop rapide tenu au rythme de l'écran). Direct3D 11 aussitôt, Direct3D 9 au prochain lancement. Gardé par « Sauvegarder » (VSYNC)."
 msgstr ""
 
-#: src/hook/menu.cpp:1557 src/hook/menu.cpp:1573
+#: src/hook/menu.cpp:1615 src/hook/menu.cpp:1631
 msgid "Native"
 msgstr ""
 
-#: src/hook/menu.cpp:1565
+#: src/hook/menu.cpp:1623
 msgid "Résolution interne"
 msgstr ""
 
-#: src/hook/menu.cpp:1581
+#: src/hook/menu.cpp:1639
 msgid ""
 "Taille de calcul et de rendu du jeu, avant l'aspect et le mode.\n"
 "Prise en compte au prochain lancement."
 msgstr ""
 
-#: src/hook/menu.cpp:1583
+#: src/hook/menu.cpp:1641
 msgid "Pas encore prise en charge pour ce jeu."
 msgstr ""
 
-#: src/hook/menu.cpp:1585
+#: src/hook/menu.cpp:1643
 #, c-format
 msgid "Rendu actuel : %dx%d (%s). Prise en compte au prochain lancement."
 msgstr ""
 
-#: src/hook/menu.cpp:1586
+#: src/hook/menu.cpp:1644
 msgid "réglages"
 msgstr ""
 
-#: src/hook/menu.cpp:1586
+#: src/hook/menu.cpp:1644
 msgid "réglage du jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:1587
+#: src/hook/menu.cpp:1645
 msgid "Gardé par « Sauvegarder » dans [Display] du fichier de réglages."
 msgstr ""
 
-#: src/hook/menu.cpp:1599
+#: src/hook/menu.cpp:1657
 #, c-format
 msgid "Rien n'est sauvegardé : impossible d'écrire dans le dossier d'écriture %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1607 src/hook/menu.cpp:1620 src/hook/menu.cpp:1881 src/launcher/picker.cpp:721
+#: src/hook/menu.cpp:1665 src/hook/menu.cpp:1678 src/hook/menu.cpp:1941 src/launcher/picker.cpp:721
 #, c-format
 msgid "Impossible d'écrire %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1609
+#: src/hook/menu.cpp:1667
 msgid "Pas de jeu reconnu"
 msgstr ""
 
-#: src/hook/menu.cpp:1614
+#: src/hook/menu.cpp:1672
 msgid "Pas de fichier de réglages (lancé sans windowsloader.exe)"
 msgstr ""
 
-#: src/hook/menu.cpp:1620
+#: src/hook/menu.cpp:1678
 #, c-format
 msgid "Enregistré dans %s (ce jeu seulement)"
 msgstr ""
 
-#: src/hook/menu.cpp:1620
+#: src/hook/menu.cpp:1678
 #, c-format
 msgid "Enregistré dans %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1629
+#: src/hook/menu.cpp:1687
 msgid "Sauvegarder"
 msgstr ""
 
-#: src/hook/menu.cpp:1634
+#: src/hook/menu.cpp:1692
 msgid "Sauvegarder pour ce jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:1652 src/hook/menu.cpp:1657
+#: src/hook/menu.cpp:1710 src/hook/menu.cpp:1715
 #, c-format
 msgid "Réglages : %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1679
+#: src/hook/menu.cpp:1737
 #, c-format
 msgid "%s est en pause."
 msgstr ""
 
-#: src/hook/menu.cpp:1696
+#: src/hook/menu.cpp:1754
 #, c-format
 msgid "Redirection d'écriture active, dossier : %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1703 src/hook/menu.cpp:2185
+#: src/hook/menu.cpp:1761 src/hook/menu.cpp:2245
 msgid "Impossible d'écrire dans le dossier d'écriture"
 msgstr ""
 
-#: src/hook/menu.cpp:1705 src/hook/menu.cpp:2188
+#: src/hook/menu.cpp:1763 src/hook/menu.cpp:2248
 msgid "Rien n'est sauvegardé : les réglages et les sauvegardes des jeux sont lus dans les dossiers habituels et ne sont pas écrits."
 msgstr ""
 
-#: src/hook/menu.cpp:1716
+#: src/hook/menu.cpp:1774
 #, c-format
 msgid "%s, le fichier lu, est plus ancien que %s : les changements faits dans celui-ci depuis ne sont pas lus. Copiez-le par-dessus, ou modifiez celui du dossier d'écriture."
 msgstr ""
 
-#: src/hook/menu.cpp:1722
+#: src/hook/menu.cpp:1780
 msgid "Reprendre (Tab)"
 msgstr ""
 
-#: src/hook/menu.cpp:1727
+#: src/hook/menu.cpp:1785
 #, c-format
 msgid "Image %dx%d, fenêtre %ldx%ld."
 msgstr ""
 
-#: src/hook/menu.cpp:1732
+#: src/hook/menu.cpp:1790
 msgid "Quitter"
 msgstr ""
 
-#: src/hook/menu.cpp:1735
+#: src/hook/menu.cpp:1793
 msgid "Quitter le jeu ?"
 msgstr ""
 
-#: src/hook/menu.cpp:1782
+#: src/hook/menu.cpp:1840
 msgid "Cartes"
 msgstr ""
 
-#: src/hook/menu.cpp:1786
+#: src/hook/menu.cpp:1844
 #, c-format
 msgid "%s (%s du jeu)"
 msgstr ""
 
-#: src/hook/menu.cpp:1789 src/hook/menu.cpp:1791
+#: src/hook/menu.cpp:1847 src/hook/menu.cpp:1849
 msgid "Émulée"
 msgstr ""
 
-#: src/hook/menu.cpp:1796
+#: src/hook/menu.cpp:1854
 #, c-format
 msgid "Vraie carte sur %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1808
+#: src/hook/menu.cpp:1866
 msgid "Au prochain lancement. Émulée : windowsloader joue la carte. Un port du PC : le jeu parle à la vraie carte branchée dessus ([Emulation] EMULATE_JVS ou EMULATE_DRIVEBOARD = false, [Paths] JVS_PATH ou SERIAL_n_PATH)."
 msgstr ""
 
-#: src/hook/menu.cpp:1823 src/launcher/picker.cpp:743
+#: src/hook/menu.cpp:1881 src/launcher/picker.cpp:743
 #, c-format
 msgid "[%s] de %s, pour ce jeu seulement"
 msgstr ""
 
-#: src/hook/menu.cpp:1824
+#: src/hook/menu.cpp:1882
 msgid "(pas de fichier)"
 msgstr ""
 
-#: src/hook/menu.cpp:1828
+#: src/hook/menu.cpp:1886
 msgid "Aucune option pour ce jeu."
 msgstr ""
 
-#: src/hook/menu.cpp:1840
+#: src/hook/menu.cpp:1900
 msgid "(au prochain lancement)"
 msgstr ""
 
-#: src/hook/menu.cpp:1861
+#: src/hook/menu.cpp:1921
 msgid "Des changements ne prendront effet qu'au prochain lancement du jeu : enregistrez-les (« Sauvegarder » ou « Sauvegarder pour ce jeu »), puis relancez le jeu."
 msgstr ""
 
-#: src/hook/menu.cpp:1870
+#: src/hook/menu.cpp:1930
 msgid "Le serveur précédent s'arrête encore : réessayez dans un instant."
 msgstr ""
 
-#: src/hook/menu.cpp:1877 src/hook/menu.cpp:1985
+#: src/hook/menu.cpp:1937 src/hook/menu.cpp:2045
 msgid "Pas de fichier de réglages (lancé sans windowsloader.exe) : pour cette fois seulement"
 msgstr ""
 
-#: src/hook/menu.cpp:1879
+#: src/hook/menu.cpp:1939
 #, c-format
 msgid "[Outputs] OUTPUTS_NETWORK = %s, enregistré dans %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1894
+#: src/hook/menu.cpp:1954
 msgid "Envoyer les sorties réseau (OUTPUTS_NETWORK)"
 msgstr ""
 
-#: src/hook/menu.cpp:1903
+#: src/hook/menu.cpp:1963
 #, c-format
 msgid "Sorties réseau actives : port TCP %d, %d client(s) connecté(s), début annoncé à 127.0.0.1:%d (UDP)."
 msgstr ""
 
-#: src/hook/menu.cpp:1906
+#: src/hook/menu.cpp:1966
 #, c-format
 msgid "Sorties réseau actives : port TCP %d, %d client(s) connecté(s)."
 msgstr ""
 
-#: src/hook/menu.cpp:1909
+#: src/hook/menu.cpp:1969
 #, c-format
 msgid "Sorties réseau : ouverture du port TCP %d..."
 msgstr ""
 
-#: src/hook/menu.cpp:1911
+#: src/hook/menu.cpp:1971
 #, c-format
 msgid "Sorties réseau coupées : le port TCP %d est déjà pris par un autre programme."
 msgstr ""
 
-#: src/hook/menu.cpp:1913
+#: src/hook/menu.cpp:1973
 #, c-format
 msgid "Sorties réseau coupées : le port TCP %d n'a pas pu être ouvert (erreur %d)."
 msgstr ""
 
-#: src/hook/menu.cpp:1915
+#: src/hook/menu.cpp:1975
 msgid "Sorties réseau coupées. Les valeurs ci-dessous sont celles que le jeu donne."
 msgstr ""
 
-#: src/hook/menu.cpp:1916
+#: src/hook/menu.cpp:1976
 msgid "Lignes « nom = valeur » terminées par \\r, comme MAME (BackForceFeeder, MAMEHooker)."
 msgstr ""
 
-#: src/hook/menu.cpp:1932
+#: src/hook/menu.cpp:1992
 msgid "Type"
 msgstr ""
 
-#: src/hook/menu.cpp:1933
+#: src/hook/menu.cpp:1993
 msgid "Valeur"
 msgstr ""
 
-#: src/hook/menu.cpp:1934
+#: src/hook/menu.cpp:1994
 msgid "Description"
 msgstr ""
 
-#: src/hook/menu.cpp:1957
+#: src/hook/menu.cpp:2017
 msgid "Ce jeu n'envoie ni lampes ni carte moteur pour l'instant."
 msgstr ""
 
-#: src/hook/menu.cpp:1962
+#: src/hook/menu.cpp:2022
 #, c-format
 msgid "windowsloader %s %s (%d bits)"
 msgstr ""
 
-#: src/hook/menu.cpp:1963
+#: src/hook/menu.cpp:2023
 msgid "Benjamin Maurin - njz3, licence GPL v3."
 msgstr ""
 
-#: src/hook/menu.cpp:1965
+#: src/hook/menu.cpp:2025
 msgid "Avec :"
 msgstr ""
 
-#: src/hook/menu.cpp:1967
+#: src/hook/menu.cpp:2027
 msgid "MinHook, Tsuda Kageyu (BSD 2 clauses)"
 msgstr ""
 
-#: src/hook/menu.cpp:1970
+#: src/hook/menu.cpp:2030
 msgid "Conventions de linuxloader : controls.ini, menu Tab, mode agent."
 msgstr ""
 
-#: src/hook/menu.cpp:1975
+#: src/hook/menu.cpp:2035
 msgid "Langue"
 msgstr ""
 
-#: src/hook/menu.cpp:1978
+#: src/hook/menu.cpp:2038
 msgid "Langue de l'interface"
 msgstr ""
 
-#: src/hook/menu.cpp:1983
+#: src/hook/menu.cpp:2043
 #, c-format
 msgid "[Launcher] LANGUAGE = %s, enregistré dans %s"
 msgstr ""
 
-#: src/hook/menu.cpp:1991
+#: src/hook/menu.cpp:2051
 msgid "Les textes des jeux décrits au lancement (sorties réseau) changent de langue au prochain lancement. Une autre langue : un fichier lang\\<code>.po à côté du lanceur (voir README.md)."
 msgstr ""
 
-#: src/hook/menu.cpp:1997 src/launcher/picker.cpp:973
+#: src/hook/menu.cpp:2057 src/launcher/picker.cpp:973
 msgid "Journal"
 msgstr ""
 
-#: src/hook/menu.cpp:2006
+#: src/hook/menu.cpp:2066
 msgid "Écrire le journal (windowsloader.log)"
 msgstr ""
 
-#: src/hook/menu.cpp:2011
+#: src/hook/menu.cpp:2071
 #, c-format
 msgid "[Launcher] LOG = %s, enregistré dans %s : au prochain lancement"
 msgstr ""
 
-#: src/hook/menu.cpp:2014
+#: src/hook/menu.cpp:2074
 msgid "Pas de fichier de réglages (lancé sans windowsloader.exe) : non enregistré"
 msgstr ""
 
-#: src/hook/menu.cpp:2020
+#: src/hook/menu.cpp:2080
 msgid "Le journal, pour le débogage : à côté du lanceur, ou dans le dossier d'écriture quand il y en a un, refait à chaque lancement ; le précédent gardé dans windowsloader.old.log."
 msgstr ""
 
-#: src/hook/menu.cpp:2066
+#: src/hook/menu.cpp:2126
 msgid "Affichage"
 msgstr ""
 
-#: src/hook/menu.cpp:2067 src/launcher/picker.cpp:736
+#: src/hook/menu.cpp:2127 src/launcher/picker.cpp:736
 msgid "Options du jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:2068
+#: src/hook/menu.cpp:2128
 msgid "Contrôles"
 msgstr ""
 
-#: src/hook/menu.cpp:2070
+#: src/hook/menu.cpp:2130
 msgid "Jeu"
 msgstr ""
 
-#: src/hook/menu.cpp:2071
+#: src/hook/menu.cpp:2131
 msgid "Sorties réseau"
 msgstr ""
 
-#: src/hook/menu.cpp:2072
+#: src/hook/menu.cpp:2132
 msgid "À propos"
 msgstr ""
 
@@ -1854,7 +1858,7 @@ msgstr ""
 msgid "Carte LED 837-15070 (mode Cabinet) : LED %d, %s, 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/alls.cpp:1343 src/hook/games/alls.cpp:1352 src/hook/games/rawthrills.cpp:1569 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:269
+#: src/hook/games/alls.cpp:1343 src/hook/games/alls.cpp:1352 src/hook/games/rawthrills.cpp:1646 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:269
 msgid "intensité (0-255)"
 msgstr ""
 
@@ -1950,91 +1954,91 @@ msgstr ""
 msgid "Carte du moteur du volant"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1556
+#: src/hook/games/rawthrills.cpp:1633
 msgid "Lampe du bouton START"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1556
+#: src/hook/games/rawthrills.cpp:1633
 msgid "Lumière 1 (non vue au test)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1556
+#: src/hook/games/rawthrills.cpp:1633
 msgid "Lampe du bouton VIEW"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1557
+#: src/hook/games/rawthrills.cpp:1634
 msgid "Lumière 3 (non vue au test)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1557
+#: src/hook/games/rawthrills.cpp:1634
 msgid "Plaque (Plate)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1557
+#: src/hook/games/rawthrills.cpp:1634
 msgid "Lampe du bouton TUNES"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1558
+#: src/hook/games/rawthrills.cpp:1635
 msgid "Leader"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1558
+#: src/hook/games/rawthrills.cpp:1635
 msgid "Haut (Top) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1558
+#: src/hook/games/rawthrills.cpp:1635
 msgid "Haut (Top) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1558
+#: src/hook/games/rawthrills.cpp:1635
 msgid "Haut (Top) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1559
+#: src/hook/games/rawthrills.cpp:1636
 msgid "Tableau de bord (Dash) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1559
+#: src/hook/games/rawthrills.cpp:1636
 msgid "Caisson (Subwoofer) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1559
+#: src/hook/games/rawthrills.cpp:1636
 msgid "Caisson (Subwoofer) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1560
+#: src/hook/games/rawthrills.cpp:1637
 msgid "Caisson (Subwoofer) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1560
+#: src/hook/games/rawthrills.cpp:1637
 msgid "Tableau de bord (Dash) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1560
+#: src/hook/games/rawthrills.cpp:1637
 msgid "Tableau de bord (Dash) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1561
+#: src/hook/games/rawthrills.cpp:1638
 msgid "Compteur (Speedo, 48 LED)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1561
+#: src/hook/games/rawthrills.cpp:1638
 msgid "Feu de frein (Brake, 32 LED)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1562
+#: src/hook/games/rawthrills.cpp:1639
 msgid "Échappement (Tailpipe) 1, 16 LED"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1562
+#: src/hook/games/rawthrills.cpp:1639
 msgid "Échappement (Tailpipe) 2, 16 LED"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1566
+#: src/hook/games/rawthrills.cpp:1643
 msgid "la carte LED série (LedDisplay)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1569
+#: src/hook/games/rawthrills.cpp:1646
 msgid "part des LED allumées (0-255)"
 msgstr ""
 
