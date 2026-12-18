@@ -112,7 +112,8 @@ static void usage(void)
         "  --debug          start the game under the launcher as its debugger ([Launcher] DEBUG): the DLLs it loads,\n"
         "                   its errors and a crash, in <log>.debug.log, a minidump in <log>.crash.dmp\n"
         "  --agent          drive the game over stdin/stdout (linuxloader's agent protocol); messages go to stderr\n"
-        "  --controllers    with --agent: the controllers are read and get the force feedback too (opens vJoy)\n"
+        "  --controllers, --agent-inputs  with --agent: the controllers are read and get the force feedback\n"
+        "                   too (opens vJoy)\n"
         "  -c, --config <file>  settings file (default: windowsloader.ini next to this launcher, or the game's\n"
         "                   <short name>.ini beside it when there is one)\n"
         "  --set SECTION.KEY=VALUE  overrides one setting of the file, e.g. --set Display.ASPECT_RATIO=4:3_CROP\n"
@@ -1119,7 +1120,7 @@ int wmain(int argc, wchar_t **argv)
             g_quiet = 1;
         else if (!wcscmp(a, L"--debug"))
             debugArg = 1;
-        else if (!wcscmp(a, L"--controllers"))
+        else if (!wcscmp(a, L"--controllers") || !wcscmp(a, L"--agent-inputs")) // linuxloader's name
             controllers = 1;
         else if ((!wcscmp(a, L"-c") || !wcscmp(a, L"--config")) && hasValue)
             configArg = argv[++i];

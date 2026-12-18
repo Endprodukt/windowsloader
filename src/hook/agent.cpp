@@ -30,7 +30,19 @@
 //   release INPUT|all      give it back to the controllers
 //   get INPUT              "value RAW"
 //   ffb                    the force feedback since the last ffb: "ffb N", then N lines
-//                          "FRAME Steering constant FORCE", FORCE -1..1, > 0 pushing left
+//                          "FRAME Steering EFFECT VALUE", a line each time an effect changes, as
+//                          linuxloader's: constant (-1..1, > 0 pushing left), selfcenter (the
+//                          spring's stiffness, -1..1, < 0 pushing away), damper (0..1), vibrate
+//                          (0..1), centre (the spring's centre, -1..1, > 0 to the left)
+//   ffb's lines and tel's keys are linuxloader's: a change under 0.0005 is not a line.
+//   tel [KEY,KEY...]       one JSON line, linuxloader's telemetry: frame, fps (since the previous
+//                          tel at least 250 ms before, whatever its keys), game (short name), title, switches, analog and coins (null: the JVS
+//                          board's own, linuxloader's), inputs ({"NAME": RAW...}, as get),
+//                          ffb ({"constant", "selfcenter", "damper", "vibrate", "centre"}: constant is
+//                          the force played as a constant one, a game's own spring or sine made of
+//                          forces included), outputs
+//                          ({"name": value...}, the network outputs' last values, null when none
+//                          came yet, kept without OUTPUTS_NETWORK too); with KEYs, those alone
 //   menu [on|off]          open or close the settings menu; "menu open" or "menu closed"
 //   menu tab N             show its page N (0 game, 1 controls, 2 display, 3 force feedback, 4 about,
 //                          5 game options, 6 network outputs)
@@ -56,9 +68,146 @@
 #include "inputs.h"
 #include "log.h"
 #include "menu.h"
+#include "outputs.h"
 #include "wlshared.h"
 
 static HANDLE g_pipe = INVALID_HANDLE_VALUE;
+
+static void answer(const char *fmt, ...);
+
+// "tel": a key is given when no list is, or when it is one of the list's (commas between them)
+static int wanted(const char *keys, const char *key)
+{
+    if (!keys[0])
+        return 1;
+    size_t length = strlen(key);
+    for (const char *p = keys; (p = strstr(p, key)) != NULL; p += length)
+        if ((p == keys || p[-1] == ',') && (p[length] == ',' || !p[length]))
+            return 1;
+    return 0;
+}
+
+struct Json
+{
+    char text[32768];
+    size_t n;
+    int first;
+};
+
+static void add(Json *j, const char *fmt, ...)
+{
+    if (j->n >= sizeof j->text)
+        return;
+    va_list ap;
+    va_start(ap, fmt);
+    int k = vsnprintf(j->text + j->n, sizeof j->text - j->n, fmt, ap);
+    va_end(ap);
+    j->n = k < 0 ? sizeof j->text : j->n + (size_t)k;
+}
+
+// A string, its quotes and backslashes escaped, control characters dropped
+static void add_string(Json *j, const char *s)
+{
+    add(j, "\"");
+    for (; s && *s; s++)
+        if (*s == '"' || *s == '\\')
+            add(j, "\\%c", *s);
+        else if ((unsigned char)*s >= 0x20)
+            add(j, "%c", *s);
+    add(j, "\"");
+}
+
+static int key(Json *j, const char *keys, const char *name)
+{
+    if (!wanted(keys, name))
+        return 0;
+    add(j, j->first ? "\"%s\":" : ",\"%s\":", name);
+    j->first = 0;
+    return 1;
+}
+
+static void telemetry(const char *keys)
+{
+    static Json j;
+    j.n = 0;
+    j.first = 1;
+    add(&j, "{");
+    // The rate over the time since a tel at least 250 ms before: two close ones keep the last rate
+    static unsigned lastFrames;
+    static LARGE_INTEGER last, frequency;
+    static double fps;
+    unsigned frames = wl_d3d9_frames();
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    if (!frequency.QuadPart)
+        QueryPerformanceFrequency(&frequency);
+    double seconds = last.QuadPart ? (double)(now.QuadPart - last.QuadPart) / (double)frequency.QuadPart : 0;
+    if (!last.QuadPart || seconds >= 0.25)
+    {
+        if (last.QuadPart)
+            fps = (frames - lastFrames) / seconds;
+        lastFrames = frames;
+        last = now;
+    }
+    if (key(&j, keys, "frame"))
+        add(&j, "%u", frames);
+    if (key(&j, keys, "fps"))
+        add(&j, "%.2f", fps);
+    if (key(&j, keys, "game"))
+        add_string(&j, wl_game_name());
+    if (key(&j, keys, "title"))
+        add_string(&j, wl_game_title());
+    if (key(&j, keys, "switches"))
+        add(&j, "null");
+    if (key(&j, keys, "analog"))
+        add(&j, "null");
+    if (key(&j, keys, "coins"))
+        add(&j, "null");
+    if (key(&j, keys, "inputs"))
+    {
+        add(&j, "{");
+        for (int i = 0; i < wl_inputs_count(); i++)
+        {
+            add(&j, i ? "," : "");
+            add_string(&j, wl_input_at(i)->name);
+            add(&j, ":%d", wl_input_get(wl_input_at(i)));
+        }
+        add(&j, "}");
+    }
+    if (key(&j, keys, "ffb"))
+    {
+        WlFfbEffects e;
+        wl_ffb_get_effects(&e, NULL);
+        add(&j, "{\"constant\":%.4f,\"selfcenter\":%.4f,\"damper\":%.4f,\"vibrate\":%.4f,\"centre\":%.4f}", wl_ffb_get(NULL), e.spring, e.damper,
+            e.vibration, e.springCentre);
+    }
+    if (key(&j, keys, "outputs"))
+    {
+        static WlOutputInfo list[256];
+        int n = wl_outputs_list(list, 256), shown = 0;
+        add(&j, "{");
+        for (int i = 0; i < n; i++)
+        {
+            if (!strncmp(list[i].name, "mame_", 5)) // as linuxloader's: mame_start's game is "game"
+                continue;
+            add(&j, shown++ ? "," : "");
+            add_string(&j, list[i].name);
+            if (list[i].known)
+                add(&j, ":%d", list[i].value);
+            else
+                add(&j, ":null");
+        }
+        add(&j, "}");
+    }
+    add(&j, "}\n");
+    if (j.n >= sizeof j.text) // cut: said rather than sent broken
+    {
+        answer("err tel: more than %u bytes, ask fewer keys", (unsigned)sizeof j.text);
+        return;
+    }
+    DWORD written;
+    WriteFile(g_pipe, j.text, (DWORD)j.n, &written, NULL);
+}
 
 static void answer(const char *fmt, ...)
 {
@@ -205,8 +354,10 @@ static void command(char *line)
         int n = wl_ffb_drain(events, 512);
         answer("ffb %d", n);
         for (int i = 0; i < n; i++)
-            answer("%u Steering constant %.4f", events[i].frame, events[i].force);
+            answer("%u Steering %s %.4f", events[i].frame, wl_ffb_effect_names[events[i].effect], events[i].force);
     }
+    else if (!strcmp(line, "tel"))
+        telemetry(a1);
     else if (!strcmp(line, "menu"))
     {
         if (!strcmp(a1, "tab"))
