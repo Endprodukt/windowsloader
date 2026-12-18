@@ -53,18 +53,22 @@ game, is in [GAMES.md](GAMES.md); how to use it, in [README.md](README.md). The 
 
 The same names as linuxloader's, so that BackForceFeeder finds them everywhere:
 
-- `Lamp` + the use, in CamelCase: `LampStart`, `LampView1`, `LampBoost`, `LampBrake`. These are Supermodel's names,
-  not MAME's (`Start_lamp`).
+- `Lamp` + the use, in CamelCase: `LampStart`, `LampView1`, `LampBoost`, `LampBrake`. `LampStart`, `LampView1` to
+  `LampView4` and `LampLeader` are Supermodel's names, not MAME's (`Start_lamp`); the others follow their style.
 - The same use has the same name in every game: the nitro's lamp is `LampBoost`.
-- Then the place, the colour or the number: `LampRingTop`, `LampSideRed`, `LampView2`. `L` and `R` for left and
-  right: `LampDriverL`. A single view button's is `LampView1`. `LampLeader` is either of the driver's lamps.
+- Then the place, the colour or the number: `LampRingTop`, `LampSideRed`, `LampView2`. `L` and `R` for a side of the
+  cabinet: `LampDriverL`; a direction button's is `LampLeft`, `LampRight`. A single view button's is `LampView1`.
+  `LampLeader` is either of the driver's lamps.
 - What is not a lamp has no `Lamp`: `CoinMeter`.
-- `RawLamps` and `lampN` stay sent beside the names, unchanged: settings rely on them. A name once released does
-  not change either.
-- Name only what is known, from the game's output test or its code. The rest stays `lampN`.
+- `RawLamps` and `lampN` stay sent beside the names, unchanged: settings rely on them. A name once released does not
+  change either.
+- The value is 0 or 1; the brightness, where the game gives it, goes apart (`brightStart`). In linuxloader a lamp may
+  have its brightness, 0 to 255, under its own name (Cruis'n Blast).
+- Name only what is known, from the game's output test or its code. Without a known use: the label of the game's test
+  (`LampRed1`), or `LampCabinet1` for a lamp of the cabinet. The rest stays `lampN`.
 - Taken in linuxloader, to use again for the same uses: `LampHead`, `LampKeypad`, `LampSeat`, `LampUp`, `LampDown`,
-  `LampLeft`, `LampRight`, `LampRed1` and `2`, `LampBlue1` and `2`, `LampSpeakerRed`, `Green` and `Blue`,
-  `LampTailA` and `B`, `LampTailpipe`, `LampIntrude`, `LampCabinet1` and `2`, `LampRing1` to `4`, `Lamp3D`,
+  `LampLeft`, `LampRight`, `LampRed1` and `2`, `LampBlue1` and `2`, `LampSpeakerRed`, `Green` and `Blue`, `LampTailA`
+  and `B`, `LampTailpipe` (`White`, `Blue`), `LampIntrude`, `LampCabinet1` and `2`, `LampRing1` to `4`, `Lamp3D`,
   `LampTunes`, `LampTopSpeaker`, `LampDashRed`, `Orange` and `Blue`, `LampTopRed`, `White` and `Blue`.
 - A lamp gets its name with `wl_outputs_lamp_outputs` (`outputs.h`); list the names in the game's sheet in GAMES.md.
 
