@@ -1284,7 +1284,7 @@ msgid "Chocs (%)"
 msgstr ""
 
 #: src/common/gameoptions.cpp:717
-msgid "Les murs et les voitures touchés, de leur côté ; ce qu'on renverse ; une voiture qui pousse sur le côté ; le frottement le long d'un mur."
+msgid "Les murs et les voitures touchés, de leur côté ; les bornes, lampadaires et barrières renversés ; une voiture qui pousse sur le côté ; le frottement le long d'un mur."
 msgstr ""
 
 #: src/common/gameoptions.cpp:719

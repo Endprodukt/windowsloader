@@ -354,6 +354,13 @@ To decide:
     through the whole picture (d3d8to9_scale.cpp's g_frame3D, a frame late), their loading screens kept at
     the game's shape. Seen in the three games at 21:9: fly-in, countdown, race and finish wide, continue and
     results screens in the middle.
+  - The Fast and the Furious' tour results after a race (the S.F. Tour picture: 1ST, time, damage bonus,
+    track record) were drawn wide (seen by the user 2026-12-18): the start's and finish's modes counted any
+    vertex shader's draw or not pretransformed draw through the whole picture as a 3D view. Now only a
+    shader whose position row was found (the game's 3D shaders) or a fixed function draw through a
+    perspective projection (its _34 not 0). Seen again in the agent at 21:9: countdown, race and finish wide
+    in all three games, their continue, name and highscore screens in the middle. Not checked: the tour
+    results themselves (shown after a won race only; the agent comes in last).
 - **Drift: dark patches with hard edges in the sky at 21:9** (fixed 2026-12-17, seen by the user at Takayama):
   the game draws a picture of its own render target (512x512) as a 435 pixel square that slides across the
   screen; the wide race's HUD rule put it at the left edge while its middle was in the left third, in the
@@ -385,6 +392,21 @@ To decide:
     the agent, its three Start presses logged as nitro.
   - Not checked: that the light knocks are the things run over (cones, bins): only their count seen (17 to 30
     in a two minute race of the agent, which hits the walls a lot).
+  - Things of the track hit (2026-12-18, the user: hydrants, lamps, barriers gave nothing): each game's own
+    signal, CarFields' objects. The Fast and the Furious: the HUD's TOTAL DAMAGE, 0x5af080 (copied from the
+    player's +0x1fc, which 0x43f132, 0x43f1ea and 0x43f46a raise for the player's car only: 61 a bin, 280 to
+    829 a lamp or a sign, 5000 the big ones); its rise sets the strength (0.35 to 1). Drift and SuperCars:
+    the things' reaction scripts (the keywords explode, fly, sound, knockdown, poleshake...: Drift's table at
+    0x53aef8, SuperCars' at 0x73b838) play their "sound" with a hold-back, writing the frame it ends at to
+    0x59b24c (Drift: frame + 3) or 0x4797ba0 (SuperCars: frame + 5 to 14); a change is a hit, played at 0.6.
+    A thud from the side of the jerk of these steps (most hits are head on, nearly no jerk: then a random
+    side, 0.3), out in 120 ms, a 30 ms clatter for 350 ms; the light knock of that step not played on top (a
+    heavy thing's jerk past a knock's still plays a knock with it). Seen in the
+    agent: the counters rise with the shots of the hits (bins, lamps, signs, cones, the chequered barrier,
+    the arrow boards); none of them changes with the player's car standing at the start while the others
+    race (Drift, SuperCars); 9 hits in The Fast and the Furious' race, 17 to 19 in Drift's, the wheel
+    knocked 0.5 to 0.8 after them. Not checked: whether the others' cars hitting things near the player
+    count too in Drift and SuperCars (the scripts run for any car; none seen with the player standing).
   - Changed 2026-12-17 after a drive (no engine at the start, no damping standing, car contacts like small
     things): the start's countdown counted in Drift (mode 11) and SuperCars (12) too, their physics running
     there before GO (only The Fast and the Furious' 12 was); the cars' throttle is 0 until GO in all three, the

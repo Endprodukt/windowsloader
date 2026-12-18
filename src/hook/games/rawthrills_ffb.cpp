@@ -79,6 +79,12 @@ struct CarFields
     float joltFloor;               // m/s, a wheel's jolt below which the suspension's own
     float knock, knockFull;        // m/s per step, a knock's least and full jerk (the cornering's
                                    // and the physics' own below)
+    unsigned objects;              // int, a global changed when the player's car hits a thing of the
+                                   // track (a hydrant, a lamp, a barrier, a cone): The Fast and the
+                                   // Furious' damage in dollars (by the thing's weight, 5000 the big
+                                   // ones), Drift's and SuperCars' frame of the hit's sound (the
+                                   // things' "sound" script command, a few frames held back)
+    int objectsDamage;             // 1: objects counts the damage (its rise the hit's weight)
 };
 
 // The materials (their low 4 bits; 0xB110 the asphalt, 0xB116 the grass, the dirt, seen against
@@ -93,15 +99,15 @@ static const CarFields g_fields[] = {
     // The Fast and the Furious: its car object at 0x971980
     {"The Fast and the Furious", 0x4c874c, 0x432335, {0xa1, 0x4c, 0x87, 0x4c, 0x00}, 5, 0x5ab0ac, 13, 12, {4, 4},
      0x10, 0x01, 0x5c, 0x144, 0x1c0, 0x760, 0, 0, 0x890,
-     0x84c, 0x854, 0x8e4, 0x8e8, 0x838, 0x868, 0x9d0, 0x954, 0x938, 12.0f, 1.0f, 2.5f, 10.0f},
+     0x84c, 0x854, 0x8e4, 0x8e8, 0x838, 0x868, 0x9d0, 0x954, 0x938, 12.0f, 1.0f, 2.5f, 10.0f, 0x5af080, 1},
     // Drift: a heap object
     {"Drift", 0x536b9c, 0x44ec82, {0xa1, 0x9c, 0x6b, 0x53, 0x00}, 5, 0x59a3d0, 12, 11, {3, 6},
      0x1c, 0, 0x7c0, 0x14c, 0, 0, 0x310, 5, 0x90,
-     0x7d8, 0x7e0, 0x7e4, 0x7e8, 0x7f0, 0x844, 0x7b8, 0x87c, 0x82c, 25.0f, 0.4f, 5.0f, 22.0f},
+     0x7d8, 0x7e0, 0x7e4, 0x7e8, 0x7f0, 0x844, 0x7b8, 0x87c, 0x82c, 25.0f, 0.4f, 5.0f, 22.0f, 0x59b24c, 0},
     // SuperCars: a heap object, Drift's fields 0x18 further
     {"SuperCars", 0x702804, 0x450b06, {0x8b, 0x0d, 0x04, 0x28, 0x70, 0x00}, 6, 0x76f1b4, 13, 12, {3, 6},
      0x1c, 0, 0x7d8, 0x14c, 0, 0, 0x310, 6, 0x90,
-     0x7f0, 0x7f8, 0x7fc, 0x800, 0x808, 0x85c, 0x7d0, 0x894, 0x844, 15.0f, 0.5f, 6.0f, 25.0f},
+     0x7f0, 0x7f8, 0x7fc, 0x800, 0x808, 0x85c, 0x7d0, 0x894, 0x844, 15.0f, 0.5f, 6.0f, 25.0f, 0x4797ba0, 0},
 };
 
 static const CarFields *g_car;
@@ -177,6 +183,7 @@ struct Reading
     int wheelMaterial[4];
     int material[8];
     int materials;
+    int objects;  // the things hit's counter (CarFields' objects)
     float boost;  // a double gas or start boost: its rise, 0 none
     int nitro;    // the engine's power raised without such a boost: the nitro
 };
@@ -196,6 +203,7 @@ static int read_car(Reading *r)
         if (!car)
             return 0;
         r->steps = *(const unsigned *)(car + f->steps);
+        r->objects = *(const int *)va(f->objects);
         memcpy(r->velocity, car + f->velocity, sizeof r->velocity);
         const float *m = (const float *)(car + f->matrix); // rows of 4
         for (int i = 0; i < 3; i++)
@@ -292,6 +300,9 @@ static struct
     float landingStrength;
     int bumps;          // light knocks: things run over (cones, signs, bins), a brush with a car
     float bumpSide;
+    int objectHits;     // things of the track hit (the game's own count: a hydrant, a lamp, a barrier)
+    float objectStrength, objectSide;
+    float recentJerk, recentSide; // the strongest jerk of the last steps (fading) and its side: a thing hit's
     int nitros;         // nitros fired
     int wasNitro;
     double kickTotal, joltTotal; // the wheels' knocks (+ to the left) and their shake, summed
@@ -306,8 +317,9 @@ static struct
     unsigned seed;
     float noise;
     float slideSmooth, latSmooth, weightSmooth, airSmooth, rpmSmooth, stillSmooth;
-    int shifts, hits, landings, bumps, nitros;
-    DWORD shiftMs, hitMs, landMs, bumpMs, nitroMs;
+    int shifts, hits, landings, bumps, nitros, objectHits;
+    DWORD shiftMs, hitMs, landMs, bumpMs, nitroMs, objectMs;
+    float objectStrength, objectSide;
     float bumpSide, boostSmooth, nitroSmooth;
     int shiftSign;
     float hitStrength, hitSide, landStrength;
@@ -366,6 +378,7 @@ static void reset_state(void)
     g_car_state.newGearSteps = 0;
     g_car_state.sinceHit = 100;
     g_car_state.sinceBump = 100;
+    g_car_state.recentJerk = 0.0f;
     memset(g_car_state.accel, 0, sizeof g_car_state.accel);
     g_car_state.ground = 0;
     g_car_state.wasNitro = 0;
@@ -447,6 +460,12 @@ static void take(const Reading *r)
         float j[3] = {h[0] - s.accel[0], h[1] - s.accel[1], h[2] - s.accel[2]};
         float jerk = sqrtf(dot3(j, j));
         int rising = r->touching && !p->touching && jerk > 0.5f;
+        s.recentJerk *= powf(0.6f, (float)steps);
+        if (jerk > s.recentJerk)
+        {
+            s.recentJerk = jerk;
+            s.recentSide = clampf(dot3(j, r->right) / (jerk + 1e-6f) * 1.5f, -1.0f, 1.0f);
+        }
         // touching a car or a wall (the car's flag): a jerk from a third of a knock's is a body's blow,
         // heavy (another car's weight), not a thing run over's
         // (at the touch's start only: along a wall the push and the scrape play, not a knock 6 times a second)
@@ -567,6 +586,21 @@ static void take(const Reading *r)
         s.asphalt[side] = weight[side] > 0.0f ? asphalt[side] * k : (s.ground ? 1.0f : 0.0f);
     }
 
+    // A thing of the track hit (the game's count changed): its weight by The Fast and the Furious'
+    // damage (61 a bin, 280 to 829 a lamp or a sign, 5000 the big ones), a firm one in the others; its side the
+    // jerk's of these steps (a weak jerk, a thing hit nearly head on: towards it a little). The light
+    // knock it brings not played on top, also when counted in this same step
+    if (p && r->objects != p->objects && (!g_car->objectsDamage || r->objects > p->objects) && s.speed > 2.0f)
+    {
+        s.objectHits++;
+        int amount = r->objects - p->objects;
+        s.objectStrength = g_car->objectsDamage ? clampf(0.35f + 0.1f * log2f((float)amount / 50.0f), 0.35f, 1.0f) : 0.6f;
+        s.objectSide = s.recentSide * clampf(s.recentJerk / (g_car->knock * 0.3f), 0.0f, 1.0f);
+        if (s.sinceBump == 0)
+            s.bumps--; // its jerk counted as a light knock above: the thing's thud instead
+        s.sinceBump = 0;
+    }
+
     // The nitro fired
     if (r->nitro && !s.wasNitro)
         s.nitros++;
@@ -593,7 +627,8 @@ static void effects(DWORD now, Out *out)
         g_fx.landings = s.landings;
         g_fx.bumps = s.bumps;
         g_fx.nitros = s.nitros;
-        g_fx.bumpMs = g_fx.nitroMs = 0;
+        g_fx.objectHits = s.objectHits;
+        g_fx.bumpMs = g_fx.nitroMs = g_fx.objectMs = 0;
         g_fx.boostSmooth = g_fx.nitroSmooth = 0.0f;
         g_fx.kickTotal = s.kickTotal;
         g_fx.joltTotal = s.joltTotal;
@@ -767,6 +802,24 @@ static void effects(DWORD now, Out *out)
         float t = (float)(now - g_fx.bumpMs);
         left += impacts * 0.30f * g_fx.bumpSide * expf(-t / 50.0f);
         offer_sine(out, impacts * 0.30f * expf(-t / 60.0f), 25.0f);
+    }
+    // A thing of the track hit (a hydrant, a lamp, a barrier): a thud from its side, out in some
+    // 120 ms (a thing's weight, lighter than a car's), its clatter for 350 ms
+    if (s.objectHits != g_fx.objectHits)
+    {
+        g_fx.objectHits = s.objectHits;
+        g_fx.objectMs = now;
+        g_fx.objectStrength = s.objectStrength;
+        // nearly head on: the wheel knocked to either side, as a real one is
+        g_fx.objectSide = fabsf(s.objectSide) >= 0.3f ? s.objectSide : noise_step() > 0.0f ? 0.3f : -0.3f;
+        EVENT_LOG("rawthrills: ffb: a thing hit, %.2f, from the %s (%.2f) at %.0f km/h", g_fx.objectStrength,
+                  fabsf(s.objectSide) < 0.3f ? "front" : s.objectSide > 0 ? "left" : "right", s.objectSide, s.speed * 3.6f);
+    }
+    if (g_fx.objectMs && now - g_fx.objectMs < 350)
+    {
+        float t = (float)(now - g_fx.objectMs);
+        left += impacts * (0.25f + 0.45f * g_fx.objectStrength) * g_fx.objectSide * (1.0f - expf(-t / 15.0f)) * expf(-t / 120.0f);
+        offer_sine(out, impacts * 0.45f * g_fx.objectStrength * expf(-t / 100.0f), 30.0f);
     }
     // Pushed from the side while touching (a car leaning on it, a wall): the wheel pushed towards
     // the obstacle (pushed to the right, the obstacle on the left: + to the left), followed in 50 ms

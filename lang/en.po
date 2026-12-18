@@ -1283,8 +1283,8 @@ msgid "Chocs (%)"
 msgstr "Impacts (%)"
 
 #: src/common/gameoptions.cpp:717
-msgid "Les murs et les voitures touchés, de leur côté ; ce qu'on renverse ; une voiture qui pousse sur le côté ; le frottement le long d'un mur."
-msgstr "The walls and the cars hit, from their side; what is run over; a car pushing from the side; the scrape along a wall."
+msgid "Les murs et les voitures touchés, de leur côté ; les bornes, lampadaires et barrières renversés ; une voiture qui pousse sur le côté ; le frottement le long d'un mur."
+msgstr "The walls and the cars hit, from their side; the hydrants, lamps and barriers knocked over; a car pushing from the side; the scrape along a wall."
 
 #: src/common/gameoptions.cpp:719
 msgid "La force que le jeu envoie lui-même au volant, gardée avec ces effets."

@@ -471,14 +471,22 @@ void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices, 
 	d.on = false;
 	if (!g_w)
 		return;
-	// A 3D view through the game's whole picture this frame (its shaders' draws or the fixed
-	// function's not pretransformed ones)
+	// A 3D view through the game's whole picture this frame: the fixed function's not pretransformed
+	// draws through a perspective projection, or a shader's that places a 3D view (its x row found).
+	// Not a flat picture drawn with an orthographic one (The Fast and the Furious' tour results
+	// after a won race, at its finish's mode)
 	DWORD fvf = 0;
 	IDirect3DVertexShader9 *shader = nullptr;
-	if (g_race && !g_frame3D && g_gameVp.X == 0 && g_gameVp.Width == g_gameW && g_gameVp.Y == 0 && g_gameVp.Height == g_gameH &&
-	    ((SUCCEEDED(dev->GetVertexShader(&shader)) && shader) || (SUCCEEDED(dev->GetFVF(&fvf)) && (fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW)) &&
-	    wl_rs_target(dev))
-		g_frame3D = true;
+	if (g_race && !g_frame3D && g_gameVp.X == 0 && g_gameVp.Width == g_gameW && g_gameVp.Y == 0 && g_gameVp.Height == g_gameH && wl_rs_target(dev))
+	{
+		if (SUCCEEDED(dev->GetVertexShader(&shader)) && shader)
+		{
+			const auto found = g_positionX.find(shader);
+			g_frame3D = found != g_positionX.end() && found->second >= 0;
+		}
+		else if (SUCCEEDED(dev->GetFVF(&fvf)) && (fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW)
+			g_frame3D = g_projSet && g_proj._34 != 0.0f;
+	}
 	if (shader)
 		shader->Release();
 	IDirect3DVertexShader9 *vs = nullptr;

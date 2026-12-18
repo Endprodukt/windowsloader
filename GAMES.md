@@ -1718,7 +1718,7 @@ dirt under each wheel, pulling to the side that is in them), each wheel's knocks
 rev limiter (a rumble at 12 to 50 Hz by the revs; revving at the start's countdown rocks the wheel to the left and
 shakes it, the wheel heavily damped standing), a knock at each gear change, the
 boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side (a car's or a wall's
-contact a heavy shove, some 200 ms), light knocks (things run over), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
+contact a heavy shove, some 200 ms), the things of the track hit (hydrants, lamps, barriers, cones: the game's own count, a thud from their side by their weight), light knocks (brushes), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
 and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
 logged), not yet on a wheel.
 
@@ -1797,7 +1797,7 @@ dirt), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steer
 rev limiter (a rumble at 12 to 50 Hz by the revs; revving at the start's countdown rocks the wheel to the left and
 shakes it, the wheel heavily damped standing), a knock at each gear change, the
 boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side (a car's or a wall's
-contact a heavy shove, some 200 ms), light knocks (things run over), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
+contact a heavy shove, some 200 ms), the things of the track hit (hydrants, lamps, barriers, cones: the game's own count, a thud from their side), light knocks (brushes), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
 and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
 logged), not yet on a wheel.
 Drift 3.09 (CRC 0xCD0B374B) reads its car elsewhere: no physics force feedback.
@@ -1983,7 +1983,7 @@ dirt), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steer
 rev limiter (a rumble at 12 to 50 Hz by the revs; revving at the start's countdown rocks the wheel to the left and
 shakes it, the wheel heavily damped standing), a knock at each gear change, the
 boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side (a car's or a wall's
-contact a heavy shove, some 200 ms), light knocks (things run over), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
+contact a heavy shove, some 200 ms), the things of the track hit (hydrants, lamps, barriers, cones: the game's own count, a thud from their side), light knocks (brushes), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
 and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
 logged), not yet on a wheel.
 

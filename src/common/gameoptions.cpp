@@ -714,7 +714,7 @@ static const WlGameOption g_rtcardOptions[] = {
      NULL, 0, 200, "100", 0, NULL},
     {"FFB_PHYSICS_KERBS", WL_N("Bordures et bosses (%)"), WL_N("Les coups de chaque roue, les atterrissages."), WL_OPTION_INT, NULL, 0,
      200, "100", 0, NULL},
-    {"FFB_PHYSICS_IMPACTS", WL_N("Chocs (%)"), WL_N("Les murs et les voitures touchés, de leur côté ; ce qu'on renverse ; une voiture qui pousse sur le côté ; le frottement le long d'un mur."),
+    {"FFB_PHYSICS_IMPACTS", WL_N("Chocs (%)"), WL_N("Les murs et les voitures touchés, de leur côté ; les bornes, lampadaires et barrières renversés ; une voiture qui pousse sur le côté ; le frottement le long d'un mur."),
      WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
     {"FFB_PHYSICS_GAME", WL_N("Force du jeu (%)"), WL_N("La force que le jeu envoie lui-même au volant, gardée avec ces effets."),
      WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
