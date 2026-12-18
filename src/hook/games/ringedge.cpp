@@ -2845,8 +2845,22 @@ static char __cdecl kod_group(void)
     return 0;
 }
 
+// Its videos (title.sfd): a frame's three planes copied into three L8 textures (+0x292af0), the two
+// colour ones half as wide and as high (+0x2928f5). Their rows were counted by halves, their width was
+// not: each row was copied twice too long, the next one covering the excess, the last one written
+// past the texture. An Intel HD 4600's driver keeps them in the process's heap: an access violation in
+// ntdll.dll as the title opened. The width halved before the two copies, in the place of their loop's
+// two-byte filler
+static void kod_video_planes(void)
+{
+    static const unsigned char was[] = {0xD1, 0xEE, 0x74, 0x28, 0x8B, 0xFF}; // shr esi, 1; je; mov edi, edi
+    static const unsigned char now[] = {0xD1, 0xEE, 0x74, 0x28, 0xD1, 0xEF}; // shr edi, 1
+    wl_patch_code((char *)GetModuleHandleW(NULL) + 0x292C7A, was, now, sizeof now, "K.O. Drive's videos: the colour planes copied at their own width");
+}
+
 static void kod_settings(void)
 {
+    kod_video_planes();
     int n = wl_link_settings(GetModuleHandleW(NULL));
     if (n < 2)
         return;

@@ -200,8 +200,8 @@ To decide:
   - Bug: a user's Fanatec wheel loses the force feedback after about 30 s. Cause unknown.
   - Limit: Test closes the game without opening the test program.
 - **K.O. Drive**
-  - Bug: on an Intel HD 4600 the game stops with an access violation as its title video (`title.sfd`) opens, in the
-    graphics driver; seen once. It starts on an NVIDIA card.
+  - Not checked: its title video on an Intel HD 4600, where the game stopped with an access violation (its copy of
+    the video's colour planes went past their textures; corrected).
   - Limit: the 1080P program keeps its 2D screens in a corner; use the original one.
 - **Initial D 6, 7, 8**
   - Bug: 7: CLEAN STOCKER and CLEAN ROLLER never end; View Change leaves them. It once went to the test menu by
