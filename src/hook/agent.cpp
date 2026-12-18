@@ -52,6 +52,8 @@
 //                          "err MESSAGE"
 //   menu outputs on|off    the "Sorties réseau" page's box: the network outputs' server started or
 //                          stopped at once, OUTPUTS_NETWORK written: "ok MESSAGE" or "err MESSAGE"
+//   menu outputs windows|network
+//                          its list: OUTPUTS_MODE, the outputs restarted that way when on
 //   quit                   "bye", and the game ends
 
 #include <windows.h>
@@ -374,8 +376,13 @@ static void command(char *line)
         else if (!strcmp(a1, "outputs"))
         {
             char status[MAX_PATH * 2 + 96];
-            int ok = (!strcmp(a2, "on") || !strcmp(a2, "off")) && wl_menu_outputs(!strcmp(a2, "on"), status, sizeof status);
-            answer("%s %s", ok ? "ok" : "err", ok || a2[0] ? status : "on or off");
+            status[0] = 0;
+            int ok = 0;
+            if (!strcmp(a2, "windows") || !strcmp(a2, "network"))
+                ok = wl_menu_outputs_mode(!strcmp(a2, "windows"), status, sizeof status);
+            else
+                ok = (!strcmp(a2, "on") || !strcmp(a2, "off")) && wl_menu_outputs(!strcmp(a2, "on"), status, sizeof status);
+            answer("%s %s", ok ? "ok" : "err", status[0] ? status : "on, off, windows or network");
             return;
         }
         else if (a1[0])

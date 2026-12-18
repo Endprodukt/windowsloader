@@ -1947,21 +1947,73 @@ int wl_menu_outputs(int on, char *status, size_t size)
     return 1;
 }
 
+int wl_menu_outputs_mode(int windows, char *status, size_t size)
+{
+    wl_outputs_set_mode(windows);
+    int started = 1;
+    // On (or asked for and failed): started again at once, the new way
+    if (wl_outputs_enabled() || wl_outputs_error())
+    {
+        wl_outputs_enable(0);
+        started = wl_outputs_enable(1);
+    }
+    char u[MAX_PATH * 2];
+    const wchar_t *file = wl_settings_file();
+    const char *value = windows ? "WINDOWS" : "NETWORK";
+    // Written whatever the restart did: the choice is taken already (the box ticked again starts it)
+    if (!file[0])
+        snprintf(status, size, "%s", wl_tr("Pas de fichier de réglages (lancé sans windowsloader.exe) : pour cette fois seulement"));
+    else if (wl_settings_write(file, "Outputs", "OUTPUTS_MODE", value))
+        snprintf(status, size, wl_tr("[Outputs] OUTPUTS_MODE = %s, enregistré dans %s"), value, wl_u8(file, u, sizeof u));
+    else
+        snprintf(status, size, wl_tr("Impossible d'écrire %s"), wl_u8(file, u, sizeof u));
+    if (!started)
+        snprintf(status, size, "%s", wl_tr("Le serveur précédent s'arrête encore : réessayez dans un instant."));
+    wl_log("menu: outputs sent by %s", windows ? "Windows" : "the network");
+    return started;
+}
+
 // "Sorties réseau": what the game can send to BackForceFeeder or MAMEHooker ([Outputs]
 // OUTPUTS_NETWORK, outputs.cpp), each value's type and its last one, in a list of its own that
-// scrolls. The box starts or stops the server at once, the game going on
+// scrolls. The box starts or stops the server at once, the game going on; the list below it
+// (OUTPUTS_MODE) sends them over the network or as MAME's Windows version does, restarted at once
 static void page_outputs(void)
 {
     int tcp = 0, udp = 0, clients = 0;
     static char status[MAX_PATH * 2 + 96];
     bool on = wl_outputs_enabled() != 0;
-    if (ImGui::Checkbox(wl_tr("Envoyer les sorties réseau (OUTPUTS_NETWORK)"), &on))
+    if (ImGui::Checkbox(wl_tr("Envoyer les sorties (OUTPUTS_NETWORK)"), &on))
         wl_menu_outputs(on, status, sizeof status);
+    int error = wl_outputs_error();
+    // How: one or the other. Windows is MAME's Windows version's window messages, for the older
+    // tools that read only those (backward compatibility), as linuxloader's Windows version has it.
+    // Also chosen with the outputs off: only written then (wl_menu_outputs_mode), nothing started
+    const char *modeLabels[] = {wl_tr("Réseau (TCP/UDP)"), wl_tr("Windows (messages de fenêtre MAME)")};
+    int windows = wl_outputs_windows() ? 1 : 0;
+    if (ImGui::BeginCombo(wl_tr("Sorties envoyées par (OUTPUTS_MODE)"), modeLabels[windows]))
+    {
+        for (int i = 0; i < 2; i++)
+            if (ImGui::Selectable(modeLabels[i], i == windows) && i != windows)
+                wl_menu_outputs_mode(i, status, sizeof status);
+        ImGui::EndCombo();
+    }
     ImGui::PushTextWrapPos(0);
+    ImGui::TextDisabled("%s", wl_tr("Windows : les sorties comme la version Windows de MAME les envoie, pour les outils plus anciens qui ne "
+                                    "lisent que celles-là (MAMEHooker...). L'un ou l'autre, pas les deux."));
     if (status[0])
         ImGui::TextDisabled("%s", status);
-    int error = wl_outputs_error();
-    if (wl_outputs_server(&tcp, &udp, &clients))
+    if (windows)
+    {
+        if (wl_outputs_server(NULL, NULL, &clients))
+            ImGui::Text(wl_tr("Sorties Windows actives : fenêtre MAMEOutput, %d outil(s) enregistré(s)."), clients);
+        else if (wl_outputs_enabled())
+            ImGui::TextUnformatted(wl_tr("Sorties Windows : création de la fenêtre MAMEOutput..."));
+        else if (error)
+            ImGui::Text(wl_tr("Sorties Windows coupées : la fenêtre MAMEOutput n'a pas pu être créée (erreur %d)."), error);
+        else
+            ImGui::TextUnformatted(wl_tr("Sorties Windows coupées. Les valeurs ci-dessous sont celles que le jeu donne."));
+    }
+    else if (wl_outputs_server(&tcp, &udp, &clients))
     {
         if (udp > 0)
             ImGui::Text(wl_tr("Sorties réseau actives : port TCP %d, %d client(s) connecté(s), début annoncé à 127.0.0.1:%d (UDP)."), tcp, clients,
@@ -1977,7 +2029,10 @@ static void page_outputs(void)
         ImGui::Text(wl_tr("Sorties réseau coupées : le port TCP %d n'a pas pu être ouvert (erreur %d)."), tcp, error);
     else
         ImGui::TextUnformatted(wl_tr("Sorties réseau coupées. Les valeurs ci-dessous sont celles que le jeu donne."));
-    ImGui::TextDisabled("%s", wl_tr("Lignes « nom = valeur » terminées par \\r, comme MAME (BackForceFeeder, MAMEHooker)."));
+    if (windows)
+        ImGui::TextDisabled("%s", wl_tr("Chaque valeur par MAMEOutputUpdateState, son nom par MAMEOutputGetIDString, comme MAME sous Windows."));
+    else
+        ImGui::TextDisabled("%s", wl_tr("Lignes « nom = valeur » terminées par \\r, comme MAME (BackForceFeeder, MAMEHooker)."));
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
     static WlOutputInfo list[256];

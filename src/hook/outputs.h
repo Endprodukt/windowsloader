@@ -28,6 +28,13 @@ void wl_outputs_stop(void);
 int wl_outputs_enable(int on);
 int wl_outputs_enabled(void); // 1 while the values are sent (the server starting or listening)
 int wl_outputs_error(void);   // the last start's error: WSA's (10048: the port taken), 0 for none
+// [Outputs] OUTPUTS_MODE: NETWORK (the TCP server, the UDP announce) or WINDOWS (MAME's Windows
+// version's window messages, for the older tools that read only those: MAMEHooker...), one or the
+// other. The menu's choice, taken by the next start (wl_outputs_enable); read from the settings at
+// the start
+void wl_outputs_set_mode(int windows);
+// 1 when the sender running (or the last one started) is the Windows one, else the mode asked for
+int wl_outputs_windows(void);
 
 // A JVS general purpose output byte (lamps): byte 0 holds outputs 1 to 8 in bits 7 to 0
 void wl_outputs_gpo(int byteIndex, unsigned char value);
@@ -75,5 +82,6 @@ struct WlOutputInfo
 
 // The values the game can send, with their last ones (kept without OUTPUTS_NETWORK too); their count
 int wl_outputs_list(WlOutputInfo *out, int max);
-// 1 when the server listens: its TCP port, the UDP port of the announce (0 for none), the clients
+// 1 when the server listens (or the MAMEOutput window is made): its TCP port, the UDP port of the
+// announce (0 for none), the clients (with WINDOWS: the tools registered)
 int wl_outputs_server(int *tcpPort, int *udpPort, int *clients);
