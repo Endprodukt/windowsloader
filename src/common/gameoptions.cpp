@@ -467,6 +467,7 @@ static const WlGameOption g_ssasrOptions[] = {
     {"FREE_PLAY", WL_N("Jeu gratuit"),
      WL_N("Décoché : une partie par pièce. Le menu de test du jeu n'a pas ce réglage (c'est celui du système de la borne qui l'a)."),
      WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},
+    WL_SERVOBOARD_OPTIONS("100"),
     {"CABINET", WL_N("Numéro de la borne (link)"),
      WL_N("Sa place dans le link, chaque borne la sienne ; 0 : trouvée par l'adresse du PC dans LINK (la liste des adresses des bornes, "
           "dans le fichier). Le CABINET ID du menu de test du jeu doit être le même."),
@@ -491,6 +492,7 @@ static const WlGameOption g_srcOptions[] = {
      WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},
 };
 static const WlGameOption g_kodriveOptions[] = {
+    WL_SERVOBOARD_OPTIONS("100"),
     {"CABINET", WL_N("Numéro de la borne (link)"),
      WL_N("Sa place dans le link, chaque borne la sienne ; 0 : trouvée par l'adresse du PC dans LINK (la liste des adresses des bornes, "
           "dans le fichier). La borne 1 mène la course."),

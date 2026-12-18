@@ -487,6 +487,8 @@ Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x72
 | Option | Values (default) | What it does |
 |---|---|---|
 | `FREE_PLAY` | true, false (true) | Free play; false: one game a coin |
+| `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
+| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
 | `CABINET` | 0 to 8 (0) | Number in the link; 0: from the PC's address in `LINK` |
 | `VIRTUAL_DISPLAY` | `AUTO`, `<width>x<height>`, `OFF` (`AUTO`) | Screen size told to the game; `AUTO`: 1280x720 when the real screen is smaller |
 | `LINK` | empty, `AUTO`, addresses (empty) | The linked PCs, cabinet 1 first; in the file, not in the menu's table |
@@ -507,7 +509,8 @@ Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x72
 Read from an emulated JVS board through the `mxjvs` driver (COM4 for `gametest.exe`). No key section of its
 own.
 
-**Force feedback**: computed by the game, for a Sega servoboard, emulated. No option of its own: the general settings apply.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
+strength.
 
 **Link**
 - Local: up to 8 cabinets, UDP 47616, 47872 (broadcast) and 48879 (presence), on the game's network
@@ -534,6 +537,8 @@ Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B05
 
 | Option | Values (default) | What it does |
 |---|---|---|
+| `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
+| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
 | `CABINET` | 0 to 6 (0) | Number in the link; 0: from the PC's address in `LINK`. Cabinet 1 leads the race |
 | `LINK` | empty, `AUTO`, addresses (empty) | The linked PCs, cabinet 1 first; in the file, not in the menu's table |
 
@@ -552,7 +557,8 @@ Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B05
 Read from an emulated JVS board through the `mxjvs` driver (COM4 for `TestMode.exe`). No key section of its
 own.
 
-**Force feedback**: computed by the game, for a Sega servoboard, emulated. No option of its own: the general settings apply.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
+strength.
 
 **Link**
 - Local: 2 to 6 cabinets, UDP 11882, on the game's network 192.168.99.k translated to the PCs of `LINK` (the

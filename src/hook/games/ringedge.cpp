@@ -3020,10 +3020,11 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
         wl_game_option_hooks("PANEL_SPRING", src_apply_panel, NULL);
         wl_game_on_settings(src_settings);
     }
-    else if (!strcmp(g_game->name, "kodrive") && _wcsicmp(base, g_game->testMode)) // the game, not its TestMode.exe
+    else if (!strcmp(g_game->name, "kodrive"))
     {
         wl_game_use_options("kodrive");
-        wl_game_on_settings(kod_settings);
+        if (_wcsicmp(base, g_game->testMode)) // the game, not its TestMode.exe
+            wl_game_on_settings(kod_settings);
     }
     else if (g_game->freePlayOption)
         wl_game_use_options("credit");
