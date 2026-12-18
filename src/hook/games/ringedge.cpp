@@ -603,24 +603,285 @@ enum
 enum
 {
     ID6_VIEW = IN_COMMON,
+    ID6_GEAR_UP,
+    ID6_GEAR_DOWN,
+    ID6_GEAR1,                // to Gear6
+    ID6_CARD = ID6_GEAR1 + 6, // P1_Card, for picodaemon (Initial D 7 and 8)
     ID6_SHIFT_UP,
     ID6_SHIFT_DOWN,
-    ID6_SHIFT_LEFT,
-    ID6_SHIFT_RIGHT,
+    ID6_SELECT_UP, // the menus' UP, DOWN, LEFT and RIGHT buttons
+    ID6_SELECT_DOWN,
+    ID6_SELECT_LEFT,
+    ID6_SELECT_RIGHT,
+    ID6_MENU_UP, // the same buttons from MenuUp... (the d-pad by default), apart from SelectUp... that
+    ID6_MENU_DOWN, // other games read together with View1 to View4 (Sega World Drivers Championship,
+    ID6_MENU_LEFT, // Road Fighters 3D)
+    ID6_MENU_RIGHT,
     ID6_COUNT
 };
 
 static WlInput g_id6Inputs[ID6_COUNT] = {
     COMMON_INPUTS,
     {"ViewChange", "ViewChange", WL_INPUT_SWITCH, 0, 1, 0},
-    {"ShiftUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
-    {"ShiftDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
-    {"ShiftLeft", "ShiftLeft", WL_INPUT_SWITCH, 0, 1, 0},
-    {"ShiftRight", "ShiftRight", WL_INPUT_SWITCH, 0, 1, 0},
+    {"GearUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"GearDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear1", "Gear1", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear2", "Gear2", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear3", "Gear3", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear4", "Gear4", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear5", "Gear5", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Gear6", "Gear6", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"LeverUp", "LeverUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"LeverDown", "LeverDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Up", "SelectUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Down", "SelectDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Left", "SelectLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Right", "SelectRight", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuUp", "MenuUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuDown", "MenuDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuLeft", "MenuLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuRight", "MenuRight", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
-static const int g_id6Switches[][2] = {{IN_START, 15}, {IN_SERVICE, 14}, {ID6_SHIFT_UP, 13}, {ID6_SHIFT_DOWN, 12},
-                                       {ID6_SHIFT_LEFT, 11}, {ID6_SHIFT_RIGHT, 10}, {ID6_VIEW, 9}};
+// The menus' buttons UP, DOWN, LEFT and RIGHT (the cabinet's UP SW... with their lamps, apart from the
+// lever: its wiring diagram) on player 1's bits 13 to 10, from SelectUp... or MenuUp... (the d-pad); the lever's own four switches on player 2's,
+// made by id_shifter()
+static const int g_id6Switches[][2] = {{IN_START, 15},       {IN_SERVICE, 14},      {ID6_SELECT_UP, 13}, {ID6_SELECT_DOWN, 12},
+                                       {ID6_SELECT_LEFT, 11}, {ID6_SELECT_RIGHT, 10}, {ID6_VIEW, 9},
+                                       {ID6_MENU_UP, 13},     {ID6_MENU_DOWN, 12},    {ID6_MENU_LEFT, 11}, {ID6_MENU_RIGHT, 10}};
+
+// The lever of Initial D 6, 7 and 8 is sequential: up (shift up) and down (shift down) on player 2's
+// byte 0 bits 13 and 12, the only lever switches the games read (Initial D 8 +0x37d84c, Initial D 7
+// +0x337bf8, Initial D 6 +0x319528 make their pad's shift bits from them; the test menu's GEAR
+// POSITION shows UP, DOWN or N). No left, no right, no H gate: 1st, 3rd and 5th sent as an H lever's
+// mix were all "up", 2nd, 4th and 6th all "down", the car stuck between 1st and 2nd (a player, 16/12).
+// What the controls do:
+// - GearUp / GearDown, LeverUp / LeverDown: the lever pushed up or pulled down while held;
+// - Gear1 to Gear6 (an H lever's buttons, a Logitech shifter's): the lever pushed or pulled once per
+//   gear between the one counted here and the one chosen (60 ms each, 60 ms back to the middle). The
+//   count follows GearUp / GearDown too, 1st to 6th, and goes back to 1st when a race starts
+//   (id_race_trace: Initial D 8 says when one is made), from where it follows the H lever again.
+// The menus' buttons are apart (SelectUp...).
+static volatile LONG g_idRaceStart;
+
+#ifndef _WIN64
+// Initial D 6, 7 and 8's manual gearbox, in the car's update (the car's gearbox [car+0xf8c] on 6, +0xfcc on
+// 7, +0x1018 on 8): with the MT flag set, the pad's bit 15 takes the gear down and bit 16 up, up to the
+// car's top gear, never to 0 (neutral is put back to 1st). An H lever's gear is written there by
+// id_manual_gear, from the game's own thread, each frame its gear button is held: the car is in the
+// lever's gear whatever gear the race started in (their story races start rolling, in 4th or 5th).
+// Without the hook (another build, Initial D 6's packed program) Gear1 to Gear6 stay pushes and pulls
+// counted from 1st.
+static volatile LONG g_idManualHook; // the hook is in
+static volatile LONG g_idHGear;      // the H lever's gear held, 0 none
+#endif
+
+static unsigned short id_shifter(void)
+{
+    static int gear = 1, was[9], target, step, logged;
+    static DWORD stepEnd;
+    int raceStart = InterlockedExchange(&g_idRaceStart, 0);
+    if (raceStart)
+    {
+        gear = 1;
+        step = 0;
+    }
+    const WlInput *in = g_game->inputs;
+    int up = wl_input_get(&in[ID6_SHIFT_UP]) || wl_input_get(&in[ID6_GEAR_UP]);
+    int down = wl_input_get(&in[ID6_SHIFT_DOWN]) || wl_input_get(&in[ID6_GEAR_DOWN]);
+    // was[0..5] Gear1..Gear6, 6 GearUp, 7 GearDown
+    int held = 0;
+    for (int i = 0; i < 8; i++)
+    {
+        int now = wl_input_get(&in[i < 6 ? ID6_GEAR1 + i : i == 6 ? ID6_GEAR_UP : ID6_GEAR_DOWN]);
+        if (i < 6 && now)
+            held = i + 1;
+        if (now && !was[i])
+        {
+            if (i == 6 && gear < 6)
+                gear++;
+            else if (i == 7 && gear > 1)
+                gear--;
+        }
+        was[i] = now;
+    }
+#ifndef _WIN64
+    if (g_idManualHook) // the game takes the H lever's gear itself (id_manual_gear)
+    {
+        InterlockedExchange(&g_idHGear, held);
+        held = 0;
+        target = 0;
+    }
+#endif
+    if (held && (held != was[8] || raceStart)) // a gear chosen, or the lever's gear again after a race starts
+        target = held;
+    was[8] = held;
+    // An H lever: one push or pull at a time, the count moved when it ends
+    DWORD now = GetTickCount();
+    if (step && (LONG)(now - stepEnd) >= 0)
+    {
+        if (step == 1 || step == -1)
+        {
+            gear += step;
+            step *= 2; // back to the middle
+            stepEnd = now + 60;
+        }
+        else
+            step = 0;
+    }
+    if (target == gear)
+        target = 0;
+    if (!step && target && !up && !down)
+    {
+        step = target > gear ? 1 : -1;
+        stepEnd = now + 60;
+    }
+    if (gear != logged)
+    {
+        wl_log("%s: shifter: gear %d counted", g_game->name, gear);
+        logged = gear;
+    }
+    if (step == 1)
+        up = 1;
+    else if (step == -1)
+        down = 1;
+    return (unsigned short)(up ? 0x2000 : down ? 0x1000 : 0);
+}
+
+#ifndef _WIN64
+// A race's start: the game's sequence made for it, as its trace says ("Create seqRace", "Create
+// seqStoryRace", "Create seqTARace", "Create seqNetRace", "Create seqTagRace"...; not seqRaceTest)
+static int id_race_created(const char *text)
+{
+    if (strncmp(text, "Create seq", 10))
+        return 0;
+    const char *name = text + 10, *end = name;
+    while ((*end >= 'A' && *end <= 'Z') || (*end >= 'a' && *end <= 'z'))
+        end++;
+    return end - name >= 4 && !strncmp(end - 4, "Race", 4);
+}
+
+// Initial D 8's traces: a printf (its format first) writing nowhere on a cabinet, the one each sequence
+// calls as it is made ("Create seqRace": push of the text, then the call). Found from that text at the
+// start rather than at an address; Initial D 6 and 7's builds have no such traces
+static void(__cdecl *oIdTrace)(const char *, ...);
+
+static void __cdecl id_trace(const char *format, ...)
+{
+    char text[1024];
+    text[0] = 0;
+    if (format && !IsBadReadPtr(format, 1))
+    {
+        va_list ap;
+        va_start(ap, format);
+        __try
+        {
+            _vsnprintf_s(text, sizeof text, _TRUNCATE, format, ap);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            snprintf(text, sizeof text, "%.200s", format);
+        }
+        va_end(ap);
+    }
+    if (id_race_created(text))
+    {
+        InterlockedExchange(&g_idRaceStart, 1);
+        wl_log("%s: %s: a race begins, the shifter's count back to 1st", g_game->name, text);
+    }
+    oIdTrace("%s", text);
+}
+
+static void id_race_trace(void)
+{
+    unsigned char *base = (unsigned char *)GetModuleHandleW(NULL);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    int count = nt->FileHeader.NumberOfSections;
+    static const char name[] = "Create seqRace"; // with its 0
+    unsigned char *text = NULL;
+    for (int k = 0; k < count && !text; k++)
+    {
+        unsigned char *p = base + sec[k].VirtualAddress;
+        DWORD n = sec[k].Misc.VirtualSize;
+        for (DWORD i = 0; i + sizeof name <= n; i++)
+            if (p[i] == 'C' && !memcmp(p + i, name, sizeof name))
+            {
+                text = p + i;
+                break;
+            }
+    }
+    unsigned char *target = NULL;
+    for (int k = 0; k < count && text && !target; k++)
+    {
+        if (!(sec[k].Characteristics & IMAGE_SCN_MEM_EXECUTE))
+            continue;
+        unsigned char *p = base + sec[k].VirtualAddress;
+        DWORD n = sec[k].Misc.VirtualSize;
+        for (DWORD i = 0; i + 21 <= n && !target; i++)
+        {
+            if (p[i] != 0x68 || *(unsigned char **)(p + i + 1) != text)
+                continue;
+            // The call after the push, instruction by instruction: only a register's push or pop and a
+            // move or test between two registers may come between them (8 Infinity: mov esi, ecx), so
+            // that no 0xE8 inside another instruction (an immediate, a displacement) is taken for a call
+            DWORD j = i + 5;
+            for (int skipped = 0; skipped < 4 && j + 5 <= n && p[j] != 0xE8; skipped++)
+            {
+                if (p[j] >= 0x50 && p[j] <= 0x5F)
+                    j += 1;
+                else if ((p[j] == 0x8B || p[j] == 0x89 || p[j] == 0x85 || p[j] == 0x33 || p[j] == 0x31) && p[j + 1] >= 0xC0)
+                    j += 2;
+                else
+                    break;
+            }
+            if (j + 5 <= n && p[j] == 0xE8)
+            {
+                unsigned char *t = p + j + 5 + *(LONG *)(p + j + 1);
+                if (t >= base && t < base + nt->OptionalHeader.SizeOfImage)
+                    target = t;
+            }
+        }
+    }
+    if (!target)
+    {
+        wl_log("%s: no race traces in this build: the shifter's count stays from one race to the next", g_game->name);
+        return;
+    }
+    wl_log("%s: its traces' printf found at exe+0x%x", g_game->name, (unsigned)(target - base));
+    wl_hook_code(target, (void *)id_trace, (void **)&oIdTrace, "the game's traces (a race's start: the shifter's count back to 1st)");
+}
+#endif
+
+// P1_Card (Insert by default) for picodaemon's card unit (cardrw.cpp), another process that has no
+// controls of its own: the game's process writes the action's state in a shared memory
+#define ID_CARD_SHARED L"Local\\windowsloader-initiald-card"
+struct IdCardShared
+{
+    volatile LONG writer; // the game's process id, 0 before it writes
+    volatile LONG held;
+};
+
+static void id_card_publish(int held)
+{
+    static IdCardShared *shared;
+    static int tried;
+    if (!shared && !tried)
+    {
+        tried = 1;
+        HANDLE map = CreateFileMappingW(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, sizeof(IdCardShared), ID_CARD_SHARED);
+        if (map)
+            shared = (IdCardShared *)MapViewOfFile(map, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(IdCardShared));
+        if (shared)
+            wl_log("%s: P1_Card goes to picodaemon's card unit (shared memory)", g_game->name);
+    }
+    if (shared)
+    {
+        InterlockedExchange(&shared->held, held);
+        InterlockedExchange(&shared->writer, (LONG)GetCurrentProcessId());
+    }
+}
 
 // K.O. Drive: one button, Start and the weapon (byte 0 bit 1, as its test mode shows it), and
 // Service (bit 6); Test and Service are also the board's push buttons (pca9535_input)
@@ -964,12 +1225,21 @@ static void jvs_state(WlJvsState *s)
         coins++;
     coinWas = coin;
 
-    s->system = test_pressed() ? 0x80 : 0;
+    // Initial D 6, 7 and 8: Test on the board's push button alone (pca9535_input), as Service on the
+    // JVS board alone: their test menus count each button from both places, and a press of Test could
+    // be taken twice. The push button is the one that opens the test menu (its slow polls, the 2.5 s
+    // of test_pressed: the JVS board is read far more often).
+    s->system = test_pressed() && g_game->inputs != g_id6Inputs ? 0x80 : 0;
     for (int i = 0; i < g_game->switchCount; i++)
         if (wl_input_get(&in[g_game->switches[i][0]]))
             s->player[0] |= (unsigned short)(1u << g_game->switches[i][1]);
     if (g_game->inputs == g_srcInputs)
         s->player[1] |= src_shifter();
+    if (g_game->inputs == g_id6Inputs)
+    {
+        s->player[1] |= id_shifter();
+        id_card_publish(wl_input_get(&in[ID6_CARD]));
+    }
     s->coins[0] = coins;
     int steering;
     if (!wl_servoboard_free_wheel(&steering))
@@ -2591,6 +2861,102 @@ static void __declspec(naked) id8_glyph_check(void)
     }
 }
 
+static DWORD g_idGearOff, g_idTopOff; // the gearbox's gear and top gear
+static void __cdecl id_manual_gear(unsigned char *box)
+{
+    static LONG logged; // the gear last said in the log, 0 once the lever is let go
+    LONG want = g_idHGear;
+    int *gear = (int *)(box + g_idGearOff), top = *(int *)(box + g_idTopOff);
+    if (want <= 0 || top <= 0)
+    {
+        logged = 0;
+        return;
+    }
+    if (want > top)
+        want = top;
+    if (*gear != want && want != logged)
+        wl_log("%s: H shifter: gear %d engaged (the car was in %d, top %d)", g_game->name, (int)want, *gear, top);
+    logged = want;
+    *gear = want;
+}
+// Initial D 7 and 8: "push 0xf; call <the pad's bit n pressed this frame>" with the gearbox in edi,
+// replaced by a call here and two nops
+static DWORD g_idPadBit;
+static void __declspec(naked) id_manual_gear_call(void)
+{
+    __asm {
+        pushad
+        push edi
+        call id_manual_gear
+        add esp, 4
+        popad
+        pop edx // back to the game after the two nops, which pops the argument pushed here
+        push 0xf
+        push edx
+        jmp dword ptr [g_idPadBit]
+    }
+}
+// Initial D 6: "mov ecx, [the pad]; xor edi, edi" with the gearbox in eax, replaced by a call here and
+// three nops (the pad's bits read inline after)
+static DWORD g_idPad;
+static void __declspec(naked) id_manual_gear_inline(void)
+{
+    __asm {
+        pushad
+        push eax
+        call id_manual_gear
+        add esp, 4
+        popad
+        mov ecx, dword ptr [g_idPad]
+        mov ecx, dword ptr [ecx]
+        xor edi, edi
+        ret
+    }
+}
+
+static void id_manual_gear_hook(int id6, int id7)
+{
+    unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
+    // Before the site: cmp byte ptr [gearbox+<auto>], 0; jne (the gearbox's MT test just before)
+    unsigned char before[9] = {0x80, (unsigned char)(id6 ? 0xB8 : 0xBF), 0, 0, 0, 0, 0x00, 0x0F, 0x85};
+    unsigned char expect[8], patch[8];
+    DWORD autoOff, padFn = 0, len;
+    unsigned char *at;
+    if (id6)
+    {
+        at = exe + 0x16e91c, autoOff = 0x954, g_idGearOff = 0x97c, g_idTopOff = 0x980;
+        g_idPad = (DWORD)(exe + 0xc6c5e8); // mov ecx, dword ptr [0x106c5e8]; xor edi, edi
+        static const unsigned char mov[8] = {0x8B, 0x0D, 0, 0, 0, 0, 0x33, 0xFF};
+        memcpy(expect, mov, 8);
+        memcpy(expect + 2, &g_idPad, 4);
+        len = 8;
+    }
+    else
+    {
+        if (id7)
+            at = exe + 0x180a7b, autoOff = 0x97c, g_idGearOff = 0x9a4, g_idTopOff = 0x9a8, padFn = (DWORD)(exe + 0x9560);
+        else
+            at = exe + 0x6dbf60, autoOff = 0x9a4, g_idGearOff = 0x9e4, g_idTopOff = 0x9e8, padFn = (DWORD)(exe + 0xa790);
+        expect[0] = 0x6A, expect[1] = 0x0F, expect[2] = 0xE8; // push 0xf; call
+        DWORD rel = padFn - (DWORD)(at + 7);
+        memcpy(expect + 3, &rel, 4);
+        len = 7;
+    }
+    memcpy(before + 2, &autoOff, 4);
+    if (IsBadReadPtr(at - 13, 21) || memcmp(at - 13, before, sizeof before) || memcmp(at, expect, len))
+    {
+        wl_log("%s: the manual gearbox not found: an H lever's gears stay pushes and pulls counted from 1st", g_game->name);
+        return;
+    }
+    g_idPadBit = padFn;
+    DWORD rel = (DWORD)(id6 ? id_manual_gear_inline : id_manual_gear_call) - (DWORD)(at + 5);
+    patch[0] = 0xE8;
+    memcpy(patch + 1, &rel, 4);
+    memset(patch + 5, 0x90, 3);
+    if (wl_patch_code(at, expect, patch, len, "an H lever's gear engaged by the manual gearbox itself"))
+        InterlockedExchange(&g_idManualHook, 1);
+}
+
 static void id8_glyph_guard(void)
 {
     unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
@@ -3045,6 +3411,15 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
     if (id6 || id7 || !strcmp(g_game->name, "initiald8"))
     {
         A = id6 ? &g_id6Addrs : id7 ? &g_id7Addrs : &g_id8Addrs;
+        // The game opens the PC's DirectInput game controllers itself (+0x81ea20 on Initial D 8: every one,
+        // exclusively) and its keyboard, a pad of its own read next to the JVS board (+0x760b90: the buttons,
+        // the d-pad, the stick): a wheel, a gamepad or vJoy counted twice, once by windowsloader's controls and
+        // once by the game, and the keys bound in controls.ini as well. Its controls are the JVS board's.
+        wl_dinput_hide_controllers();
+        wl_dinput_quiet_keyboard();
+#ifndef _WIN64
+        id_race_trace();
+#endif
         // Guest license (play without a card) is amUserDataRecord_Backup at 0xA0200 (Initial D 7's too:
         // amBackupRecordWriteDup -10 at each write in a smaller SRAM).
         g_sramSize = 0x100000;
@@ -3061,6 +3436,9 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
             id8_glyph_guard();
 #endif
         }
+#ifndef _WIN64
+        id_manual_gear_hook(id6, id7);
+#endif
         // The cabinet in the keychip's network (keychip.appboot.networkaddr), its gateway the shop's router
         static const unsigned char mac[6] = {0x00, 0xD0, 0xF1, 0x01, 0x02, 0x08};
         wl_netenv_fake(0xC0A8010B, 0xC0A80101, mac);

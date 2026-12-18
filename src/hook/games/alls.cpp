@@ -347,6 +347,7 @@ struct SharedInputs
     volatile LONG writer; // the game's process id, 0 before it writes
     volatile LONG raw[SHARED_MAX];
     volatile LONG lamps; // the board's general outputs, command 04's first 4 bytes (byte 0 in bits 0-7)
+    volatile LONG races; // Initial D Zero: the races made so far, as the game's traces say (idz_race_trace)
 };
 
 // The game's table of inputs: SWDC's (g_inputs) or Initial D Zero's (g_idzInputs)
@@ -509,6 +510,11 @@ enum
     IDZ_GEAR1,
     IDZ_GEAR_UP = IDZ_GEAR1 + 6,
     IDZ_GEAR_DOWN,
+    IDZ_CARD, // P1_Card: the Aime card held on the reader
+    IDZ_MENU_UP, // UP to RIGHT from MenuUp... too (the d-pad by default): SelectUp... are also read
+    IDZ_MENU_DOWN, // with View1 to View4 by SWDC (its colour buttons), the d-pad would press both there
+    IDZ_MENU_LEFT,
+    IDZ_MENU_RIGHT,
     IDZ_COUNT
 };
 
@@ -535,24 +541,73 @@ static WlInput g_idzInputs[IDZ_COUNT] = {
     {"Gear6", "Gear6", WL_INPUT_SWITCH, 0, 1, 0},
     {"GearUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"GearDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuUp", "MenuUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuDown", "MenuDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuLeft", "MenuLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuRight", "MenuRight", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 static const struct
 {
     int input;
     unsigned short bit;
-} g_idzSwitches[] = {{IDZ_START, 0x8000}, {IDZ_SERVICE, 0x4000}, {IDZ_UP, 0x2000}, {IDZ_DOWN, 0x1000},
-                     {IDZ_LEFT, 0x0800},  {IDZ_RIGHT, 0x0400},   {IDZ_VIEW, 0x0200}};
+} g_idzSwitches[] = {{IDZ_START, 0x8000},   {IDZ_SERVICE, 0x4000},   {IDZ_UP, 0x2000},       {IDZ_DOWN, 0x1000},
+                     {IDZ_LEFT, 0x0800},    {IDZ_RIGHT, 0x0400},     {IDZ_VIEW, 0x0200},     {IDZ_MENU_UP, 0x2000},
+                     {IDZ_MENU_DOWN, 0x1000}, {IDZ_MENU_LEFT, 0x0800}, {IDZ_MENU_RIGHT, 0x0400}};
 
 // The H shifter's gear, 0 (neutral) to 6, on player 2's byte 0: 1 up and left, 2 down and left, 3 up,
 // 4 down, 5 up and right, 6 down and right. A real lever stays in its gear: the gear here is kept,
-// chosen by Gear1..Gear6 or stepped by GearUp / GearDown
+// chosen by Gear1..Gear6 or stepped by GearUp / GearDown. Each race starts in 1st, not in the gear the
+// last one ended in: the game's process counts the races made (idz_race_trace), amdaemon reads them here
+// From one gear straight to another (GearUp / GearDown, Gear1 to Gear6 pressed in turn) the bits go
+// through neutral first, as a real lever does: Initial D 8 takes no change of gate without it
+// (ringedge.cpp), Zero is given the same
+static unsigned short idz_through_neutral(unsigned short want)
+{
+    static unsigned short out;
+    static int waiting;
+    static DWORD until;
+    if (want == out)
+    {
+        waiting = 0;
+        return out;
+    }
+    if (out && want)
+    {
+        DWORD now = GetTickCount();
+        if (!waiting)
+        {
+            waiting = 1;
+            until = now + 80;
+        }
+        if ((LONG)(now - until) < 0)
+            return 0;
+    }
+    waiting = 0;
+    out = want;
+    return out;
+}
+
 static unsigned short idz_shifter(void)
 {
-    static int gear, was[8];
+    static int gear, was[8], hLever;
+    static LONG races;
+    SharedInputs *s = g_shared ? g_shared : shared_inputs();
+    int raceStart = 0;
+    if (s && s->races != races)
+    {
+        races = s->races;
+        raceStart = 1;
+    }
+    int held = 0, released = 0;
     for (int i = 0; i < 8; i++)
     {
         int now = input_raw(IDZ_GEAR1 + i);
+        if (i < 6 && now)
+            held = i + 1;
+        if (i < 6 && !now && was[i])
+            released = 1;
         if (now && !was[i])
         {
             if (i < 6)
@@ -564,8 +619,17 @@ static unsigned short idz_shifter(void)
         }
         was[i] = now;
     }
+    // A real H lever's gear buttons are held while in gear: all of them let go, it is in neutral. A
+    // race starts in the lever's gear (neutral when it is there), or 1st when there is no real lever
+    if (released && !held)
+    {
+        gear = 0;
+        hLever = 1;
+    }
+    if (raceStart)
+        gear = held ? held : hLever ? 0 : 1;
     static const unsigned short bits[7] = {0, 0x2800, 0x1800, 0x2000, 0x1000, 0x2400, 0x1400};
-    return bits[gear];
+    return idz_through_neutral(bits[gear]);
 }
 
 static void idz_jvs_state(WlJvsState *s)
@@ -611,6 +675,11 @@ static WlInput g_idacInputs[IDZ_COUNT] = {
     {"Gear6", "Gear6", WL_INPUT_SWITCH, 0, 1, 0},
     {"GearUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"GearDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuUp", "MenuUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuDown", "MenuDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuLeft", "MenuLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuRight", "MenuRight", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 static void idac_io4_input(unsigned char *r)
@@ -627,7 +696,8 @@ static void idac_io4_input(unsigned char *r)
     static const struct
     {
         int input, bit;
-    } map[] = {{IDZ_TEST, 9}, {IDZ_START, 7}, {IDZ_SERVICE, 6}, {IDZ_UP, 5}, {IDZ_DOWN, 4}, {IDZ_LEFT, 3}, {IDZ_RIGHT, 2}, {IDZ_VIEW, 1}};
+    } map[] = {{IDZ_TEST, 9},    {IDZ_START, 7},     {IDZ_SERVICE, 6},   {IDZ_UP, 5},         {IDZ_DOWN, 4},     {IDZ_LEFT, 3},
+               {IDZ_RIGHT, 2},   {IDZ_VIEW, 1},      {IDZ_MENU_UP, 5},   {IDZ_MENU_DOWN, 4},  {IDZ_MENU_LEFT, 3}, {IDZ_MENU_RIGHT, 2}};
     unsigned p1 = 0;
     for (int i = 0; i < (int)(sizeof map / sizeof map[0]); i++)
         if (input_raw(map[i].input))
@@ -902,12 +972,15 @@ static char g_aimeAccess[WL_OPTION_VALUE_SIZE];
 
 // The card stays on the reader 3 s after Insert / P1_Card is let go, as a real one held to it:
 // amdaemon polls twice a second, then reads the blocks; a card gone between the poll and the
-// reads gave blocks of zeros, and Aimedb an all-zero access code ("card not found"). The key's
-// state is the game's (it has the keyboard's focus), through the shared inputs.
+// reads gave blocks of zeros, and Aimedb an all-zero access code ("card not found"). The action's
+// state is the game's (it has the keyboard's focus), through the shared inputs: P1_Card as bound in
+// controls.ini (Insert by default). Without the game's inputs (amdaemon alone), the Insert key.
 static int aime_card_held(void)
 {
     static volatile LONG until;
-    int held = (g_table == g_inputs && input_raw(IN_CARD)) || (GetAsyncKeyState(VK_INSERT) & 0x8000);
+    int card = g_table == g_inputs ? IN_CARD : g_table == g_idzInputs || g_table == g_idacInputs ? IDZ_CARD : -1;
+    SharedInputs *shared = g_shared ? g_shared : shared_inputs();
+    int held = card >= 0 && shared && shared->writer ? input_raw(card) != 0 : (GetAsyncKeyState(VK_INSERT) & 0x8000) != 0;
     LONG now = (LONG)GetTickCount();
     if (held)
         InterlockedExchange(&until, now + 3000);
@@ -1820,6 +1893,23 @@ static void amdaemon_settings(void)
         CloseHandle(f);
 }
 
+// A race's start, as Initial D Zero's traces say ("Create seqRace %s", "Create seqStoryRace", "Create
+// seqVSRace"...; not seqRaceTest): counted in the shared memory for amdaemon's shifter (idz_shifter)
+static void idz_race_trace(const char *text)
+{
+    if (strncmp(text, "Create seq", 10))
+        return;
+    const char *name = text + 10, *end = name;
+    while ((*end >= 'A' && *end <= 'Z') || (*end >= 'a' && *end <= 'z'))
+        end++;
+    if (end - name < 4 || strncmp(end - 4, "Race", 4))
+        return;
+    SharedInputs *s = shared_inputs();
+    if (s)
+        InterlockedIncrement(&s->races);
+    wl_log("idz: %s: a race begins, the kept gear back to 1st", text);
+}
+
 // Initial D Zero Ver.2's own traces ("%sUserDB::updateResult Start", "InitNetwork : ..."): its log
 // function (exe+0xa25250: two numbers, a printf format and its arguments) writes nowhere on a cabinet;
 // copied to windowsloader's log. Its prologue is checked first: another build has its own address
@@ -1836,6 +1926,7 @@ static void idz_trace(unsigned a, unsigned b, const char *format, ...)
         n = (int)strlen(text);
     while (n > 0 && (text[n - 1] == 10 || text[n - 1] == 13))
         text[--n] = 0;
+    idz_race_trace(text);
     if (n > 0)
         wl_log("idz log: %s", text);
 }
@@ -1886,6 +1977,7 @@ static void idz_trace2(const char *format, ...)
         n = (int)strlen(text);
     while (n > 0 && (text[n - 1] == 10 || text[n - 1] == 13))
         text[--n] = 0;
+    idz_race_trace(text);
     static char last[1024];
     static volatile LONG lines;
     if (n <= 0 || !strcmp(text, last) || InterlockedIncrement(&lines) > 50000)

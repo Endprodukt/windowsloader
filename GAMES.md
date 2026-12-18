@@ -653,12 +653,22 @@ its end. The player's card was checked on a PC.
 | Test | `Test` | button | Test menu (a press is made at least 2.5 s long) |
 | Coin | `P1_Coin` | button | Coin |
 | ViewChange | `ViewChange` | button | Changes the view |
-| ShiftUp, ShiftDown | `GearUp`, `GearDown` | buttons | Shift lever pushed up, down |
-| ShiftLeft, ShiftRight | `ShiftLeft`, `ShiftRight` | buttons | Shift lever pushed left, right |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
+| GearUp, GearDown | `GearUp`, `GearDown` | buttons | The shift lever pushed up (gear up) or pulled down (gear down) while held |
+| LeverUp, LeverDown | `LeverUp`, `LeverDown` | buttons | The same, for a real lever on an encoder; none by default |
+| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | An H shifter, held: the game's manual gearbox engages that gear |
+| Card | `P1_Card` | button | The emulated card in and out (Insert by default) |
 
 Read from an emulated JVS board (837-14572: COM4 for 6 AA, the `mxjvs` driver for 7 AAX and 8 Infinity). The
-emulated card goes in with the Insert key, which is fixed: it is not a `controls.ini` action. No key section
-of their own.
+lever is sequential: the games read only its up and down switches, on player 2's bits 13 and 12 (their test
+menu's GEAR POSITION shows UP, DOWN or N); the menus' buttons are player 1's bits 13 to 10. A held `Gear1`
+to `Gear6` is written into the car's gear by the game's manual gearbox itself (6 AA +0x16e91c, 7 AAX +0x180a7b,
+8 Infinity +0x6dbf60), up to the car's top gear (6th is 5th on a 5-speed), each frame it is held: the car is in
+the lever's gear whatever gear the race started in (story races start rolling, in 4th or 5th). Let go
+(neutral), the car keeps its gear: the games' MT has no neutral. Only in MT: in AT the game shifts itself.
+Where that code is not found (another build, Initial D 6's packed program), windowsloader counts the gear from
+1st and sends as many pushes or pulls as there are gears to the one chosen. The games' own DirectInput reading of the PC's wheels, pads and
+keyboard is hidden: each control reaches them once, through the JVS board. No key section of their own.
 
 **Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
 strength.
@@ -724,13 +734,15 @@ guest on a PC and start without a server on real cabinets; 2.30's in-store battl
 | Service | `P1_Service` | button | Service button; next line in the test menu |
 | Start | `P1_Start` | button | Start |
 | ViewChange | `ViewChange` | button | Changes the view |
-| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight` | buttons | Move in the menus |
-| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
+| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter, held: all let go, neutral |
 | GearUp, GearDown | `GearUp`, `GearDown` | buttons | Sequential shift, turned into the H shifter's gears (0 to 6) |
+| Card | `P1_Card` | button | The emulated card held on the reader (Insert by default) |
 
 Read by amdaemon from an emulated JVS board (837-14572, `mxjvs` driver); the inputs go from the game's process
-to it. The emulated card is held on the reader with the Insert key, which is fixed: `P1_Card` is not read
-here. No key section of its own.
+to it. The gear is kept between two presses of GearUp / GearDown, goes through neutral for 80 ms from one gear
+to another, and goes back to 1st (or to the H shifter's gear) at each race's start, read from the game's trace.
+No key section of its own.
 
 **Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
 strength. The direction was checked with the game's FORCE FEEDBACK TEST.
@@ -799,12 +811,13 @@ it "to try".
 | Service | `P1_Service` | button | Service button |
 | Start | `P1_Start` | button | Start |
 | ViewChange | `ViewChange` | button | Changes the view |
-| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight` | buttons | Move in the menus |
-| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
+| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter, held: all let go, neutral |
 | GearUp, GearDown | `GearUp`, `GearDown` | buttons | Sequential shift, turned into the H shifter's gears (0 to 6) |
+| Card | `P1_Card` | button | The emulated card held on the reader (Insert by default) |
 
-Read by amdaemon from an emulated USB HID board (837-15257 "IO4"). The emulated card is held on the reader
-with the Insert key, which is fixed: `P1_Card` is not read here. No key section of its own.
+Read by amdaemon from an emulated USB HID board (837-15257 "IO4"). The shifter works as Initial D Zero's (the
+same code), but no race start is read here: the gear is not set back to 1st. No key section of its own.
 
 **Force feedback**: computed by the game, for a Sega motor board, emulated. Its four options weigh each part.
 
