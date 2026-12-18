@@ -1669,6 +1669,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1691,7 +1692,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | Button2 | `View2` | button | View 2 (the panel's button 2) |
 | Button3 | `View3` | button | View 3 (the panel's button 3); down in the service menu |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral, as at the start) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |
@@ -1729,6 +1730,7 @@ cabinet: solo race, linked race, force feedback in the right direction, inputs i
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1751,13 +1753,13 @@ cabinet: solo race, linked race, force feedback in the right direction, inputs i
 | Button2 | `View2` | button | View 2 (the panel's button 2) |
 | Button3 | `View3` | button | View 3 (the panel's button 3); down in the service menu |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral, as at the start) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |
 
-Read from the JAMMA USB board's reports. The lever has 4 positions, or 6 when the game runs with `-6speed`; there, Gear1 to Gear4 give
-the 1st to 4th, GearUp the 5th and 6th.
+Read from the JAMMA USB board's reports. The lever has 4 positions, as on the cabinet (the program's `-6speed` switch, not used
+by the cabinet, is not supported).
 
 **Force feedback**: computed by the game. No option of its own: the general settings apply.
 
@@ -1897,6 +1899,7 @@ cabinet: solo race, linked race, inputs in the switch test.
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1919,7 +1922,7 @@ cabinet: solo race, linked race, inputs in the switch test.
 | VolumeUp | `VolumeUp` | button | Volume up |
 | VolumeDown | `VolumeDown` | button | Volume down |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral, as at the start) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |

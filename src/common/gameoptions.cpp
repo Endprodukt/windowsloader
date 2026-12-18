@@ -696,13 +696,30 @@ static const WlGameOption g_batmanOptions[] = {
     {"ARCSERVER", WL_N("Serveur des profils (ArcServer)"), g_arcserverHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},
 };
 
-// rawthrills.cpp's The Fast and the Furious, Drift, SuperCars: the link, the Aime card
+// rawthrills.cpp's The Fast and the Furious, Drift, SuperCars: the link, the Aime card, the lever's
+// 1st at a race's start (FIRST_GEAR, shown on the controls page: g_controlsOptions)
+static const char g_firstGearHelp[] =
+    WL_N("Décoché, le levier est au point mort au départ, comme sur la borne : la 1re se passe avec GearUp ou Gear1. "
+         "Coché, il est en 1re au lancement du jeu et au départ de chaque course (GearUp et GearDown seulement).");
 static const WlGameOption g_rtcardOptions[] = {
     LINK_OPTION(8),
     {"AIME_ACCESS_CODE", WL_N("Numéro de carte Aime"), g_aimeCodeHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 0, NULL},
     WL_CARD_READER_OPTIONS,
     {"ARCSERVER", WL_N("Serveur des profils (ArcServer)"), g_arcserverHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},
+    {"FIRST_GEAR", WL_N("Démarrer la course en 1re"), g_firstGearHelp, WL_OPTION_BOOL, NULL, 0, 0, "false", 0, NULL},
 };
+
+// The options drawn on the controls page instead of the game's options page (a game's own,
+// gameoptions.h)
+static const char *const g_controlsOptions[] = {"FIRST_GEAR", NULL};
+
+int wl_controls_option(const char *key)
+{
+    for (int i = 0; g_controlsOptions[i]; i++)
+        if (!_stricmp(g_controlsOptions[i], key))
+            return 1;
+    return 0;
+}
 
 // taito.cpp's Wacky Races: the link of 4, its password kept by an Aime card on ArcServer
 static const WlGameOption g_wackyOptions[] = {
