@@ -363,9 +363,12 @@ enum
 };
 static const char *const g_rgbLights[LIGHT_RGB_COUNT] = {"BoxLight", "EdgeLight", "SideLight", "MachineSideLight"};
 static const char *const g_oneLights[LIGHT_ONE_COUNT] = {"SpeedLight", "StopLight", "BrakeLight", "GameStateLight"};
+// SpeedLight, StopLight, BrakeLight and StartLight lit or not, under the names the other games' lamps have
+static const char *const g_lampOutputs[4] = {"lampSpeed", "lampStop", "lampBrake", "lampStart"};
 static int (*oRgbLight[LIGHT_RGB_COUNT])(int, int, int);
 static int (*oOneLight[LIGHT_ONE_COUNT])(int);
 static bool (*oStartLight)(bool);
+static int g_lampValue = -1;  // lampSpeed's number, the others after it
 static int g_lightValue = -1; // BoxLight_r's number in the network outputs: the RGB lights, the others, Start
 
 static int rgb_light(int which, int r, int g, int b)
@@ -383,6 +386,8 @@ static int one_light(int which, int value)
 {
     if (g_lightValue >= 0)
         wl_outputs_value(g_lightValue + LIGHT_RGB_COUNT * 3 + which, value);
+    if (g_lampValue >= 0 && which <= LIGHT_BRAKE)
+        wl_outputs_value(g_lampValue + which, value != 0);
     return oOneLight[which] ? oOneLight[which](value) : 1;
 }
 
@@ -430,6 +435,8 @@ static bool BIND_SetStartLightState(bool on)
 {
     if (g_lightValue >= 0)
         wl_outputs_value(g_lightValue + LIGHT_RGB_COUNT * 3 + LIGHT_ONE_COUNT, on);
+    if (g_lampValue >= 0)
+        wl_outputs_value(g_lampValue + 3, on);
     return oStartLight ? oStartLight(on) : true;
 }
 
@@ -452,6 +459,13 @@ static void lights_declare(void)
         wl_outputs_declare_value(g_oneLights[l], l == LIGHT_GAME_STATE ? wl_tr("nombre") : wl_tr("0 à 3"), about);
     }
     wl_outputs_declare_value("StartLight", "bit (0/1)", wl_tr("SetStartLightState, la lampe de Start (UsbPluginsDll_R.dll)"));
+    for (int i = 0; i < 4; i++)
+    {
+        snprintf(about, sizeof about, wl_tr("%s allumé ou non"), i < 3 ? g_oneLights[i] : "StartLight");
+        int v = wl_outputs_declare_value(g_lampOutputs[i], "bit (0/1)", about);
+        if (!i)
+            g_lampValue = v;
+    }
 }
 
 #define BIND(name) {#name, (void *)name}

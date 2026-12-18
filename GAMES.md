@@ -21,6 +21,10 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
   says otherwise.
 - **Link settings**, for all games: the same `LINK = address,address` line on every PC, cabinet 1 first,
   or `LINK = AUTO` where the sheet allows it. `OFF` or empty: alone.
+- **Lamps and outputs**: the names sent on the network (README.md). A lamp that is known has a name, the same
+  from game to game: `lampStart`, `lampView` (`lampView1` to `lampView4` where there are several), `lampLeader`,
+  `lampBrake`, `lampBoost`... 0 or 1. It comes beside its number, `lamp<n>`, and the whole byte, `RawLamps`,
+  or beside the game's own value (such as `start_lamp`): nothing to change in a setup that reads those. A lamp not known yet has its number only.
 - **Server**: what a server on the Internet or on the local network brings. No server address is set by
   default.
 
@@ -208,8 +212,9 @@ known `d1a.exe`.
   link starts: start them together. Raced with two real cabinets, their test menus set by hand at the time.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the drive board); `RawLamps` VR4, VR2, Leader, VR3, VR1, Start;
-`RawLamps1` the rear and woofer LEDs (blue, green, red each).
+**Lamps and outputs**: `RawDrive` (the drive board); `RawLamps`, with `lampView4`, `lampView2`, `lampLeader`,
+`lampView3`, `lampView1`, `lampStart` (`lamp0` to `lamp5`); `RawLamps1`, with `ledRearBlue`, `ledRearGreen`,
+`ledRearRed`, `ledWooferBlue`, `ledWooferGreen`, `ledWooferRed` (`lamp10` to `lamp15`).
 
 **Known limits**
 - Motor, lamps and automatic link assignments: the known `d1a.exe` only.
@@ -277,8 +282,9 @@ program of another build, only `PORT` works.
 
 Online: none.
 
-**Lamps and outputs**: `RawLamps`, the Model 2 lamp byte as the game makes it, with `lamp0` Leader, `lamp1`
-VR4, `lamp2` VR3, `lamp3` VR2, `lamp4` VR1, `lamp5` Start; `RawDrive`, the drive board.
+**Lamps and outputs**: `RawLamps`, the Model 2 lamp byte as the game makes it, with `lampLeader`,
+`lampView4`, `lampView3`, `lampView2`, `lampView1`, `lampStart` (`lamp0` to `lamp5`); `RawDrive`, the drive
+board.
 
 **Known limits**:
 
@@ -610,8 +616,9 @@ own.
 
 **Link**: None. The game is for two players on one cabinet. Online: none.
 
-**Lamps and outputs**: the JVS board's outputs as `RawLamps`: the lamps of the course, firework, horn, wiper
-and view buttons, and the coin blocker.
+**Lamps and outputs**: the JVS board's outputs as `RawLamps` and `RawLamps1`: `vibration` (`lamp5`),
+`lampCourse1` to `lampCourse4`, `lampFirework`, `lampHorn`, `lampWiper`, `lampView` (`lamp6` to `lamp13`);
+`lamp0` is the coin blocker.
 
 **Known limits**
 - A game played on a real cabinet, with its wheel, is not recorded.
@@ -880,7 +887,7 @@ strength.
   and profiles. Without it ALL.Net, Aime and the title server are played on the PC and the game runs as a
   guest. The matching server is a local stand-in that finds no opponent: no online race.
 
-**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps` (`lamp0` Start). Full cabinet: `speed`,
+**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps` (`lamp0` is `lampStart`, it seems). Full cabinet: `speed`,
 `gear`, `rpm`, `dash_lamp0` to `dash_lamp7`, `led0_r` to `led8_b` (0 to 255), `fet0` to `fet2`. `RawDrive`:
 the servoboard.
 
@@ -1304,8 +1311,9 @@ result is kept in `rtc.dat`. The steering's calibration at each start is skipped
   1 first: without an answer, the other one hosts by itself. Checked with two cabinets, a duel.
 - Online: none.
 
-**Lamps and outputs**: `start_lamp`, `pato_lamp_r` and `analog1`, `analog2`, `analog4`, `analog5` (0 to 255);
-PATO LIGHT 1 to 6 are `lamp11`, `lamp5`, `lamp6`, `lamp8`, `lamp12`, `lamp7`. `lamp2` to `lamp4`, `lamp9`
+**Lamps and outputs**: `lampStart`, `lampPato` (0 or 1), and `lampPato1` to `lampPato6`, the PATO LIGHT.
+As brightness, `start_lamp`, `pato_lamp_r` and `analog1`, `analog2`, `analog4`, `analog5` (0 to 255);
+`lampPato1` to `lampPato6` are `lamp11`, `lamp5`, `lamp6`, `lamp8`, `lamp12`, `lamp7`. `lamp2` to `lamp4`, `lamp9`
 and `lamp10` are the motor's bits.
 
 **Known limits**
@@ -1406,7 +1414,8 @@ general gain.
   not known to have been tried again since DirectPlay runs without its NAT helper.
 - Online: none supported.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: the JVS board's outputs, with `lampRev`, `lampStart`, `lampView`, `lampNitro` (`lamp2` to
+`lamp5`) and `lampPanel` (`lamp8`), as its I/O CHECK names them. What `lamp9` and `lamp10` are is not known.
 
 **Known limits**
 
@@ -1510,8 +1519,9 @@ from the game. No keys of its own.
   in-store matching (STORE) on each. No start order known to be needed. Checked with two cabinets.
 - Online: none (the maker's network is not emulated).
 
-**Lamps and outputs**: the board's 8 lamps, `lamp0` to `lamp7`, and their brightness, `bright0` to `bright7`
-(0 to 31): 2 Select up, 3 Select down, 4 Select left, 5 Select right, 6 Start, 7 Action; 0 and 1 are not used.
+**Lamps and outputs**: `lampSelectUp`, `lampSelectDown`, `lampSelectLeft`, `lampSelectRight`, `lampStart`,
+`lampAction` (`lamp2` to `lamp7`), and their brightness, `brightSelectUp` to `brightAction` (0 to 31). `lamp0`
+and `lamp1` (`bright0`, `bright1`) are not used.
 Not checked in the game yet.
 
 **Known limits**
@@ -1882,7 +1892,9 @@ Online: none.
 **Lamps and outputs**: its serial LED board is emulated. `lamp0` to `lamp15` are the lights, also sent as
 0-255 values: `start_lamp`, `light1`, `view_lamp`, `light3`, `plate`, `tunes_lamp`, `leader`, `top1` to
 `top3`, `dash1`, `sub1` to `sub3`, `dash2`, `dash3`. `lamp16` to `lamp19` are the LED bars, with their share
-of LEDs lit (0-255): `speedo` (48 LEDs), `brake` (32), `tailpipe1` and `tailpipe2` (16 each).
+of LEDs lit (0-255): `speedo` (48 LEDs), `brake` (32), `tailpipe1` and `tailpipe2` (16 each). Lit or not:
+`lampStart`, `lampView`, `lampPlate`, `lampTunes`, `lampLeader`, `lampTop1` to `lampTop3`, `lampDash1` to
+`lampDash3`, `lampSub1` to `lampSub3`, `lampSpeedo`, `lampBrake`, `lampTailpipe1`, `lampTailpipe2`.
 
 **Known limits**
 
@@ -2309,7 +2321,7 @@ them. The seat shaker is not played.
 
 **Lamps and outputs**: `BoxLight_r`, `_g`, `_b`, `EdgeLight_...`, `SideLight_...`, `MachineSideLight_...` (0
 or 1, the order of the colours is supposed), `SpeedLight`, `StopLight`, `BrakeLight` (0 to 3),
-`GameStateLight` and `StartLight`.
+`GameStateLight` and `StartLight`. Lit or not: `lampSpeed`, `lampStop`, `lampBrake`, `lampStart`.
 
 **Known limits**
 
@@ -2476,8 +2488,8 @@ game does not run without a mouse: a still one is given when the PC has none. No
   tried again since DirectPlay runs without its NAT helper.
 - Online: none.
 
-**Lamps and outputs**: `lamp0` to `lamp15`, named after the cabinet's `Inputs.xml` (such as BOOST, CAMERA,
-CHEAT1, BRAKES).
+**Lamps and outputs**: `lamp0` to `lamp15`, those named in the cabinet's `Inputs.xml` with that
+name too: `lampBoost`, `lampCamera`, `lampCheat1`, `lampActiveBoost`, `lampBrake` on a known cabinet.
 
 **Known limits**
 
@@ -2522,7 +2534,8 @@ No option of its own: the general settings apply.
 
 **Link**: None: no program or library of the game uses the network.
 
-**Lamps and outputs**: `lamp` (pattern 1, 2, 4, 8), `start_lamp`, `select_lamp` (0 or 1), `vibration` (3 at
+**Lamps and outputs**: `lamp` (pattern 1, 2, 4, 8), `lampStart`, `lampSelect` (0 or 1, also sent as
+`start_lamp` and `select_lamp`), `vibration` (3 at
 rest), `handlebar_motor` (0, 10 to 23); `RawDrive` gives the force.
 
 **Known limits**:

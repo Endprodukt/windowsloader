@@ -109,6 +109,9 @@ More in [README.md](README.md), "Build".
 ### To finish
 
 - Raw Thrills games: the Tab menu, seen over Batman only, and the lamps, exported for Super Bikes 2 only.
+- The lamps' names (`lampStart`...): which lamp is which, to read in the test menus of Sonic, K.O. Drive, Initial D
+  6 to 8 and THE ARCADE, Storm Racer G, Mario Kart DX, Wangan Midnight, Battle Gear 4 and Tuned, D1GP Arcade,
+  Wacky Races, Road Fighters 3D and Thrill Drive 4: their number only until then.
 - Global VR games: the cabinet's menu and more than one race per start.
 - Thrill Drive 4: its link.
 

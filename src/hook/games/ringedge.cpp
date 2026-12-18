@@ -815,6 +815,9 @@ static volatile LONG g_srcKnown;                     // the known build: its out
 // lamps (the latch's byte); lamp k is bit 7 - k % 8 of byte k / 8, named here in that order
 static const char *g_srcLampNames[16] = {"VR4", "VR2", "Leader", "VR3", "VR1", "Start", "-", "-",
                                          "-", "-", "Rear LED B", "Rear LED G", "Rear LED R", "Woofer LED B", "Woofer LED G", "Woofer LED R"};
+static const char *const g_srcLampOutputs[16] = {"lampView4", "lampView2", "lampLeader", "lampView3", "lampView1", "lampStart", NULL, NULL,
+                                                 NULL, NULL, "ledRearBlue", "ledRearGreen", "ledRearRed",
+                                                 "ledWooferBlue", "ledWooferGreen", "ledWooferRed"};
 
 static unsigned char src_command(void)
 {
@@ -920,6 +923,7 @@ static void src_drive_board(int steering)
            SRC_OUTPUTS);
     wl_outputs_declare_drive();
     wl_outputs_name_lamps(WL_N("la borne Model 2 (lampes)"), g_srcLampNames, 16);
+    wl_outputs_lamp_outputs(g_srcLampOutputs, 16);
     // Its JVS board's general purpose outputs carry other bytes (83, DC...: BackForceFeeder got them
     // between the lamps' bytes): RawLamps from the output word only
     wl_outputs_lamps_from_module();
@@ -945,6 +949,11 @@ static void src_apply_panel(const char *value)
 // vibration, 1 and 0 the course 1 and 2 lamps; byte 1 bits 7 to 2 the course 3 and 4, firework,
 // horn, wiper and view change lamps. The vibration stays on while the jeep drives.
 static volatile int g_lgsVibration;
+#define LGS_LAMPS 14 // lamp k is bit 7 - k % 8 of byte k / 8
+static const char *const g_lgsLampNames[LGS_LAMPS] = {"Coin blocker (1: off)", NULL, NULL, NULL, NULL, "Vibration", "Course 1", "Course 2",
+                                                      "Course 3", "Course 4", "Firework", "Horn", "Wiper", "View change"};
+static const char *const g_lgsLampOutputs[LGS_LAMPS] = {NULL, NULL, NULL, NULL, NULL, "vibration", "lampCourse1", "lampCourse2",
+                                                        "lampCourse3", "lampCourse4", "lampFirework", "lampHorn", "lampWiper", "lampView"};
 
 static void lgs_output(const unsigned char *data, int length)
 {
@@ -3164,6 +3173,8 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
         g_jvs.switches = 14;
         g_jvs.outputs = 16;
         g_jvs.output = lgs_output;
+        wl_outputs_name_lamps(NULL, g_lgsLampNames, LGS_LAMPS);
+        wl_outputs_lamp_outputs(g_lgsLampOutputs, LGS_LAMPS);
     }
     wl_jvs_register(&g_jvs);
     if (g_game->jvsPort2)

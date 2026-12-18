@@ -357,6 +357,7 @@ static int g_tableCount;
 // In the attract mode the game lights lamp 0 and puts it out as Start is pressed: Start's, it seems
 #define IO4_LAMPS 14
 static const char *const g_io4LampNames[IO4_LAMPS] = {WL_N("Start (semble-t-il)")};
+static const char *const g_swdcLampOutputs[1] = {"lampStart"}; // Sega World Drivers Championship's: seen in that game only
 
 static SharedInputs *g_shared;
 
@@ -3209,6 +3210,7 @@ int wl_game_alls(const wchar_t *exePath, const char **name, const char **title)
         for (int i = 0; i < IO4_LAMPS; i++)
             lampNames[i] = g_io4LampNames[i] ? wl_tr(g_io4LampNames[i]) : NULL;
         wl_outputs_name_lamps(WL_N("la carte d'E/S IO4 837-15257, via amdaemon"), lampNames, IO4_LAMPS);
+        wl_outputs_lamp_outputs(g_swdcLampOutputs, 1);
         // The cabinet the game plays, as its command line says (the launcher's -launch= from the
         // option CABINET, or one given by hand): the full cabinet's dashboard and LED board send
         // their own outputs too

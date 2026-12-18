@@ -247,7 +247,9 @@ never replaced.
 
 `[Outputs] OUTPUTS_NETWORK = true`, or the menu's "Sorties réseau" page, sends the lamps and the drive board's
 commands to BackForceFeeder or MAMEHooker, with MAME's protocol: TCP port 8000 (`OUTPUTS_NETWORK_PORT`),
-announced on UDP 8001 (`OUTPUTS_NETWORK_UDP_PORT`). The menu's page lists the values the running game sends;
+announced on UDP 8001 (`OUTPUTS_NETWORK_UDP_PORT`). The lamps that are known
+have a name (`lampStart`, `lampView1`, `lampBrake`...), sent beside what was sent before: their number
+(`lamp5`) and the whole byte (`RawLamps`), or the game's own value. The menu's page lists the values the running game sends;
 [GAMES.md](GAMES.md) gives them for each game.
 
 ### Languages
