@@ -729,6 +729,11 @@ msgstr ""
 msgid "Automatique (langue de Windows)"
 msgstr ""
 
+#: src/hook/controls.cpp:781
+#, c-format
+msgid "%s (ouverture refusée)"
+msgstr ""
+
 #: src/hook/game.cpp:29
 msgid "jeu inconnu"
 msgstr ""

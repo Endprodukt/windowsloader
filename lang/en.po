@@ -728,6 +728,11 @@ msgstr "Automatic (%s)"
 msgid "Automatique (langue de Windows)"
 msgstr "Automatic (Windows language)"
 
+#: src/hook/controls.cpp:781
+#, c-format
+msgid "%s (ouverture refusée)"
+msgstr "%s (could not be opened)"
+
 #: src/hook/game.cpp:29
 msgid "jeu inconnu"
 msgstr "unknown game"
@@ -2575,9 +2580,6 @@ msgstr "windowsloader %s %s — game selection"
 #: src/launcher/picker.cpp:1109
 msgid "Impossible d'ouvrir la fenêtre de choix du jeu (Direct3D 11)."
 msgstr "Cannot open the game selection window (Direct3D 11)."
-
-#~ msgid "%s (ouverture refusée)"
-#~ msgstr "%s (could not be opened)"
 
 #~ msgid "1re"
 #~ msgstr "1st"
