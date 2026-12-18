@@ -1240,7 +1240,7 @@ static void page_game_options(void)
     if (!g_opt.count)
         ImGui::TextUnformatted(wl_tr("Aucune option pour ce jeu."));
     for (int i = 0; i < g_opt.count; i++)
-        if (!ffb_option(&g_opt.options[i]))
+        if (!ffb_option(&g_opt.options[i]) && !wl_controls_option(g_opt.options[i].key))
             game_option_row(i);
     ImGui::Spacing();
     help_text(wl_tr("Les cartes (émulées ou une vraie carte sur un port série du PC) se choisissent dans le menu Tab du jeu : ses ports "
@@ -1363,6 +1363,10 @@ static void page_controls(void)
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", wl_tr("Les touches (Échap d'ExitGame comprise) lues même quand la fenêtre d'un autre programme est devant, "
                                       "comme les manettes le sont toujours."));
+    // The game's options about its controls (gameoptions.h: FIRST_GEAR), saved with the others
+    for (int i = 0; i < g_opt.count; i++)
+        if (wl_controls_option(g_opt.options[i].key))
+            game_option_row(i);
     if (!g_opt.controlsFound)
     {
         ImGui::Spacing();
