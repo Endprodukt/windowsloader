@@ -273,6 +273,22 @@ To decide:
   - Bug: black bands on the grass and the road on one PC with an Intel GPU. Perhaps settled by the correction
     made for Intel since (to confirm).
   - Not checked: a race of four.
+- **Drift**
+  - Bug: a crash at its start, seen once: `sdaemon.exe+0x637c3`, while it draws its loading screen. Cause not
+    found: the log of that start is missing.
+  - To confirm on a real wheel: the crash of the 3.03 copy (`8DB683D1`) in its wheel calibration, a write to
+    address 0 at `sdaemon.exe+0x57292` (called from `+0x57431`, `+0x57693`, `+0xd9e4e`; the wheel moved at "Turn
+    Right Then Hit Test/Start", or that screen left alone about a minute). The game's own bug: `+0x457240`
+    widens a channel's range by each sample, and its steering's call (`+0x45742c`) gives no min byte (NULL),
+    which the first sample writes once the min slot is 0 (reset at `+0x4562c2`). The hook gives it a byte of
+    its own. Not reproduced in agent mode, with or without the hook: the boot's automatic calibration, its
+    manual one after "Calibration Error!", the test menu's, and the "Turn Right" step left alone 100 s.
+  - Not checked: the `8467C744` copy against `8DB683D1` (none here). `scripts/pe_pages.py` on each copy, then
+    `--diff`, gives the pages where they differ.
+  - Not supported: Drift 3.09 (`sdaemon.exe` CRC-32 `CD0B374B`, built 2019, with a `gun.exe` boot shell).
+    Its program is wrapped in a Sentinel LDK envelope (sections `.AKS1`/`.AKS2`, encrypted on disk), reads a
+    WinUSB I/O board and drives the wheel motor without PortTalk; its data files are those of 3.03. A port
+    needs the envelope passed at run time, every address found again and the WinUSB board emulated.
 - **Super Bikes**
   - Bug: a crash seen once while a track loads, `sdaemon.exe+0x74391`, the route object being absent. Not
     reproduced in 12 starts. Next: Start at different moments of the loading, then without the second Start.
@@ -287,9 +303,6 @@ To decide:
     Furious, Drift, Super Bikes and Super Bikes 2).
   - Not checked: the card profiles on a cabinet.
   - Limit: Drift, SuperCars and Super Bikes 2 run at 47 to 58 frames/s in 1920x1080 on a Core i5-4590.
-- **The Fast and the Furious Drift**
-  - Bug: a crash at its start, seen once: `sdaemon.exe+0x637c3`, while it draws its loading screen. Cause not
-    found: the log of that start is missing.
 
 ### Other makers
 

@@ -1711,8 +1711,9 @@ only.
 
 ### The Fast and the Furious Drift (`fnfdrift`)
 
-Raw Thrills PC, 2007 (built 2010), 32 bits, Direct3D 8, `sdaemon.exe` (CRC-32 `8467C744`). Plays. On a
-cabinet: solo race, linked race, force feedback in the right direction, inputs in the switch test.
+Raw Thrills PC, 2007 (built 2010), 32 bits, Direct3D 8, `sdaemon.exe` (CRC-32 `8467C744`;
+`8DB683D1`, another copy of the same program, its version.txt "Drift 3.03"). Plays. On a cabinet: solo race,
+linked race, force feedback in the right direction, inputs in the switch test.
 
 **Native resolution**: 640x480.
 

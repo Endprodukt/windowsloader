@@ -84,7 +84,7 @@ games, Crazy Speed Arcade and Road Fighters 3D, which are recognized by it. "—
 | NASCAR Racing | 1.1 | `NASCAR_GVR.exe` | `999502FC` | in progress |
 | Need for Speed Underground | 1.1 | `UndergroundGVR.exe` | `9442A1EA` | in progress |
 | The Fast and the Furious | — | `sdaemon.exe` | `9AEBF60F` | plays |
-| The Fast and the Furious Drift | — | `sdaemon.exe` | `8467C744` | plays |
+| The Fast and the Furious Drift | — | `sdaemon.exe` | `8467C744`, `8DB683D1` | plays |
 | The Fast and the Furious Super Bikes | — | `sdaemon.exe` | `25ED956B` | plays |
 | The Fast and the Furious Super Bikes 2 | — | `sdaemon.exe` | `66E8AD40` | plays |
 | The Fast and the Furious SuperCars | — | `sdaemon.exe` | `B01B9D7D` | plays |
