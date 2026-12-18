@@ -1956,14 +1956,15 @@ int wl_menu_outputs_mode(int windows, char *status, size_t size)
     char u[MAX_PATH * 2];
     const wchar_t *file = wl_settings_file();
     const char *value = windows ? "WINDOWS" : "NETWORK";
-    if (!started)
-        snprintf(status, size, "%s", wl_tr("Le serveur précédent s'arrête encore : réessayez dans un instant."));
-    else if (!file[0])
+    // Written whatever the restart did: the choice is taken already (the box ticked again starts it)
+    if (!file[0])
         snprintf(status, size, "%s", wl_tr("Pas de fichier de réglages (lancé sans windowsloader.exe) : pour cette fois seulement"));
     else if (wl_settings_write(file, "Outputs", "OUTPUTS_MODE", value))
         snprintf(status, size, wl_tr("[Outputs] OUTPUTS_MODE = %s, enregistré dans %s"), value, wl_u8(file, u, sizeof u));
     else
         snprintf(status, size, wl_tr("Impossible d'écrire %s"), wl_u8(file, u, sizeof u));
+    if (!started)
+        snprintf(status, size, "%s", wl_tr("Le serveur précédent s'arrête encore : réessayez dans un instant."));
     wl_log("menu: outputs sent by %s", windows ? "Windows" : "the network");
     return started;
 }
@@ -1982,8 +1983,7 @@ static void page_outputs(void)
     int error = wl_outputs_error();
     // How: one or the other. Windows is MAME's Windows version's window messages, for the older
     // tools that read only those (backward compatibility), as linuxloader's Windows version has it.
-    // Left to choose after a failed start
-    ImGui::BeginDisabled(!on && !error);
+    // Also chosen with the outputs off: only written then (wl_menu_outputs_mode), nothing started
     const char *modeLabels[] = {wl_tr("Réseau (TCP/UDP)"), wl_tr("Windows (messages de fenêtre MAME)")};
     int windows = wl_outputs_windows() ? 1 : 0;
     if (ImGui::BeginCombo(wl_tr("Sorties envoyées par (OUTPUTS_MODE)"), modeLabels[windows]))
@@ -1993,7 +1993,6 @@ static void page_outputs(void)
                 wl_menu_outputs_mode(i, status, sizeof status);
         ImGui::EndCombo();
     }
-    ImGui::EndDisabled();
     ImGui::PushTextWrapPos(0);
     ImGui::TextDisabled("%s", wl_tr("Windows : les sorties comme la version Windows de MAME les envoie, pour les outils plus anciens qui ne "
                                     "lisent que celles-là (MAMEHooker...). L'un ou l'autre, pas les deux."));

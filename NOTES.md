@@ -105,11 +105,7 @@ More in [README.md](README.md), "Build".
 - Initial D and SWDC without a server: a whole race.
 - The picker, the Tab menu and the games at 320x240.
 - AMD graphics cards.
-- `[Outputs] OUTPUTS_MODE = WINDOWS`, MAME's Windows outputs (18/12/2026, linuxloader's 9b4629e): tried with a
-  test client of MAME's protocol on Sega Racing Classic (32 bits) and Initial D Zero (64 bits, amdaemon leaving
-  it to the game): the start and stop broadcasts, the registration, the values and their names, a late tool
-  getting every known value, the menu's off and on, NETWORK unchanged (TCP). Not yet tried: MAMEHooker itself,
-  the menu's list clicked in game (the agent has no command for it; the same restart as its box).
+- `[Outputs] OUTPUTS_MODE = WINDOWS`, MAME's Windows outputs: MAMEHooker with real lamps, and the menu's list clicked in game.
 
 ### To finish
 

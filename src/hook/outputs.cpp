@@ -431,6 +431,17 @@ static int win_name_id(const char *name)
     return ++g_winNameCount;
 }
 
+// The clients whose window is gone (a tool that crashed or was killed, never unregistered) dropped
+static void win_drop_gone(void)
+{
+    for (int i = 0; i < g_winClientCount; i++)
+        if (!IsWindow(g_winClients[i].hwnd))
+        {
+            g_winClients[i--] = g_winClients[--g_winClientCount];
+            wl_log("outputs: a Windows client's window is gone: dropped");
+        }
+}
+
 // Lines "name = value\r" as MAMEOutputUpdateState, to one client or (only NULL) to all; mame_start
 // and mame_stop are the window's broadcasts instead
 static void win_send_lines(const char *lines, size_t length, HWND only)
@@ -489,6 +500,7 @@ static LRESULT CALLBACK win_output_proc(HWND hwnd, UINT message, WPARAM wparam, 
     if (message == g_omRegister && message)
     {
         HWND client = (HWND)wparam;
+        win_drop_gone();
         int known = 0;
         for (int i = 0; i < g_winClientCount; i++)
             known |= g_winClients[i].hwnd == client && g_winClients[i].id == lparam;
@@ -499,6 +511,8 @@ static LRESULT CALLBACK win_output_proc(HWND hwnd, UINT message, WPARAM wparam, 
             g_winClientCount++;
             wl_log("outputs: a Windows client registered");
         }
+        else if (!known)
+            wl_log("outputs: %d Windows clients already: one more not registered (given the state only)", OUT_CLIENTS);
         char state[8192];
         EnterCriticalSection(&g_lock);
         size_t length = build_state(state, sizeof state);
@@ -575,6 +589,7 @@ static DWORD WINAPI window_thread(LPVOID)
         }
         int stop;
         size_t length = take_pending(&batch, &batchSize, &stop);
+        win_drop_gone(); // also for the menu's count
         if (length)
             win_send_lines(batch, length, NULL);
         InterlockedExchange(&g_clientCount, g_winClientCount);
