@@ -2419,7 +2419,9 @@ static const RtKnown g_known[] = {
     {"fnfsb", "The Fast and the Furious Super Bikes", 0x25ED956B, 0x400000, FAM_JAMMA, &g_superbikes},
     {"fnf", "The Fast and the Furious", 0x9AEBF60F, 0x400000, FAM_JAMMA, &g_fnf},
     {"fnfdrift", "The Fast and the Furious Drift", 0x8467C744, 0x400000, FAM_JAMMA, &g_drift},
-    // the TeknoParrot collection's copy (Drift 3.03): the same program (2010), every fix's bytes where this one has them
+    // the TeknoParrot collection's copy (Drift 3.03): the same program (2010), every fix's bytes where this one has them.
+    // Its fixed reads (the menus' state 0x59a3d4, the records, the wheel's force) played in this copy; the two
+    // copies' bytes not compared (8467C744 not at hand): scripts/pe_pages.py lists a copy's pages to diff
     {"fnfdrift", "The Fast and the Furious Drift", 0x8DB683D1, 0x400000, FAM_JAMMA, &g_drift},
     {"nicktoons", "Nicktoons Nitro Racing", 0xEC2F7B39, 0x400000, FAM_NICKTOONS, &g_nicktoons},
     {"h2overdrive", "H2Overdrive", 0x30E58AB0, 0x400000, FAM_H2O, NULL},
@@ -2442,6 +2444,21 @@ static void __cdecl drift_text(int arg)
 {
     if (*(void *volatile *)at(0x5998d8))
         oDriftText(arg);
+}
+
+// Drift's wheel calibration (asked at the first start, its write folder empty): +0x457240 widens a
+// channel's range by each sample (value, its min and max slots, min / max bytes, ...). Its steering
+// (+0x45742c, the board's byte at 0x45b5690) gives no min byte (NULL), which its first sample after
+// the reset (+0x4562c2, the min slot 0) writes all the same: a write to address 0 at +0x57292 once the
+// wheel reads more than 1, so at once. A byte of its own given instead
+typedef int(__cdecl *DriftCalibrateFn)(int, int, int, unsigned char *, unsigned char *, unsigned char *, unsigned char *, int);
+static DriftCalibrateFn oDriftCalibrate;
+
+static int __cdecl drift_calibrate(int value, int minSlot, int maxSlot, unsigned char *minByte, unsigned char *maxByte,
+                                   unsigned char *a6, unsigned char *a7, int first)
+{
+    static unsigned char spare;
+    return oDriftCalibrate(value, minSlot, maxSlot, minByte ? minByte : &spare, maxByte, a6, a7, first);
 }
 
 // The link (link.h): [Game.<name>] LINK and CABINET, the game's own sockets made the link's
@@ -2845,6 +2862,10 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
             static const unsigned char text[6] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08};
             if (!memcmp(at(0x44d290), text, 6))
                 wl_hook_code(at(0x44d290), (void *)drift_text, (void **)&oDriftText, "Drift's boot text (not written once destroyed)");
+            static const Site calibrate = {0x457240, {0x8b, 0x4c, 0x24, 0x04, 0x33, 0xc0, 0x83, 0xf9, 0x01}, 9};
+            if (site_ok(&calibrate))
+                wl_hook_code(at(calibrate.va), (void *)drift_calibrate, (void **)&oDriftCalibrate,
+                             "Drift's wheel calibration (its steering's missing min byte)");
             // Its screen's size (0x56FC10): the copies' data says 1280x720 or 1920x1080, its menus are
             // drawn for 640x480 in a corner, the 3D over the whole picture; 640x480 as
             // windowsarcadeloader's profile

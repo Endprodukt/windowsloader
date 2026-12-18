@@ -169,13 +169,15 @@ static void list_games(void)
     for (int i = 0; i < g_wlKnownGameCount; i++)
     {
         const WlKnownGame *g = &g_wlKnownGames[i];
-        for (int k = 0; k < 3 && g->exes[k]; k++)
+        // a row per program, or per known copy when one program has several (crc32[] past exes[])
+        for (int k = 0; k < 3 && (g->exes[k] || g->crc32[k]); k++)
         {
             char crc[16] = "--------";
             if (g->crc32[k])
                 snprintf(crc, sizeof crc, "%08lX", (unsigned long)g->crc32[k]);
+            const wchar_t *exe = g->exes[k] ? g->exes[k] : g->exes[0];
             say("%-*s  %-*s  %-*s  %-6s  %-6s  %-*s  %s\n", wTitle, g->title, wName, g->name, wVersion, g->version[0] ? g->version : "-",
-                feature_text(g->ffb), feature_text(g->link), wProgram, u8(g->exes[k]), crc);
+                feature_text(g->ffb), feature_text(g->link), wProgram, u8(exe), crc);
         }
     }
 }

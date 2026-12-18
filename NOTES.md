@@ -146,8 +146,6 @@ Bugs:
 - The default `controls.ini`'s comments give GRID and Showdown buttons that these games do not have, and name
   only Batman for `P1_Card`. Help texts say `P1_Card` puts the card for Initial D, which reads Insert only.
 - The `CABINET` help of Sega Racing Classic and Sonic still asks for test menu settings that the link now makes.
-- `--list-games` prints only a program's first CRC-32: Dirty Drivin's `2163043D` and Drift's `8DB683D1` are
-  missing from it (both are recognized).
 
 Not checked:
 
@@ -302,11 +300,15 @@ To decide:
   - The wheel's and pedals' calibration is kept in `rawart\prefs` (copy `prefsbak`). A test run with a write
     folder reads the game folder's `prefs` until the game writes its own: a calibrated copy starts straight in
     attract mode.
-  - Bug: the 3.03 copy (`8DB683D1`) without a calibration in `prefs` crashes in its wheel calibration (asked
-    at the first start): the wheel moved at "Turn Right Then Hit Test/Start", or the screen left alone about a
-    minute, gives a write to address 0 at `sdaemon.exe+0x57292` (called from `+0x57431`, `+0x57693`,
-    `+0xd9e4e`). Seen in agent runs only; calibrated by hand, it went through. Next: the
-    calibration's inputs on a real wheel against the agent's.
+  - To confirm on a real wheel: the crash of the 3.03 copy (`8DB683D1`) in its wheel calibration, a write to
+    address 0 at `sdaemon.exe+0x57292` (called from `+0x57431`, `+0x57693`, `+0xd9e4e`; the wheel moved at "Turn
+    Right Then Hit Test/Start", or that screen left alone about a minute; seen in agent runs only). The game's own bug: `+0x457240`
+    widens a channel's range by each sample, and its steering's call (`+0x45742c`) gives no min byte (NULL),
+    which the first sample writes once the min slot is 0 (reset at `+0x4562c2`). The hook gives it a byte of
+    its own. Not reproduced in agent mode, with or without the hook: the boot's automatic calibration, its
+    manual one after "Calibration Error!", the test menu's, and the "Turn Right" step left alone 100 s.
+  - Not checked: the `8467C744` copy against `8DB683D1` (none here). `scripts/pe_pages.py` on each copy, then
+    `--diff`, gives the pages where they differ.
   - Not supported: Drift 3.09 (`sdaemon.exe` CRC-32 `CD0B374B`, built 2019, with a `gun.exe` boot shell).
     Its program is wrapped in a Sentinel LDK envelope (sections `.AKS1`/`.AKS2`, encrypted on disk), reads a
     WinUSB I/O board and drives the wheel motor without PortTalk; its data files are those of 3.03. A port
