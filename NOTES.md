@@ -274,6 +274,8 @@ To decide:
     made for Intel since (to confirm).
   - Not checked: a race of four.
 - **Drift**
+  - Bug: a crash at its start, seen once: `sdaemon.exe+0x637c3`, while it draws its loading screen. Cause not
+    found: the log of that start is missing.
   - To confirm on a real wheel: the crash of the 3.03 copy (`8DB683D1`) in its wheel calibration, a write to
     address 0 at `sdaemon.exe+0x57292` (called from `+0x57431`, `+0x57693`, `+0xd9e4e`; the wheel moved at "Turn
     Right Then Hit Test/Start", or that screen left alone about a minute). The game's own bug: `+0x457240`
@@ -301,9 +303,6 @@ To decide:
     Furious, Drift, Super Bikes and Super Bikes 2).
   - Not checked: the card profiles on a cabinet.
   - Limit: Drift, SuperCars and Super Bikes 2 run at 47 to 58 frames/s in 1920x1080 on a Core i5-4590.
-- **The Fast and the Furious Drift**
-  - Bug: a crash at its start, seen once: `sdaemon.exe+0x637c3`, while it draws its loading screen. Cause not
-    found: the log of that start is missing.
 
 ### Other makers
 
