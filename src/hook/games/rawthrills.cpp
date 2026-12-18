@@ -2665,7 +2665,7 @@ static void __cdecl rt_reboot(void)
 {
     wl_log("rawthrills: %s: the game reboots its cabinet (its reboot removed in this copy); it ends here, the launcher starts it again",
            g_title);
-    ExitProcess(WL_EXIT_REBOOT);
+    wl_system_reboot();
 }
 
 // The games look for a window of theirs already open (EnumWindows, The Fast and the Furious's

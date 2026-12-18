@@ -200,6 +200,8 @@ To decide:
   - Bug: a user's Fanatec wheel loses the force feedback after about 30 s. Cause unknown.
   - Limit: Test closes the game without opening the test program.
 - **K.O. Drive**
+  - Bug: on an Intel HD 4600 the game stops with an access violation as its title video (`title.sfd`) opens, in the
+    graphics driver; seen once. It starts on an NVIDIA card.
   - Limit: the 1080P program keeps its 2D screens in a corner; use the original one.
 - **Initial D 6, 7, 8**
   - Bug: 7: CLEAN STOCKER and CLEAN ROLLER never end; View Change leaves them. It once went to the test menu by
@@ -295,6 +297,8 @@ To decide:
 - **Dirty Drivin'**
   - Limit: CRANK FORWARD only comes from the cabinet's own board.
 - **All**
+  - Not checked: the restart after a reboot asked by the game (Cars: Test in its test menu): the game
+    is now ended with TerminateProcess, ExitProcess having left an access violation and a process that stayed.
   - Not done: the volume buttons are kept to the service menu in five games only (Dirty Drivin', The Fast and the
     Furious, Drift, Super Bikes and Super Bikes 2).
   - Not checked: the card profiles on a cabinet; `FIRST_GEAR` (The Fast and the Furious, Drift, SuperCars) in a
@@ -321,7 +325,8 @@ To decide:
   - Not checked: a real handlebar and the lamps.
   - Limit: FREE PLAY is saved only when the test menu is left by GAME MODE.
 - **NASCAR, Need for Speed Underground**
-  - Not checked: the end of a race, the wheel's direction.
+  - Not checked: the end of a NASCAR race, a race finished in time in Need for Speed (its end with the time run out
+    is), the wheel's direction.
   - Not done: the cabinet's menu, its database and its coins; the choice of track and car in Need for Speed.
   - Limit: NASCAR's fantasy tracks are refused by the race started alone.
 
