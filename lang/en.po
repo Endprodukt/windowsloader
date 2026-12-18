@@ -1889,27 +1889,27 @@ msgstr "Dashboard (Cabinet mode): the rpm shown (none in a race: 0)"
 msgid "Tableau de bord (mode Cabinet) : lampe %d de la barre (allumée de gauche à droite avec le régime, semble-t-il)"
 msgstr "Dashboard (Cabinet mode): lamp %d of the bar (lit from left to right with the rpm, it seems)"
 
-#: src/hook/games/alls.cpp:2858 src/hook/games/alls.cpp:2976 src/hook/games/alls.cpp:3163
+#: src/hook/games/alls.cpp:2882 src/hook/games/alls.cpp:3000 src/hook/games/alls.cpp:3187
 msgid "Lecteur de cartes Aime"
 msgstr "Aime card reader"
 
-#: src/hook/games/alls.cpp:2863
+#: src/hook/games/alls.cpp:2887
 msgid "Carte moteur du volant (838-15069)"
 msgstr "Wheel motor board (838-15069)"
 
-#: src/hook/games/alls.cpp:2866 src/hook/games/alls.cpp:2997 src/hook/games/alls.cpp:3172
+#: src/hook/games/alls.cpp:2890 src/hook/games/alls.cpp:3021 src/hook/games/alls.cpp:3196
 msgid "Carte des lampes (837-15070)"
 msgstr "Lamp board (837-15070)"
 
-#: src/hook/games/alls.cpp:2878 src/hook/games/alls.cpp:3187
+#: src/hook/games/alls.cpp:2902 src/hook/games/alls.cpp:3211
 msgid "la carte d'E/S IO4 837-15257, via amdaemon"
 msgstr "the IO4 I/O board 837-15257, through amdaemon"
 
-#: src/hook/games/alls.cpp:3160
+#: src/hook/games/alls.cpp:3184
 msgid "Afficheur du lecteur de paiement (VFD)"
 msgstr "Payment reader's display (VFD)"
 
-#: src/hook/games/alls.cpp:3175
+#: src/hook/games/alls.cpp:3199
 msgid "Tableau de bord (838-15415)"
 msgstr "Dashboard (838-15415)"
 
@@ -2161,7 +2161,7 @@ msgstr "0 to 3"
 msgid "SetStartLightState, la lampe de Start (UsbPluginsDll_R.dll)"
 msgstr "SetStartLightState, the Start lamp (UsbPluginsDll_R.dll)"
 
-#: src/hook/games/unis.cpp:992
+#: src/hook/games/unis.cpp:987
 msgid "Carte d'E/S"
 msgstr "I/O board"
 

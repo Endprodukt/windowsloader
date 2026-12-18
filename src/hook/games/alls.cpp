@@ -2167,14 +2167,36 @@ static int linked_cabinet(void)
     return k >= 1 && k <= 4 ? k : 0;
 }
 
+// sysfile.dat where amdaemon has it: with --write-dir, its copy in the write folder (made from the
+// game's folder's when only that one exists), the game's folder left untouched. A write folder that
+// cannot be written: not opened (a working copy would be one amdaemon never reads), said by `who`
+static HANDLE open_sysfile(const wchar_t *path, const char *who, int *unwritable)
+{
+    const wchar_t *folder;
+    *unwritable = wl_files_write_state(&folder) < 0;
+    if (*unwritable)
+    {
+        wl_log("%s: the write folder cannot be written: AMFS sysfile.dat left as it is, free play and the DIP switches not set", who);
+        return INVALID_HANDLE_VALUE;
+    }
+    wchar_t buf[MAX_PATH * 2]; // the write folder's path past MAX_PATH: \\?\...
+    const wchar_t *at = wl_files_write_path(path, buf, MAX_PATH * 2);
+    wl_busy_enter();
+    HANDLE f = CreateFileW(at, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    wl_busy_leave();
+    return f;
+}
+
 static void idac_sysfile(void)
 {
     wchar_t path[MAX_PATH];
     swprintf(path, MAX_PATH, L"%s\\%s\\sysfile.dat", g_root, idac_amfs());
-    HANDLE f = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    int unwritable;
+    HANDLE f = open_sysfile(path, "idac", &unwritable);
     if (f == INVALID_HANDLE_VALUE)
     {
-        wl_log("idac: no AMFS sysfile.dat yet (amdaemon makes it at its first start): the DIP switches and free play from the next one");
+        if (!unwritable)
+            wl_log("idac: no AMFS sysfile.dat yet (amdaemon makes it at its first start): the DIP switches and free play from the next one");
         return;
     }
     static unsigned char data[0x6000];
@@ -2220,10 +2242,12 @@ static void swdc_sysfile(void)
 {
     wchar_t path[MAX_PATH];
     swprintf(path, MAX_PATH, L"%s\\AMFS\\sysfile.dat", g_root);
-    HANDLE f = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    int unwritable;
+    HANDLE f = open_sysfile(path, "swdc", &unwritable);
     if (f == INVALID_HANDLE_VALUE)
     {
-        wl_log("swdc: no AMFS sysfile.dat yet (amdaemon makes it at its first start): free play from the next one");
+        if (!unwritable)
+            wl_log("swdc: no AMFS sysfile.dat yet (amdaemon makes it at its first start): free play from the next one");
         return;
     }
     static unsigned char data[0x6000];
