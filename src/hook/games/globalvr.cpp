@@ -754,9 +754,9 @@ static void nascar_registry(int b)
 //
 // On the cabinet the frontend (GvrRoot\UniverShell2.exe, .NET 1.1) starts the race for each game,
 // both reading the cabinet's SQL Server database through PLUSDE.dll. Not played here: the race is
-// started on its own with -nosql (its own option: PlusDE not initialized; the launcher adds it),
-// one race per start. PLUSDE.dll on CLR 2.0 failed (its schema C:\PLUS\SCHEMA\NFSCABINET.XML,
-// which the cabinet's installer makes, and its C++ exceptions, NFSU_GVR's notes).
+// started on its own with -nosql (its own option: PlusDE not initialized; the launcher adds it);
+// after its results it offers another one, or closes. PLUSDE.dll on CLR 2.0 failed (its
+// schema C:\PLUS\SCHEMA\NFSCABINET.XML, which the cabinet's installer makes, and its C++ exceptions, NFSU_GVR's notes).
 //
 // GVRInputRaw.dll (the cabinet's C:\WINDOWS\system32): its 15 functions the race imports pointed
 // at ours. GVRInputRawInit(hwnd, state, game) gives the state the race reads after each
@@ -982,6 +982,22 @@ static int nfsu_game(const wchar_t *exePath, const wchar_t *base, const char **n
     snprintf(to, sizeof to, "%saudits.txt", folder);
     wl_files_redirect_prefix("C:\\audits.txt", to);
     wl_dinput_quiet_keyboard();
+
+    // After the finish it checks the race's track and laps against its command line's (-track, -laps:
+    // the cabinet's frontend always gives them) before it fills its results: 0 without them, the
+    // assertion "gr.TrackNum == tnum" (FEDatabase.cpp, assert.txt), then a crash as it exits. Passed over
+    static const unsigned char je[] = {0x74, 0x17}, jmp[] = {0xEB, 0x17};
+    wl_patch_code((char *)exe + 0x90700, je, jmp, 2, "nfsu: the race's track not checked against -track");
+    wl_patch_code((char *)exe + 0x90736, je, jmp, 2, "nfsu: the race's laps not checked against -laps");
+
+    // Its results then offer another race ("Retry?", 10 s), the credits asked at each frame from the
+    // cabinet's GVRCoinMonitor, three seconds waited each time without it: the count and the spending
+    // answered as the game itself does with no link to it (5), and its own free play on
+    static const unsigned char link[] = {0x8B, 0x0D, 0x18, 0xD9, 0xC2, 0x00}, none[] = {0xB8, 0x05, 0x00, 0x00, 0x00, 0xC3};
+    static const unsigned char paid[] = {0xE8, 0x8B, 0x65}, freePlay[] = {0xB0, 0x01, 0xC3};
+    wl_patch_code((char *)exe + 0x1e3430, link, none, 6, "nfsu: the credits not asked from GVRCoinMonitor");
+    wl_patch_code((char *)exe + 0x1e33c0, link, none, 6, "nfsu: no credit spent at GVRCoinMonitor");
+    wl_patch_code((char *)exe + 0x197c90, paid, freePlay, 3, "nfsu: free play for another race");
 
     // Its sizes (+0x3b8640: 640x480, 800x600, 1024x768, 1280x960, 1280x1024), looked for among
     // Direct3D 9's X8R8G8B8 modes at start (+0x1ccd30); with none of them listed (a screen that lists

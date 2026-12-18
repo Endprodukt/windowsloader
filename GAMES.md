@@ -2586,8 +2586,10 @@ None. Team Racing's network library (`gvrNetComm.dll`) is left as it is; version
 ### Need for Speed Underground (`nfsu`)
 
 Global VR PC, 2005, 32 bits, Direct3D 9, `UndergroundGVR.exe` (1.1), 800x600, 60 frames/s.
-Marked in progress: the race alone plays, one race for each start, without the cabinet's own menus. It needs
-Windows' .NET Framework 3.5 feature. Checked on a cabinet: the picture, the frame rate and the effects sent;
+Marked in progress: the race alone plays, without the cabinet's own menus. After the results, "Retry?" offers
+another race, in free play: hold the wheel to the left for YES, then Start or the accelerator. With NO, or after
+10 seconds, the game closes. It needs Windows' .NET Framework 3.5 feature. Checked on a cabinet: the picture,
+the frame rate and the effects sent;
 the force feedback was not judged on a wheel.
 
 **Native resolution**: 800x600.
@@ -2629,4 +2631,4 @@ None.
 
 - The cabinet's menus, its database and its player accounts are not played; the track and the car are the
   race's own defaults.
-- What happens after the finish has not been checked.
+- The end was checked with the time run out only, not with a race finished.
