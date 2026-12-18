@@ -1076,9 +1076,9 @@ static volatile LONG g_srcKnown;                     // the known build: its out
 // lamps (the latch's byte); lamp k is bit 7 - k % 8 of byte k / 8, named here in that order
 static const char *g_srcLampNames[16] = {"VR4", "VR2", "Leader", "VR3", "VR1", "Start", "-", "-",
                                          "-", "-", "Rear LED B", "Rear LED G", "Rear LED R", "Woofer LED B", "Woofer LED G", "Woofer LED R"};
-static const char *const g_srcLampOutputs[16] = {"lampView4", "lampView2", "lampLeader", "lampView3", "lampView1", "lampStart", NULL, NULL,
-                                                 NULL, NULL, "ledRearBlue", "ledRearGreen", "ledRearRed",
-                                                 "ledWooferBlue", "ledWooferGreen", "ledWooferRed"};
+static const char *const g_srcLampOutputs[16] = {"LampView4", "LampView2", "LampLeader", "LampView3", "LampView1", "LampStart", NULL, NULL,
+                                                 NULL, NULL, "LampRearBlue", "LampRearGreen", "LampRearRed",
+                                                 "LampWooferBlue", "LampWooferGreen", "LampWooferRed"};
 
 static unsigned char src_command(void)
 {
@@ -1213,8 +1213,8 @@ static volatile int g_lgsVibration;
 #define LGS_LAMPS 14 // lamp k is bit 7 - k % 8 of byte k / 8
 static const char *const g_lgsLampNames[LGS_LAMPS] = {"Coin blocker (1: off)", NULL, NULL, NULL, NULL, "Vibration", "Course 1", "Course 2",
                                                       "Course 3", "Course 4", "Firework", "Horn", "Wiper", "View change"};
-static const char *const g_lgsLampOutputs[LGS_LAMPS] = {NULL, NULL, NULL, NULL, NULL, "vibration", "lampCourse1", "lampCourse2",
-                                                        "lampCourse3", "lampCourse4", "lampFirework", "lampHorn", "lampWiper", "lampView"};
+static const char *const g_lgsLampOutputs[LGS_LAMPS] = {NULL, NULL, NULL, NULL, NULL, "vibration", "LampCourse1", "LampCourse2",
+                                                        "LampCourse3", "LampCourse4", "LampFirework", "LampHorn", "LampWiper", "LampView1"};
 
 static void lgs_output(const unsigned char *data, int length)
 {

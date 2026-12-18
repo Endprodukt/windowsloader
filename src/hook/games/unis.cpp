@@ -364,11 +364,11 @@ enum
 static const char *const g_rgbLights[LIGHT_RGB_COUNT] = {"BoxLight", "EdgeLight", "SideLight", "MachineSideLight"};
 static const char *const g_oneLights[LIGHT_ONE_COUNT] = {"SpeedLight", "StopLight", "BrakeLight", "GameStateLight"};
 // SpeedLight, StopLight, BrakeLight and StartLight lit or not, under the names the other games' lamps have
-static const char *const g_lampOutputs[4] = {"lampSpeed", "lampStop", "lampBrake", "lampStart"};
+static const char *const g_lampOutputs[4] = {"LampSpeed", "LampStop", "LampBrake", "LampStart"};
 static int (*oRgbLight[LIGHT_RGB_COUNT])(int, int, int);
 static int (*oOneLight[LIGHT_ONE_COUNT])(int);
 static bool (*oStartLight)(bool);
-static int g_lampValue = -1;  // lampSpeed's number, the others after it
+static int g_lampValue = -1;  // LampSpeed's number, the others after it
 static int g_lightValue = -1; // BoxLight_r's number in the network outputs: the RGB lights, the others, Start
 
 static int rgb_light(int which, int r, int g, int b)

@@ -1585,9 +1585,9 @@ static int g_sb2Value = -1;
 static const char *const g_sb2ValueNames[20] = {"start_lamp", "light1",    "view_lamp", "light3", "plate", "tunes_lamp", "leader",
                                                 "top1",       "top2",      "top3",      "dash1",  "sub1",  "sub2",       "sub3",
                                                 "dash2",      "dash3",     "speedo",    "brake",  "tailpipe1", "tailpipe2"};
-static const char *const g_sb2LampOutputs[20] = {"lampStart", NULL,        "lampView",  NULL,        "lampPlate", "lampTunes",  "lampLeader",
-                                                "lampTop1",  "lampTop2",  "lampTop3",  "lampDash1", "lampSub1",  "lampSub2",   "lampSub3",
-                                                "lampDash2", "lampDash3", "lampSpeedo", "lampBrake", "lampTailpipe1", "lampTailpipe2"};
+static const char *const g_sb2LampOutputs[20] = {"LampStart", NULL,        "LampView1", NULL,        "LampPlate", "LampTunes",  "LampLeader",
+                                                "LampTop1",  "LampTop2",  "LampTop3",  "LampDash1", "LampSub1",  "LampSub2",   "LampSub3",
+                                                "LampDash2", "LampDash3", "LampSpeedo", "LampBrake", "LampTailpipe1", "LampTailpipe2"};
 static const struct
 {
     unsigned va;

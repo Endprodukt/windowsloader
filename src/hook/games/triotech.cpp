@@ -311,14 +311,14 @@ static FARPROC WINAPI game_GetProcAddress(HMODULE mod, LPCSTR name)
 // 4 ACTIVEBOOST, 10 BRAKES
 static char g_lampText[TT_LAMPS][32];
 static const char *g_lampNames[TT_LAMPS];
-// Their own outputs: "lamp" and that name, its words put together (BOOST: lampBoost)
+// Their own outputs: "Lamp" and that name, its words put together (BOOST: LampBoost)
 static char g_lampOutputText[TT_LAMPS][32];
 static const char *g_lampOutputs[TT_LAMPS];
 
 static void lamp_output(int lamp)
 {
-    static const char *const known[][2] = {{"BRAKES", "lampBrake"}, {"ACTIVEBOOST", "lampActiveBoost"}};
-    char name[32] = "lamp";
+    static const char *const known[][2] = {{"BRAKES", "LampBrake"}, {"ACTIVEBOOST", "LampActiveBoost"}, {"CAMERA", "LampView1"}};
+    char name[32] = "Lamp";
     size_t n = 4;
     int start = 1; // of a word: a capital, the others small
     for (const char *p = g_lampText[lamp]; *p && n + 1 < sizeof name; p++)
@@ -326,7 +326,7 @@ static void lamp_output(int lamp)
         int letter = (*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z');
         if (letter)
             name[n++] = (char)(start ? *p & ~0x20 : *p | 0x20);
-        else if (*p >= '0' && *p <= '9' && n > 4) // "lamp5" is lamp 5's
+        else if (*p >= '0' && *p <= '9' && n > 4) // "Lamp5" would be read as lamp5
             name[n++] = *p;
         start = !letter;
     }
@@ -337,7 +337,7 @@ static void lamp_output(int lamp)
         if (!_stricmp(g_lampText[lamp], known[i][0]))
             snprintf(name, sizeof name, "%s", known[i][1]);
     for (int i = 0; i < lamp; i++)
-        if (g_lampOutputs[i] && !strcmp(g_lampOutputs[i], name))
+        if (g_lampOutputs[i] && !_stricmp(g_lampOutputs[i], name))
             return; // the first one's
     snprintf(g_lampOutputText[lamp], sizeof g_lampOutputText[lamp], "%s", name);
     g_lampOutputs[lamp] = g_lampOutputText[lamp];

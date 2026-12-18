@@ -276,7 +276,7 @@ static int __cdecl lamp_mode(int mode)
 #define GTI_LEVEL0 ((volatile int *)0xA7E7A8)
 static const unsigned char g_levelLamp[6] = {6, 7, 4, 5, 2, 3}; // the masks the exchange gives them (+0x4131f)
 static const char *const g_lampNames[GTI_LAMPS] = {"-", "-", "Select up", "Select down", "Select left", "Select right", "Start", "Action"};
-static const char *const g_lampOutputs[GTI_LAMPS] = {NULL, NULL, "lampSelectUp", "lampSelectDown", "lampSelectLeft", "lampSelectRight", "lampStart", "lampAction"};
+static const char *const g_lampOutputs[GTI_LAMPS] = {NULL, NULL, "LampUp", "LampDown", "LampLeft", "LampRight", "LampStart", "LampAction"};
 static int g_lampsRead; // the exchange is the one these addresses were read from
 
 static void lamps_out(void)
@@ -324,7 +324,7 @@ static void lamps_hook(void)
     {
         char value[32], about[128];
         if (g_lampOutputs[i])
-            snprintf(value, sizeof value, "bright%s", g_lampOutputs[i] + 4); // brightStart, lampStart's
+            snprintf(value, sizeof value, "bright%s", g_lampOutputs[i] + 4); // brightStart, LampStart's
         else
             snprintf(value, sizeof value, "bright%d", i);
         snprintf(about, sizeof about, wl_tr("Intensité de la lampe %d, ac_io_hbhi_control_lamp_bright (libacio.dll), 0 à 31"), i);

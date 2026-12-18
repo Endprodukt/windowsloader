@@ -20,8 +20,9 @@
 //  - one UDP datagram "mame_start = <game>\rtcp = <port>\r" to 127.0.0.1:OUTPUTS_NETWORK_UDP_PORT
 //    (8001) at start, 0 for none;
 //  - "mame_stop = 1\r" when the game ends.
-// The values: RawLamps (RawLamps1...) and lamp<n>, the JVS general purpose outputs, those whose lamp is
-// known with a name of their own too (lampStart, wl_outputs_lamp_outputs); RawDrive, the bytes the game sends to a Sega drive board, in order. The other boards' force (wl_ffb_set) is
+// The values: RawLamps (RawLamps1...) and lamp<n>, the JVS general purpose outputs, those whose
+// lamp is known with a name of their own too (LampStart, wl_outputs_lamp_outputs); RawDrive, the
+// bytes the game sends to a Sega drive board, in order. The other boards' force (wl_ffb_set) is
 // sent as the Sega servo board's frames, as linuxloader does for Dead Heat's and Gaelco's boards:
 // 80 00 01 (effects on), 81 7F 7F (no cap), 83 7F 00 (full gain) once, then 84 the torque, centred
 // on 0x80, on 14 bits.
@@ -148,7 +149,7 @@ static void lamp_name(int byteIndex, int bit, char *name, size_t size)
     snprintf(name, size, "lamp%d", byteIndex * 8 + (7 - bit));
 }
 
-// The same lamp's own output (lampStart), NULL without one
+// The same lamp's own output (LampStart), NULL without one
 static const char *lamp_own(int byteIndex, int bit)
 {
     return g_lampOwn[byteIndex * 8 + (7 - bit)];

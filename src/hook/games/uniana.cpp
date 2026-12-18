@@ -281,8 +281,8 @@ int wl_game_uniana(const wchar_t *exePath, const char **name, const char **title
                                                     wl_tr("Vibration du guidon (3 : au repos, la valeur de la bibliothèque)"));
     g_out[OUT_MOTOR] = wl_outputs_declare_value("handlebar_motor", wl_tr("nombre (0, 10-23)"),
                                                 wl_tr("Moteur du guidon : 0 aucun, impair guidon à droite, pair à gauche, plus fort en montant"));
-    g_out[OUT_LAMP_START] = wl_outputs_declare_value("lampStart", "bit (0/1)", wl_tr("Lumière du bouton Start"));
-    g_out[OUT_LAMP_SELECT] = wl_outputs_declare_value("lampSelect", "bit (0/1)", wl_tr("Lumières des boutons de choix (gauche, droite)"));
+    g_out[OUT_LAMP_START] = wl_outputs_declare_value("LampStart", "bit (0/1)", wl_tr("Lumière du bouton Start"));
+    g_out[OUT_LAMP_SELECT] = wl_outputs_declare_value("LampSelect", "bit (0/1)", wl_tr("Lumières des boutons de choix (gauche, droite)"));
     wl_hooks_add(g_xioHooks, sizeof g_xioHooks / sizeof g_xioHooks[0]);
     MEMORY_BASIC_INFORMATION mi;
     if (VirtualQuery((const void *)FE_CALIBRATE, &mi, sizeof mi) && mi.State == MEM_COMMIT && !(mi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) &&

@@ -64,8 +64,8 @@ void wl_outputs_declare_drive(void);        // the game's own bytes to a Sega dr
 void wl_outputs_name_lamps(const char *board, const char *const *names, int count);
 void wl_outputs_lamps(unsigned bits, int count);
 // The lamps' own outputs, sent beside lamp<n> with the same value: names[n] for lamp n, NULL where the
-// lamp is not known. "lamp" and what it lights, in English and the same from game to game (lampStart,
-// lampView, lampView1, lampLeader, lampBrake, lampBoost); the array and its texts stay the caller's
+// lamp is not known. "Lamp" and what it lights, in English and the same from game to game (LampStart,
+// LampView1 even for a single view button, LampLeader, LampBrake, LampBoost); the array and its texts stay the caller's
 void wl_outputs_lamp_outputs(const char *const *names, int count);
 
 // A value of the game's own that is not a lamp's bit (a light's brightness, a colour), sent as

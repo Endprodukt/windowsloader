@@ -352,7 +352,7 @@ static void read_options(void)
 // The Model 2 lamps' byte (bits 2 to 7, as MAME names Daytona USA's), sent as it is in RawLamps, as
 // BackForceFeeder reads a Model 2 game's lamps (the latch's byte); lamp k its bit 7 - k, named here in that order
 static const char *g_lampNames[8] = {"Leader", "VR4 (green)", "VR3 (yellow)", "VR2 (blue)", "VR1 (red)", "Start", "-", "-"};
-static const char *const g_lampOutputs[8] = {"lampLeader", "lampView4", "lampView3", "lampView2", "lampView1", "lampStart", NULL, NULL};
+static const char *const g_lampOutputs[8] = {"LampLeader", "LampView4", "LampView3", "LampView2", "LampView1", "LampStart", NULL, NULL};
 
 // The program's build, by its PE time stamp: the commands are read only from a known one
 static void find_build(void)

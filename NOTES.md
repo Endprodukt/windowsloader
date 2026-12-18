@@ -49,6 +49,25 @@ game, is in [GAMES.md](GAMES.md); how to use it, in [README.md](README.md). The 
 - A text shown to the user is marked `wl_tr` or `WL_N`, then translated in `lang/en.po`.
 - A commit message says what changes for the user and why.
 
+### Name the outputs
+
+The same names as linuxloader's, so that BackForceFeeder finds them everywhere:
+
+- `Lamp` + the use, in CamelCase: `LampStart`, `LampView1`, `LampBoost`, `LampBrake`. These are Supermodel's names,
+  not MAME's (`Start_lamp`).
+- The same use has the same name in every game: the nitro's lamp is `LampBoost`.
+- Then the place, the colour or the number: `LampRingTop`, `LampSideRed`, `LampView2`. `L` and `R` for left and
+  right: `LampDriverL`. A single view button's is `LampView1`. `LampLeader` is either of the driver's lamps.
+- What is not a lamp has no `Lamp`: `CoinMeter`.
+- `RawLamps` and `lampN` stay sent beside the names, unchanged: settings rely on them. A name once released does
+  not change either.
+- Name only what is known, from the game's output test or its code. The rest stays `lampN`.
+- Taken in linuxloader, to use again for the same uses: `LampHead`, `LampKeypad`, `LampSeat`, `LampUp`, `LampDown`,
+  `LampLeft`, `LampRight`, `LampRed1` and `2`, `LampBlue1` and `2`, `LampSpeakerRed`, `Green` and `Blue`,
+  `LampTailA` and `B`, `LampTailpipe`, `LampIntrude`, `LampCabinet1` and `2`, `LampRing1` to `4`, `Lamp3D`,
+  `LampTunes`, `LampTopSpeaker`, `LampDashRed`, `Orange` and `Blue`, `LampTopRed`, `White` and `Blue`.
+- A lamp gets its name with `wl_outputs_lamp_outputs` (`outputs.h`); list the names in the game's sheet in GAMES.md.
+
 ### Have the code reviewed before each commit
 
 - A separate session, which did not write the code, reads the whole diff. It is given the diff and the
@@ -110,7 +129,7 @@ More in [README.md](README.md), "Build".
 ### To finish
 
 - Raw Thrills games: the Tab menu, seen over Batman only, and the lamps, exported for Super Bikes 2 only.
-- The lamps' names (`lampStart`...): which lamp is which, to read in the test menus of Sonic, K.O. Drive, Initial D
+- The lamps' names (`LampStart`...): which lamp is which, to read in the test menus of Sonic, K.O. Drive, Initial D
   6 to 8 and THE ARCADE, Storm Racer G, Mario Kart DX, Wangan Midnight, Battle Gear 4 and Tuned, D1GP Arcade,
   Wacky Races, Road Fighters 3D and Thrill Drive 4: their number only until then.
 - Global VR games: the cabinet's menu and more than one race per start.

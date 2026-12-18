@@ -358,7 +358,7 @@ static int g_tableCount;
 // In the attract mode the game lights lamp 0 and puts it out as Start is pressed: Start's, it seems
 #define IO4_LAMPS 14
 static const char *const g_io4LampNames[IO4_LAMPS] = {WL_N("Start (semble-t-il)")};
-static const char *const g_swdcLampOutputs[1] = {"lampStart"}; // Sega World Drivers Championship's: seen in that game only
+static const char *const g_swdcLampOutputs[1] = {"LampStart"}; // Sega World Drivers Championship's: seen in that game only
 
 static SharedInputs *g_shared;
 

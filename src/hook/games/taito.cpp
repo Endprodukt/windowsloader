@@ -257,7 +257,7 @@ static void jvs_state(WlJvsState *s)
 // lamp11, lamp5, lamp6, lamp8, lamp12, lamp7), the motor (lamp2 to lamp4, lamp9, lamp10) and lamp1,
 // always lit
 static int g_chq2Analog = -1;
-static int g_chq2Lamp = -1; // lampStart's number, then lampPato's: lit from half on
+static int g_chq2Lamp = -1; // LampStart's number, then LampBoost's: lit from half on
 
 static void chq2_declare_outputs(void)
 {
@@ -275,7 +275,7 @@ static void chq2_declare_outputs(void)
     static const char *const pato[6] = {WL_N("PATO LIGHT 1"), WL_N("PATO LIGHT 2"), WL_N("PATO LIGHT 3"),
                                         WL_N("PATO LIGHT 4"), WL_N("PATO LIGHT 5"), WL_N("PATO LIGHT 6")};
     static const int patoLamp[6] = {11, 5, 6, 8, 12, 7};
-    static const char *const patoOutput[6] = {"lampPato1", "lampPato2", "lampPato3", "lampPato4", "lampPato5", "lampPato6"};
+    static const char *const patoOutput[6] = {"LampPato1", "LampPato2", "LampPato3", "LampPato4", "LampPato5", "LampPato6"};
     static const char *own[16];
     for (int i = 0; i < 6; i++)
     {
@@ -286,14 +286,14 @@ static void chq2_declare_outputs(void)
     lamps[2] = lamps[3] = lamps[4] = lamps[9] = lamps[10] = wl_tr("Moteur du volant");
     wl_outputs_name_lamps(NULL, lamps, 16);
     wl_outputs_lamp_outputs(own, 16);
-    g_chq2Lamp = wl_outputs_declare_value("lampStart", "bit (0/1)", wl_tr("Lampe du bouton START"));
-    wl_outputs_declare_value("lampPato", "bit (0/1)", wl_tr("Lampe du bouton PATO (rouge)"));
+    g_chq2Lamp = wl_outputs_declare_value("LampStart", "bit (0/1)", wl_tr("Lampe du bouton START"));
+    wl_outputs_declare_value("LampBoost", "bit (0/1)", wl_tr("Lampe du bouton PATO (rouge)"));
 }
 
 // Valve Limit R's lamps, as its test menu's I/O CHECK lights and names them; 9 and 10 change in the
 // game too, which that page does not light
 static const char *const g_vlimitrLampNames[9] = {NULL, NULL, "REV LAMP", "START LAMP", "VIEW LAMP", "NITRO LAMP", NULL, NULL, "PANEL LAMP"};
-static const char *const g_vlimitrLampOutputs[9] = {NULL, NULL, "lampRev", "lampStart", "lampView", "lampNitro", NULL, NULL, "lampPanel"};
+static const char *const g_vlimitrLampOutputs[9] = {NULL, NULL, "LampRev", "LampStart", "LampView1", "LampBoost", NULL, NULL, "LampPanel"};
 
 // The outputs logged on change, to work out Chase H.Q. 2's steering motor (I/O test: "STEERING
 // MOTOR", both nitro buttons held)
