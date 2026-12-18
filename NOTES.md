@@ -105,6 +105,7 @@ More in [README.md](README.md), "Build".
 - Initial D and SWDC without a server: a whole race.
 - The picker, the Tab menu and the games at 320x240.
 - AMD graphics cards.
+- `[Outputs] OUTPUTS_MODE = WINDOWS`, MAME's Windows outputs: MAMEHooker with real lamps, and the menu's list clicked in game.
 
 ### To finish
 

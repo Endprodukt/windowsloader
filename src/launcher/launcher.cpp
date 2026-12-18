@@ -579,7 +579,16 @@ static const struct
     const wchar_t *args; // {temp}: the temporary folder
     DWORD waitMs;        // before the game starts
     int inExeDir;        // 1: its working folder is its own (exe's folder), not the one up from the game
+    const wchar_t *name, *key; // when set: started only when the game's option [Game.<name>] <key> is not empty
 } g_companions[] = {
+    // Mario Kart Arcade GP DX: AMCUS\AMAuthd.exe, the cabinet's ALL.Net authentication daemon, which
+    // TeknoParrot starts before the game and which the game reaches through COM (IAuth). Without it the
+    // game finds no daemon (0x80040154, "ALL.Net library not started", daemon_state 0) and stays
+    // offline whatever AUTH_SERVER says. Started only when the game is online (AUTH_SERVER), from its
+    // own folder (its settings beside it); the game asks it again for 30 s (namco.cpp)
+    {L"MK_AGP3_FINAL.exe", 0, L"AMCUS\\AMAuthd.exe", L"", 3000, 1, L"mkdx", L"AUTH_SERVER"},
+    // Wangan Midnight Maximum Tune 6: the same AMAuthd (x64), beside wmn6r.exe, online only too
+    {L"wmn6r.exe", 0, L"AMCUS\\AMAuthd.exe", L"", 3000, 1, L"wmmt6", L"AUTH_SERVER"},
     {L"Todoroki-Win64-Shipping.exe", 4, L"WindowsNoEditor\\AMDaemon\\amdaemon.exe",
      L"-c WindowsNoEditor\\AMDaemon\\config.json -c \"{temp}windowsloader-swdc-amdaemon.json\" -l WindowsNoEditor\\AMDaemon\\amdaemon.log",
      5000},
@@ -851,10 +860,40 @@ static void game_option_args(const wchar_t *gamePath, wchar_t *cmd, int argc, wc
     }
 }
 
+// A process running a program of that file name (path's last part, case ignored), from any folder:
+// AMAuthd's mutex has the same name whichever copy runs (another game's, another copy of this one).
+// Its id and, in where, its program's path when it can be read; 0 when none
+static DWORD program_running(const wchar_t *path, wchar_t *where, DWORD size)
+{
+    DWORD found = 0;
+    where[0] = 0;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE)
+        return 0;
+    const wchar_t *name = wcsrchr(path, L'\\');
+    name = name ? name + 1 : path;
+    PROCESSENTRY32W pe = {sizeof pe};
+    for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
+    {
+        if (_wcsicmp(pe.szExeFile, name))
+            continue;
+        found = pe.th32ProcessID;
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, found);
+        DWORD n = size;
+        if (!h || !QueryFullProcessImageNameW(h, 0, where, &n))
+            wcsncpy_s(where, size, pe.szExeFile, _TRUNCATE);
+        if (h)
+            CloseHandle(h);
+    }
+    CloseHandle(snap);
+    return found;
+}
+
 // The game's next companion from the table's entry *next on, in the table's order (*next then
 // past it); 0 when there are no more
 #define COMPANIONS 2
-static int companion_of(const wchar_t *gamePath, const wchar_t *gameDir, int *next, wchar_t *exe, wchar_t *dir, wchar_t *cmd, DWORD *waitMs)
+static int companion_of(const wchar_t *gamePath, const wchar_t *gameDir, const wchar_t *iniPath, const wchar_t *sets, int *next,
+                        wchar_t *exe, wchar_t *dir, wchar_t *cmd, DWORD *waitMs)
 {
     const wchar_t *base = wcsrchr(gamePath, L'\\');
     base = base ? base + 1 : gamePath;
@@ -868,6 +907,30 @@ static int companion_of(const wchar_t *gamePath, const wchar_t *gameDir, int *ne
         swprintf(exe, MAX_PATH, L"%s\\%s", dir, g_companions[i].exe);
         if (GetFileAttributesW(exe) == INVALID_FILE_ATTRIBUTES)
             continue;
+        if (g_companions[i].key)
+        {
+            wchar_t value[256];
+            game_option(g_companions[i].name, g_companions[i].key, L"", iniPath, sets, value, 256);
+            const wchar_t *v = value;
+            while (*v == L' ' || *v == L'\t')
+                v++;
+            if (!*v)
+                continue;
+            // Already running, started by something else (a cabinet's script): a second AMAuthd stops on
+            // its "AMAuthd" mutex with a message box left open (multiple start forbidden), so none is
+            // started. The game does not reach one started outside windowsloader (IAuth 0x80004002, the
+            // game offline, tried with Mario Kart DX 1.18): said here, to close it
+            wchar_t running[MAX_PATH];
+            DWORD pid = program_running(exe, running, MAX_PATH);
+            if (pid)
+            {
+                say("windowsloader: %s already runs (process %lu, %s), started outside windowsloader: not started again. The "
+                    "game does not reach it and stays offline: close it (or take it out of what starts it) for the game to be "
+                    "online\n",
+                    u8(g_companions[i].exe), pid, u8(running));
+                continue;
+            }
+        }
         if (g_companions[i].inExeDir) // its own folder as its working folder: its settings' paths are from there
         {
             wcsncpy_s(dir, MAX_PATH, exe, _TRUNCATE);
@@ -1379,7 +1442,7 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
     wchar_t compExe[MAX_PATH], compDir[MAX_PATH], compLog[MAX_PATH];
     static wchar_t compCmd[CMDLINE_MAX];
     DWORD compWait = 0;
-    for (int c = 0, next = 0; c < COMPANIONS && companion_of(gamePath, gameDir, &next, compExe, compDir, compCmd, &compWait); c++)
+    for (int c = 0, next = 0; c < COMPANIONS && companion_of(gamePath, gameDir, iniPath, setsLen ? sets : NULL, &next, compExe, compDir, compCmd, &compWait); c++)
     {
         wcsncpy_s(compLog, MAX_PATH, logPath, _TRUNCATE); // game.log: game-companion.log, game-companion2.log
         wchar_t *dot = wcsrchr(compLog, L'.'), *slash = wcsrchr(compLog, L'\\');

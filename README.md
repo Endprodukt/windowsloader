@@ -252,6 +252,13 @@ have a name (`lampStart`, `lampView1`, `lampBrake`...), sent beside what was sen
 (`lamp5`) and the whole byte (`RawLamps`), or the game's own value. The menu's page lists the values the running game sends;
 [GAMES.md](GAMES.md) gives them for each game.
 
+`OUTPUTS_MODE = WINDOWS` (the list under the menu's box) sends the same values
+instead as MAME's Windows version does, for older tools that read only those (MAMEHooker...), as linuxloader's
+Windows version does: a hidden `MAMEOutput` window, `MAMEOutputStart`/`MAMEOutputStop` broadcast, each value by
+`MAMEOutputUpdateState` to the tools registered (`MAMEOutputRegister`), its name by `MAMEOutputGetIDString`
+(`WM_COPYDATA`, id 0 the game's short name). One or the other: `NETWORK` (the default) or `WINDOWS`. Changed in the
+menu, the outputs start again the new way at once and the choice is saved.
+
 ### Languages
 
 The picker and the menu are in French or English: `[Launcher] LANGUAGE` is `AUTO` (Windows' language), `fr` or
