@@ -1533,9 +1533,10 @@ from the game. No keys of its own.
   in-store matching (STORE) on each. No start order known to be needed. Checked with two cabinets.
 - Online: none (the maker's network is not emulated).
 
-**Lamps and outputs**: `LampUp`, `LampDown`, `LampLeft`, `LampRight`, `LampStart`,
-`LampAction` (`lamp2` to `lamp7`), and their brightness, `brightUp` to `brightAction` (0 to 31). `lamp0`
-and `lamp1` (`bright0`, `bright1`) are not used.
+**Lamps and outputs**: `LampUp`, `LampDown`, `LampLeft`, `LampRight`, `LampStart`, `LampAction` (1 from half the
+brightness on), and their brightness, `brightUp` to `brightAction` (0 to 255). As the board numbers them: `lamp2` to
+`lamp7` (1 as soon as lit; they stay 0 with the game's own board, which is given the brightness only) and `bright2` to
+`bright7` (0 to 31). `lamp0` and `lamp1` (`bright0`, `bright1`) are not used.
 Not checked in the game yet.
 
 **Known limits**
@@ -1906,8 +1907,8 @@ Online: none.
 **Lamps and outputs**: its serial LED board is emulated. `lamp0` to `lamp15` are the lights, also sent as
 0-255 values: `start_lamp`, `light1`, `view_lamp`, `light3`, `plate`, `tunes_lamp`, `leader`, `top1` to
 `top3`, `dash1`, `sub1` to `sub3`, `dash2`, `dash3`. `lamp16` to `lamp19` are the LED bars, with their share
-of LEDs lit (0-255): `speedo` (48 LEDs), `brake` (32), `tailpipe1` and `tailpipe2` (16 each). Lit or not:
-`LampStart`, `LampView1`, `LampPlate`, `LampTunes`, `LampLeader`, `LampTop1` to `LampTop3`, `LampDash1` to
+of LEDs lit (0-255): `speedo` (48 LEDs), `brake` (32), `tailpipe1` and `tailpipe2` (16 each). Lit or not, the
+lights from half their brightness on, the bars as soon as one LED is lit: `LampStart`, `LampView1`, `LampPlate`, `LampTunes`, `LampLeader`, `LampTop1` to `LampTop3`, `LampDash1` to
 `LampDash3`, `LampSub1` to `LampSub3`, `LampSpeedo`, `LampBrake`, `LampTailpipe1`, `LampTailpipe2`.
 
 **Known limits**

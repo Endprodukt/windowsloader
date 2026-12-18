@@ -62,15 +62,16 @@ The same names as linuxloader's, so that BackForceFeeder finds them everywhere:
 - What is not a lamp has no `Lamp`: `CoinMeter`.
 - `RawLamps` and `lampN` stay sent beside the names, unchanged: settings rely on them. A name once released does not
   change either.
-- The value is 0 or 1; the brightness, where the game gives it, goes apart (`brightStart`). In linuxloader a lamp may
-  have its brightness, 0 to 255, under its own name (Cruis'n Blast).
+- The value is 0 or 1; the brightness, where the game gives it, goes apart (`brightStart`), 0 to 255. The
+  lamp is 1 from half of it on, so that a fading one flashes (the same in linuxloader).
 - Name only what is known, from the game's output test or its code. Without a known use: the label of the game's test
   (`LampRed1`), or `LampCabinet1` for a lamp of the cabinet. The rest stays `lampN`.
 - Taken in linuxloader, to use again for the same uses: `LampHead`, `LampKeypad`, `LampSeat`, `LampUp`, `LampDown`,
   `LampLeft`, `LampRight`, `LampRed1` and `2`, `LampBlue1` and `2`, `LampSpeakerRed`, `Green` and `Blue`, `LampTailA`
   and `B`, `LampTailpipe` (`White`, `Blue`), `LampIntrude`, `LampCabinet1` and `2`, `LampRing1` to `4`, `Lamp3D`,
   `LampTunes`, `LampTopSpeaker`, `LampDashRed`, `Orange` and `Blue`, `LampTopRed`, `White` and `Blue`.
-- A lamp gets its name with `wl_outputs_lamp_outputs` (`outputs.h`); list the names in the game's sheet in GAMES.md.
+- A lamp gets its name with `wl_outputs_lamp_outputs` (`outputs.h`), one that has a brightness with
+  `wl_outputs_declare_value` (as Super Bikes 2's); list the names in the game's sheet in GAMES.md.
 
 ### Have the code reviewed before each commit
 

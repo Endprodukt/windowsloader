@@ -224,22 +224,43 @@ static void render_resolution(void)
 // The lamps, read in libacio.dll: 8 lamps, a bit each. ac_io_hbhi_control_lamp_on and _off take a
 // mask (on and off kept only out of the brightness mode, ac_io_hbhi_control_lamp_mode 1; off puts
 // the lamps' brightness to 0 too), _bright a mask and a level 0..31 (more counts as 0). Kept here
-// for the network outputs (lamp0..lamp7, and their brightness), then given to libacio
+// for the network outputs (lamp0..lamp7 and bright0..bright7, then under their names: LampStart, 1
+// from half the brightness on, and brightStart, 0..255), then given to libacio
 #define GTI_LAMPS 8
 static int(__cdecl *oLampOn)(int), (__cdecl *oLampOff)(int), (__cdecl *oLampMode)(int), (__cdecl *oLampBright)(int, int);
-static int g_lampMask, g_lampBrightMode, g_brightValue = -1;
+static const char *const g_lampUse[GTI_LAMPS] = {NULL, NULL, "Up", "Down", "Left", "Right", "Start", "Action"};
+static int g_lampMask, g_lampBrightMode;
+static int g_brightValue[GTI_LAMPS], g_litNamed[GTI_LAMPS], g_brightNamed[GTI_LAMPS]; // the values' numbers
+static int g_lampsDeclared;
+
+static void lamps_lit(int mask, int lit)
+{
+    for (int i = 0; i < GTI_LAMPS && g_lampsDeclared; i++)
+        if (g_lampUse[i] && mask >> i & 1)
+            wl_outputs_value(g_litNamed[i], lit);
+}
 
 static void lamp_levels(int mask, int level)
 {
-    for (int i = 0; i < GTI_LAMPS && g_brightValue >= 0; i++)
-        if (mask >> i & 1)
-            wl_outputs_value(g_brightValue + i, level);
+    int scaled = (level * 255 + 15) / 31;
+    for (int i = 0; i < GTI_LAMPS && g_lampsDeclared; i++)
+    {
+        if (!(mask >> i & 1))
+            continue;
+        wl_outputs_value(g_brightValue[i], level);
+        if (g_lampUse[i])
+            wl_outputs_value(g_brightNamed[i], scaled);
+    }
+    lamps_lit(mask, scaled >= 128);
 }
 
 static int __cdecl lamp_on(int mask)
 {
     if (!g_lampBrightMode)
+    {
         g_lampMask |= mask & 0xFF;
+        lamps_lit(mask, 1);
+    }
     wl_outputs_lamps((unsigned)g_lampMask, GTI_LAMPS); // for BackForceFeeder ([Outputs] OUTPUTS_NETWORK)
     return oLampOn(mask);
 }
@@ -276,7 +297,6 @@ static int __cdecl lamp_mode(int mode)
 #define GTI_LEVEL0 ((volatile int *)0xA7E7A8)
 static const unsigned char g_levelLamp[6] = {6, 7, 4, 5, 2, 3}; // the masks the exchange gives them (+0x4131f)
 static const char *const g_lampNames[GTI_LAMPS] = {"-", "-", "Select up", "Select down", "Select left", "Select right", "Start", "Action"};
-static const char *const g_lampOutputs[GTI_LAMPS] = {NULL, NULL, "LampUp", "LampDown", "LampLeft", "LampRight", "LampStart", "LampAction"};
 static int g_lampsRead; // the exchange is the one these addresses were read from
 
 static void lamps_out(void)
@@ -314,7 +334,6 @@ static void lamps_hook(void)
         return;
     }
     wl_outputs_name_lamps(WL_N("la carte HBHI, ac_io_hbhi_control_lamp_on et _off (libacio.dll)"), g_lampNames, GTI_LAMPS);
-    wl_outputs_lamp_outputs(g_lampOutputs, GTI_LAMPS);
     // mov ecx, [ebp+4]; mov edi, [ecx*4+0xa7e790]; cmp edi, 1fh: the exchange's loop on the levels
     static const unsigned char loop[13] = {0x8B, 0x4D, 0x04, 0x8B, 0x3C, 0x8D, 0x90, 0xE7, 0xA7, 0x00, 0x83, 0xFF, 0x1F};
     g_lampsRead = !memcmp((const void *)(ULONG_PTR)0x441390, loop, sizeof loop);
@@ -323,15 +342,21 @@ static void lamps_hook(void)
     for (int i = 0; i < GTI_LAMPS; i++)
     {
         char value[32], about[128];
-        if (g_lampOutputs[i])
-            snprintf(value, sizeof value, "bright%s", g_lampOutputs[i] + 4); // brightStart, LampStart's
-        else
-            snprintf(value, sizeof value, "bright%d", i);
+        snprintf(value, sizeof value, "bright%d", i);
         snprintf(about, sizeof about, wl_tr("Intensité de la lampe %d, ac_io_hbhi_control_lamp_bright (libacio.dll), 0 à 31"), i);
-        int v = wl_outputs_declare_value(value, wl_tr("intensité (0-31)"), about);
-        if (!i)
-            g_brightValue = v;
+        g_brightValue[i] = wl_outputs_declare_value(value, wl_tr("intensité (0-31)"), about);
     }
+    for (int i = 0; i < GTI_LAMPS; i++)
+    {
+        char value[32];
+        if (!g_lampUse[i])
+            continue;
+        snprintf(value, sizeof value, "Lamp%s", g_lampUse[i]);
+        g_litNamed[i] = wl_outputs_declare_value(value, "bit (0/1)", g_lampNames[i]);
+        snprintf(value, sizeof value, "bright%s", g_lampUse[i]);
+        g_brightNamed[i] = wl_outputs_declare_value(value, wl_tr("intensité (0-255)"), g_lampNames[i]);
+    }
+    g_lampsDeclared = 1;
 }
 
 // The frame's threads meet by polling: the main thread starts a worker (+0x523260) and waits for

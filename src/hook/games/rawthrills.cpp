@@ -1579,9 +1579,10 @@ static unsigned char g_sb2Held[256];
 // LedDisplay_Update (+0xee890): that board absent, the game's update stopped for good after its
 // first failure (0x8e2b8c 2, "disconnected"): the update taken here, the lights sent to the network
 // outputs (RawLamps: lamp0..lamp15 the mask's lights lit, lamp16..lamp19 the bars with an LED lit;
-// as values, the lights' brightness and the bars' share of LEDs lit, 0-255)
+// as values, the lights' brightness and the bars' share of LEDs lit, 0-255; LampStart...: a light
+// from half its brightness on, so that a fading one flashes, a bar with an LED lit)
 static volatile LONG g_sb2LightMask, g_sb2Bright[16];
-static int g_sb2Value = -1;
+static int g_sb2Value = -1, g_sb2Lit[16]; // the values' numbers; g_sb2Lit's: the named lights only
 static const char *const g_sb2ValueNames[20] = {"start_lamp", "light1",    "view_lamp", "light3", "plate", "tunes_lamp", "leader",
                                                 "top1",       "top2",      "top3",      "dash1",  "sub1",  "sub2",       "sub3",
                                                 "dash2",      "dash3",     "speedo",    "brake",  "tailpipe1", "tailpipe2"};
@@ -1613,7 +1614,12 @@ static int __cdecl sb2_led_update(void)
         if (lit)
             bits |= 1u << i;
         if (g_sb2Value >= 0)
-            wl_outputs_value(g_sb2Value + i, lit ? (int)(g_sb2Bright[i] >> 4) : 0);
+        {
+            int bright = lit ? (int)(g_sb2Bright[i] >> 4) : 0;
+            wl_outputs_value(g_sb2Value + i, bright);
+            if (g_sb2LampOutputs[i])
+                wl_outputs_value(g_sb2Lit[i], bright >= 128);
+        }
     }
     for (int i = 0; i < 4; i++)
     {
@@ -1643,7 +1649,13 @@ static void sb2_declare_lights(void)
     for (int i = 0; i < 20; i++)
         names[i] = wl_tr(lamps[i]);
     wl_outputs_name_lamps(WL_N("la carte LED série (LedDisplay)"), names, 20);
-    wl_outputs_lamp_outputs(g_sb2LampOutputs, 20);
+    static const char *bars[20]; // the lights' own names have their own values below
+    for (int i = 16; i < 20; i++)
+        bars[i] = g_sb2LampOutputs[i];
+    wl_outputs_lamp_outputs(bars, 20);
+    for (int i = 0; i < 16; i++)
+        if (g_sb2LampOutputs[i])
+            g_sb2Lit[i] = wl_outputs_declare_value(g_sb2LampOutputs[i], "bit (0/1)", names[i]);
     for (int i = 0; i < 20; i++)
     {
         int n = wl_outputs_declare_value(g_sb2ValueNames[i], i < 16 ? wl_tr("intensité (0-255)") : wl_tr("part des LED allumées (0-255)"), names[i]);

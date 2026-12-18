@@ -1846,50 +1846,50 @@ msgstr ""
 msgid "À propos"
 msgstr ""
 
-#: src/hook/outputs.cpp:73
+#: src/hook/outputs.cpp:74
 msgid "la carte JVS"
 msgstr ""
 
-#: src/hook/outputs.cpp:941
+#: src/hook/outputs.cpp:942
 msgid "texte"
 msgstr ""
 
-#: src/hook/outputs.cpp:941
+#: src/hook/outputs.cpp:942
 msgid "Au début du jeu, et à chaque client qui se connecte : le nom court du jeu"
 msgstr ""
 
-#: src/hook/outputs.cpp:949
+#: src/hook/outputs.cpp:950
 #, c-format
 msgid "Lampes %d à %d de %s, la première sur le bit 7"
 msgstr ""
 
-#: src/hook/outputs.cpp:950
+#: src/hook/outputs.cpp:951
 msgid "octet (0-255)"
 msgstr ""
 
-#: src/hook/outputs.cpp:957
+#: src/hook/outputs.cpp:958
 #, c-format
 msgid "%s : sortie %d de %s"
 msgstr ""
 
-#: src/hook/outputs.cpp:959
+#: src/hook/outputs.cpp:960
 #, c-format
 msgid "Sortie %d de %s (une lampe)"
 msgstr ""
 
-#: src/hook/outputs.cpp:966 src/hook/outputs.cpp:969
+#: src/hook/outputs.cpp:967 src/hook/outputs.cpp:970
 msgid "octets (0-255), un par ligne"
 msgstr ""
 
-#: src/hook/outputs.cpp:967
+#: src/hook/outputs.cpp:968
 msgid "Ce que le jeu envoie à la carte moteur Sega, tel quel (mode Raw, pour une servoboard)"
 msgstr ""
 
-#: src/hook/outputs.cpp:970
+#: src/hook/outputs.cpp:971
 msgid "Trames de servoboard Sega faites de la force du jeu : 80, 81, 83 une fois, puis 84 et le couple"
 msgstr ""
 
-#: src/hook/outputs.cpp:974
+#: src/hook/outputs.cpp:975
 msgid "Quand le jeu se termine"
 msgstr ""
 
@@ -1922,7 +1922,7 @@ msgstr ""
 msgid "Carte LED 837-15070 (mode Cabinet) : LED %d, %s, 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/alls.cpp:1417 src/hook/games/alls.cpp:1426 src/hook/games/rawthrills.cpp:1649 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:270
+#: src/hook/games/alls.cpp:1417 src/hook/games/alls.cpp:1426 src/hook/games/konami.cpp:357 src/hook/games/rawthrills.cpp:1661 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:270
 msgid "intensité (0-255)"
 msgstr ""
 
@@ -1992,16 +1992,16 @@ msgstr ""
 msgid "Volant ou levier : choisir     Start : valider"
 msgstr ""
 
-#: src/hook/games/konami.cpp:316 src/hook/games/roadfighters3d.cpp:1083
+#: src/hook/games/konami.cpp:336 src/hook/games/roadfighters3d.cpp:1083
 msgid "la carte HBHI, ac_io_hbhi_control_lamp_on et _off (libacio.dll)"
 msgstr ""
 
-#: src/hook/games/konami.cpp:330
+#: src/hook/games/konami.cpp:346
 #, c-format
 msgid "Intensité de la lampe %d, ac_io_hbhi_control_lamp_bright (libacio.dll), 0 à 31"
 msgstr ""
 
-#: src/hook/games/konami.cpp:331
+#: src/hook/games/konami.cpp:347
 msgid "intensité (0-31)"
 msgstr ""
 
@@ -2018,91 +2018,91 @@ msgstr ""
 msgid "Carte du moteur du volant"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1635 src/hook/games/taito.cpp:289
+#: src/hook/games/rawthrills.cpp:1641 src/hook/games/taito.cpp:289
 msgid "Lampe du bouton START"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1635
+#: src/hook/games/rawthrills.cpp:1641
 msgid "Lumière 1 (non vue au test)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1635
+#: src/hook/games/rawthrills.cpp:1641
 msgid "Lampe du bouton VIEW"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1636
+#: src/hook/games/rawthrills.cpp:1642
 msgid "Lumière 3 (non vue au test)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1636
+#: src/hook/games/rawthrills.cpp:1642
 msgid "Plaque (Plate)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1636
+#: src/hook/games/rawthrills.cpp:1642
 msgid "Lampe du bouton TUNES"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1637
+#: src/hook/games/rawthrills.cpp:1643
 msgid "Leader"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1637
+#: src/hook/games/rawthrills.cpp:1643
 msgid "Haut (Top) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1637
+#: src/hook/games/rawthrills.cpp:1643
 msgid "Haut (Top) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1637
+#: src/hook/games/rawthrills.cpp:1643
 msgid "Haut (Top) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1638
+#: src/hook/games/rawthrills.cpp:1644
 msgid "Tableau de bord (Dash) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1638
+#: src/hook/games/rawthrills.cpp:1644
 msgid "Caisson (Subwoofer) 1"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1638
+#: src/hook/games/rawthrills.cpp:1644
 msgid "Caisson (Subwoofer) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1639
+#: src/hook/games/rawthrills.cpp:1645
 msgid "Caisson (Subwoofer) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1639
+#: src/hook/games/rawthrills.cpp:1645
 msgid "Tableau de bord (Dash) 2"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1639
+#: src/hook/games/rawthrills.cpp:1645
 msgid "Tableau de bord (Dash) 3"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1640
+#: src/hook/games/rawthrills.cpp:1646
 msgid "Compteur (Speedo, 48 LED)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1640
+#: src/hook/games/rawthrills.cpp:1646
 msgid "Feu de frein (Brake, 32 LED)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1641
+#: src/hook/games/rawthrills.cpp:1647
 msgid "Échappement (Tailpipe) 1, 16 LED"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1641
+#: src/hook/games/rawthrills.cpp:1647
 msgid "Échappement (Tailpipe) 2, 16 LED"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1645
+#: src/hook/games/rawthrills.cpp:1651
 msgid "la carte LED série (LedDisplay)"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1649
+#: src/hook/games/rawthrills.cpp:1661
 msgid "part des LED allumées (0-255)"
 msgstr ""
 
