@@ -296,7 +296,8 @@ To decide:
 - **Drift**
   - Seen in its switch test (3.03 copy, calibrated): no gear at the start, Gear3 / Gear1 give THREE / ONE,
     neutral once released; View1, Button2, Button3 light 1, 2, 3. Gear1..Gear4 also tried with a real
-    4-speed H shifter in The Fast and the Furious, Drift and SuperCars. Not checked: `-6speed`.
+    4-speed H shifter in The Fast and the Furious, Drift and SuperCars. `FIRST_GEAR` (the lever in 1st at each
+    race's start) tried in agent mode only. Not supported: Drift's `-6speed` switch (6 gears), not used by the cabinet.
   - The wheel's and pedals' calibration is kept in `rawart\prefs` (copy `prefsbak`). A test run with a write
     folder reads the game folder's `prefs` until the game writes its own: a calibrated copy starts straight in
     attract mode.

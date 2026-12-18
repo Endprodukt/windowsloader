@@ -1677,6 +1677,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
 | `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1699,7 +1700,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | Button2 | `View2` | button | View 2 (the panel's button 2) |
 | Button3 | `View3` | button | View 3 (the panel's button 3); down in the service menu |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral, as at the start) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |
@@ -1755,6 +1756,7 @@ linked race, force feedback in the right direction, inputs in the switch test.
 | `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
 | `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1777,13 +1779,13 @@ linked race, force feedback in the right direction, inputs in the switch test.
 | Button2 | `View2` | button | View 2 (the panel's button 2) |
 | Button3 | `View3` | button | View 3 (the panel's button 3); down in the service menu |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral, as at the start) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |
 
-Read from the JAMMA USB board's reports. The lever has 4 positions, or 6 when the game runs with `-6speed`; there, Gear1 to Gear4 give
-the 1st to 4th, GearUp the 5th and 6th.
+Read from the JAMMA USB board's reports. The lever has 4 positions, as on the cabinet (the program's `-6speed` switch, not used
+by the cabinet, is not supported).
 
 **Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
 the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
@@ -1941,6 +1943,7 @@ cabinet: solo race, linked race, inputs in the switch test.
 | `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback: effects read from the car added to the game's force (see Force feedback) |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
 | `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1963,7 +1966,7 @@ cabinet: solo race, linked race, inputs in the switch test.
 | VolumeUp | `VolumeUp` | button | Volume up |
 | VolumeDown | `VolumeDown` | button | Volume down |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
-| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral, as at the start) |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
 | Gear2 | `Gear2` | button | The lever in 2nd |
 | Gear3 | `Gear3` | button | The lever in 3rd |
 | Gear4 | `Gear4` | button | The lever in 4th |

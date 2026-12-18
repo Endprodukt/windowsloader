@@ -586,6 +586,25 @@ static void page_controls(void)
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", wl_tr("Les touches (Échap d'ExitGame comprise) lues même quand la fenêtre d'un autre programme est devant, "
                                       "comme les manettes le sont toujours."));
+    // The game's options about its controls (gameoptions.h: FIRST_GEAR), written at once to its section
+    for (int i = 0; i < wl_game_option_count(); i++)
+    {
+        const WlGameOption *o = wl_game_option_at(i);
+        if (!wl_controls_option(o->key))
+            continue;
+        char *value = wl_game_option_edit(i);
+        ImGui::PushID(o->key);
+        if (wl_game_option_widget(o, value, NULL))
+        {
+            wl_settings_write(wl_settings_file(), wl_game_option_section(), o->key, value);
+            wl_log("menu: [%s] %s = %s", wl_game_option_section(), o->key, value);
+            if (o->apply)
+                o->apply(value);
+        }
+        if (o->help && ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", wl_tr(o->help));
+        ImGui::PopID();
+    }
     LONG map = InterlockedExchange(&g_mapRequest, -2); // the agent's "menu map N"
     if (map >= 0 && map < count)
     {
@@ -1091,7 +1110,7 @@ static void page_game_options(void)
     if (!count && !wl_serial_count())
         ImGui::TextUnformatted(wl_tr("Aucune option pour ce jeu."));
     for (int i = 0; i < count; i++)
-        if (!ffb_option(wl_game_option_at(i)))
+        if (!ffb_option(wl_game_option_at(i)) && !wl_controls_option(wl_game_option_at(i)->key))
             pending |= game_option_row(i);
     pending |= page_boards();
     if (pending)

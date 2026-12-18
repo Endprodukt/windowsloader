@@ -59,6 +59,9 @@ int wl_game_options_wide(const WlGameOption *table);
 // The table of a game of the picker's list (gamelist.h): its short name and version; NULL for none
 const char *wl_game_options_table_of(const char *name, const char *version);
 
+// 1: the option is drawn on the controls page, not on the game's options page (FIRST_GEAR)
+int wl_controls_option(const char *key);
+
 // A setting's value as a box's: 1 for true, yes, on or a number not 0, 0 for false, no, off or 0
 // (any case), def for anything else
 int wl_parse_bool(const char *v, int def);
