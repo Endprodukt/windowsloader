@@ -35,6 +35,7 @@ static int (*g_race)(void);
 static float g_s, g_ox;
 static bool g_inRace;   // this frame's (asked at each Present)
 static bool g_frame3D;  // the frame drew a 3D view through the game's whole picture (g_race's 2)
+static bool g_covered;  // then a picture over it, as wide as the game's and opaque (its results' screens)
 static D3DMATRIX g_proj; // the game's projection, as it set it
 static bool g_projSet, g_projWide;
 #include <unordered_map>
@@ -236,8 +237,8 @@ void wl_rs_before_present(IDirect3DDevice9 *dev)
 	}
 	// 2: its start and its finish, wide while a 3D view is drawn (its loading screens kept at its shape)
 	const int r = g_race();
-	const bool race = r == 1 || (r == 2 && g_frame3D);
-	g_frame3D = false;
+	const bool race = r == 1 || (r == 2 && g_frame3D && !g_covered);
+	g_frame3D = g_covered = false;
 	if (race != g_inRace)
 	{
 		wl_log("d3d8to9: render scale: %s", race ? "the race: wide" : "out of the race: at the game's shape in the middle");
@@ -472,9 +473,10 @@ void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices, 
 	if (!g_w)
 		return;
 	// A 3D view through the game's whole picture this frame: the fixed function's not pretransformed
-	// draws through a perspective projection, or a shader's that places a 3D view (its x row found).
-	// Not a flat picture drawn with an orthographic one (The Fast and the Furious' tour results
-	// after a won race, at its finish's mode)
+	// draws through a perspective projection with the depth test on, or a shader's that places a 3D
+	// view (its x row found). Not a flat picture drawn with an orthographic one, nor one drawn without
+	// the depth test through the race's projection the game leaves set (The Fast and the Furious'
+	// results and tour pictures after a race, at its finish's mode)
 	DWORD fvf = 0;
 	IDirect3DVertexShader9 *shader = nullptr;
 	if (g_race && !g_frame3D && g_gameVp.X == 0 && g_gameVp.Width == g_gameW && g_gameVp.Y == 0 && g_gameVp.Height == g_gameH && wl_rs_target(dev))
@@ -485,7 +487,11 @@ void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices, 
 			g_frame3D = found != g_positionX.end() && found->second >= 0;
 		}
 		else if (SUCCEEDED(dev->GetFVF(&fvf)) && (fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW)
-			g_frame3D = g_projSet && g_proj._34 != 0.0f;
+		{
+			DWORD z = D3DZB_FALSE;
+			dev->GetRenderState(D3DRS_ZENABLE, &z);
+			g_frame3D = g_projSet && g_proj._34 != 0.0f && z != D3DZB_FALSE;
+		}
 	}
 	if (shader)
 		shader->Release();
@@ -514,6 +520,22 @@ void wl_rs_draw_begin(IDirect3DDevice9 *dev, WlRsDraw &d, const void *vertices, 
 	}
 	if (!wl_rs_target(dev))
 		return;
+	// A 3D view covered, at its start or finish: a textured picture as wide as the game's, half its
+	// height or more, opaque (its first vertex's alpha 255) drawn after it (The Fast and the Furious'
+	// and its Drift's results over the 3D view they keep drawing behind them)
+	if (g_race && g_frame3D && !g_covered && vertices && count >= 3 && (d.fvf & D3DFVF_DIFFUSE) && (d.fvf & D3DFVF_TEXCOUNT_MASK) &&
+	    (*(const DWORD *)((const char *)vertices + 16) >> 24) == 0xff)
+	{
+		float x0 = 1e30f, x1 = -1e30f, y0 = 1e30f, y1 = -1e30f;
+		for (UINT i = 0; i < count; i++)
+		{
+			const float *v = (const float *)((const char *)vertices + (size_t)i * stride);
+			x0 = v[0] < x0 ? v[0] : x0, x1 = v[0] > x1 ? v[0] : x1;
+			y0 = v[1] < y0 ? v[1] : y0, y1 = v[1] > y1 ? v[1] : y1;
+		}
+		const float top = y0 > 0.0f ? y0 : 0.0f, bottom = y1 < (float)g_gameH ? y1 : (float)g_gameH;
+		g_covered = x0 <= 1.0f && x1 >= g_gameW - 1.0f && bottom - top >= g_gameH * 0.5f;
+	}
 	Program *p = program(dev, d.fvf);
 	D3DVIEWPORT9 vp;
 	if (!p || FAILED(dev->GetViewport(&vp)) || !vp.Width || !vp.Height)

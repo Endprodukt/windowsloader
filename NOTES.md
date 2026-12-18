@@ -365,8 +365,17 @@ To decide:
     vertex shader's draw or not pretransformed draw through the whole picture as a 3D view. Now only a
     shader whose position row was found (the game's 3D shaders) or a fixed function draw through a
     perspective projection (its _34 not 0). Seen again in the agent at 21:9: countdown, race and finish wide
-    in all three games, their continue, name and highscore screens in the middle. Not checked: the tour
-    results themselves (shown after a won race only; the agent comes in last).
+    in all three games, their continue, name and highscore screens in the middle.
+  - Still wide after that (the user, 2026-12-18: the results come after a lost race too): The Fast and the
+    Furious' and Drift's results (Central Park 8TH, Shibuya 8TH PLACE) are drawn over the 3D view they keep
+    drawing behind them (a camera flying on, fixed function, depth test on), as a textured pretransformed
+    picture as wide as the game's, opaque (its vertices' alpha 255). Such a picture, half the height or more,
+    drawn over the 3D view now leaves the frame at the game's shape (g_covered); in the race the full width
+    pictures seen are transparent (alpha 0). A draw without the depth test through the race's projection the
+    game leaves set no longer counts as a 3D view either. Seen in the agent at 21:9: both results at the game's
+    shape, the finish before them wide. Limit: the results' first zoom in (about a second, its alpha rising)
+    is still wide. The tour results after a won race (S.F. Tour) seen only through the same path (the place
+    written 1st in memory showed 1ST in the same picture).
 - **Drift: dark patches with hard edges in the sky at 21:9** (fixed 2026-12-17, seen by the user at Takayama):
   the game draws a picture of its own render target (512x512) as a 435 pixel square that slides across the
   screen; the wide race's HUD rule put it at the left edge while its middle was in the left third, in the
@@ -389,6 +398,14 @@ To decide:
   DirectInput access away once the game's window drew, SDL acquired it again and reported success, and acquiring
   stopped every effect (no force, nothing in the log). Not checked here: no wheel on this PC; a game booted with the
   build only. To check on a Fanatec: forces from the start, the log's "force feedback on" line and any restarts.
+- **The Fast and the Furious, Drift, SuperCars: lamps** (2026-12-18, the user: not hooked; rawthrills.cpp's
+  RtLamp): The Fast and the Furious' and Drift's board lamp byte (+0x86760, +0xd9d40: cdecl, a mask sent to the
+  JAMMA USB board only when it is open, so nothing went out) redirected to the outputs (Drift's copy at
+  0x45b86be kept); SuperCars' SetControl hooked (0x10048 a mask of 16 lights, 0x1004a a light's brightness
+  0..0xFFF). Named as each Lamp Test names them. Seen over the network outputs in the agent: the attract
+  mode's lamps in all three, SuperCars' brightness ramps. Not exported: SuperCars' LED display (tachometer,
+  speedometer: its serial LedDisplay, 48 bytes at 0x4790628 filled once it is open); Drift's LED Test drives
+  nothing (0x59e5f8, read by nothing).
 - **The Fast and the Furious, Drift, SuperCars: physics force feedback** (rawthrills_ffb.cpp, `FFB_PHYSICS`)
   - Not checked: on a real wheel. Tried in the agent mode only (2026-12-17): the effects logged in races of the
     three games (spring 0.15-0.3 at speed, counter-steer centre to 0.35, knocks, landings, gear changes);

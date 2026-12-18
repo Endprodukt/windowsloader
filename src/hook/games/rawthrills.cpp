@@ -580,6 +580,98 @@ static unsigned char __cdecl motor_force(float f)
 }
 
 // ------------------------------------------------------------------------------
+// The lamps of The Fast and the Furious, its Drift and SuperCars, named as their Lamp Test menus
+// name them, sent to the network outputs (RawLamps: lamp0.. in the menu's order; as values, 0/1
+// or a light's brightness 0-255)
+// ------------------------------------------------------------------------------
+
+struct RtLamp
+{
+    unsigned bit;      // the game's bit
+    const char *value; // the value's name (MAME's way)
+    const char *name;  // the menu's (WL_N)
+};
+
+static const RtLamp *g_lamps;
+static int g_lampCount, g_lampValue = -1;
+static unsigned g_lampsSent = ~0u;
+
+static void lamps_declare(const RtLamp *lamps, int count, const char *board, const char *type)
+{
+    static const char *names[32];
+    g_lamps = lamps;
+    g_lampCount = count;
+    for (int i = 0; i < count; i++)
+        names[i] = wl_tr(lamps[i].name);
+    wl_outputs_name_lamps(board, names, count);
+    for (int i = 0; i < count; i++)
+    {
+        int n = wl_outputs_declare_value(lamps[i].value, type, names[i]);
+        if (!i)
+            g_lampValue = n;
+    }
+}
+
+// The game's lamp bits (mask), each lamp's brightness 0-255 (NULL: 255 lit)
+static void lamps_set(unsigned mask, const int *bright)
+{
+    unsigned bits = 0;
+    for (int i = 0; i < g_lampCount; i++)
+    {
+        int level = (mask & g_lamps[i].bit) ? (bright ? bright[i] : 255) : 0;
+        if (level > 0)
+            bits |= 1u << i;
+        if (g_lampValue >= 0)
+            wl_outputs_value(g_lampValue + i, level);
+    }
+    if (bits != g_lampsSent)
+    {
+        g_lampsSent = bits;
+        wl_outputs_lamps(bits, g_lampCount);
+    }
+}
+
+// The Fast and the Furious: its board's lamp byte (+0x86760, cdecl, sent to the JAMMA USB board,
+// absent here). Its Lamp Test: 1 0x80, 2 0x40, 3 0x20, Tunes 0x08, Start 0x10
+static const Site FNF_LAMPS = {0x486760, {0x51, 0xa1, 0x28, 0x6b, 0x5b, 0x03, 0x85, 0xc0}, 8};
+static const RtLamp FNF_LAMP_LIST[] = {{0x80, "lamp_1", WL_N("Lampe 1 (1 Lamp)")},
+                                       {0x40, "lamp_2", WL_N("Lampe 2 (2 Lamp)")},
+                                       {0x20, "lamp_3", WL_N("Lampe 3 (3 Lamp)")},
+                                       {0x08, "tunes_lamp", WL_N("Lampe TUNES (Tunes Lamp)")},
+                                       {0x10, "start_lamp", WL_N("Lampe START (Start Lamp)")}};
+// Drift: the same (+0xd9d40), the byte kept at 0x45b86be. Its Lamp Test: View1 0x80, View2 0x40,
+// View3 0x20, Start 0x08, Music 0x10
+static const Site DRIFT_LAMPS = {0x4d9d40, {0x8b, 0x0d, 0xb8, 0x86, 0x5b, 0x04, 0x8a, 0x44, 0x24, 0x04}, 10};
+static const RtLamp DRIFT_LAMP_LIST[] = {{0x80, "view1_lamp", WL_N("Lampe VIEW1 (View1 Lamp)")},
+                                         {0x40, "view2_lamp", WL_N("Lampe VIEW2 (View2 Lamp)")},
+                                         {0x20, "view3_lamp", WL_N("Lampe VIEW3 (View3 Lamp)")},
+                                         {0x08, "start_lamp", WL_N("Lampe START (Start Lamp)")},
+                                         {0x10, "music_lamp", WL_N("Lampe MUSIC (Music Lamp)")}};
+
+static void __cdecl jamma_lamps(unsigned char mask)
+{
+    if (g_jamma == &g_drift)
+        *(volatile unsigned char *)at(0x45b86be) = mask;
+    lamps_set(mask, NULL);
+}
+
+static void jamma_lamps_install(void)
+{
+    const int drift = g_jamma == &g_drift;
+    const Site *site = drift ? &DRIFT_LAMPS : &FNF_LAMPS;
+    if (!site_ok(site))
+    {
+        wl_log("rawthrills: %s: unexpected code at 0x%x (its lamps): not sent", g_title, site->va);
+        return;
+    }
+    redirect(site->va, (void *)jamma_lamps, "board's lamps (to the outputs)");
+    if (drift)
+        lamps_declare(DRIFT_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"), wl_tr("allumée (0 ou 255)"));
+    else
+        lamps_declare(FNF_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"), wl_tr("allumée (0 ou 255)"));
+}
+
+// ------------------------------------------------------------------------------
 // Nicktoons' 3DNow! maths, in SSE2: only whole straight-line blocks between FEMMS, each one checked
 // by its FNV-1a. The XMM registers are kept (the block's are saved on the stack and given back),
 // the flags too; the loads and stores stay 64 bits
@@ -1263,6 +1355,47 @@ static const Site SC_FFB = {0x402cf0, {0x83, 0xec, 0x08, 0x83, 0x3d, 0xc4, 0x0a,
 
 typedef unsigned(__cdecl *SetControlFn)(unsigned code, unsigned value);
 
+// Its lights (its Lamp Test, as Super Bikes 2's): SetControl 0x10048 a mask of 16 lights, 0x1004a a
+// light's brightness (its number << 16 | 0..0xFFF; a light never given one counts lit). Its Lamp
+// Test: Start 0x1, Keypad 0x2, View1 0x4, View2 0x8, View3 0x10, Music 0x20, Top Speaker 0x40, Top
+// 0x80-0x200 (3), Leader 0x400, Seat 0x800, Seatback 0x1000, Pedestal 0x2000-0x8000 (3)
+static const RtLamp SC_LAMP_LIST[] = {
+    {0x4, "view1_lamp", WL_N("Lumière VIEW1 (View1 Light)")},     {0x8, "view2_lamp", WL_N("Lumière VIEW2 (View2 Light)")},
+    {0x10, "view3_lamp", WL_N("Lumière VIEW3 (View3 Light)")},    {0x1, "start_lamp", WL_N("Lumière START (Start Light)")},
+    {0x20, "music_lamp", WL_N("Lumière MUSIC (Music Light)")},    {0x80, "top1", WL_N("Lumière du haut 1 (Top Lights)")},
+    {0x100, "top2", WL_N("Lumière du haut 2 (Top Lights)")},      {0x200, "top3", WL_N("Lumière du haut 3 (Top Lights)")},
+    {0x400, "leader", WL_N("Lumière Leader (Leader Light)")},     {0x800, "seat", WL_N("Lumières du siège (Seat Lights)")},
+    {0x2000, "pedestal1", WL_N("Socle 1 (Pedestal Lights)")},     {0x4000, "pedestal2", WL_N("Socle 2 (Pedestal Lights)")},
+    {0x8000, "pedestal3", WL_N("Socle 3 (Pedestal Lights)")},     {0x40, "top_speaker", WL_N("Haut-parleur du haut (Top Speaker Lights)")},
+    {0x2, "keypad", WL_N("Clavier (Keypad Light)")},              {0x1000, "seatback", WL_N("Dossier (Seatback Lights)")}};
+static volatile LONG g_scLightMask, g_scBright[16];
+static volatile LONG g_scBrightKnown; // the lights given a brightness
+
+static unsigned(__cdecl *oScSet)(unsigned, unsigned);
+static unsigned __cdecl sc_set_control(unsigned code, unsigned value)
+{
+    if (code == 0x10048 || code == 0x1004a)
+    {
+        if (code == 0x10048)
+            InterlockedExchange(&g_scLightMask, (LONG)(value & 0xffff));
+        else
+        {
+            InterlockedExchange(&g_scBright[(value >> 16) & 15], (LONG)(value & 0xfff));
+            InterlockedOr(&g_scBrightKnown, 1 << ((value >> 16) & 15));
+        }
+        int bright[16];
+        for (int i = 0; i < 16; i++)
+        {
+            int light = 0;
+            while (light < 16 && !(SC_LAMP_LIST[i].bit >> light & 1))
+                light++;
+            bright[i] = (g_scBrightKnown >> light & 1) ? (int)(g_scBright[light] >> 4) : 255;
+        }
+        lamps_set((unsigned)g_scLightMask, bright);
+    }
+    return oScSet(code, value);
+}
+
 // The force board's force (cdecl, -1..1, > 0 pushing left)
 static void __cdecl sc_force(float f)
 {
@@ -1460,6 +1593,8 @@ static int install_supercars(void)
     put(SC_BASE_PATH.va, RET0, 3, "files' base path (left empty)");
     redirect(SC_FFB.va, (void *)sc_force, "force board's force");
     sc_resolution();
+    if (wl_hook_code(at(SC_SET_CONTROL.va), (void *)sc_set_control, (void **)&oScSet, "SetControl (its lights, to the outputs)"))
+        lamps_declare(SC_LAMP_LIST, 16, WL_N("la carte H2O USB, SetControl (lumières)"), wl_tr("intensité (0-255)"));
     CloseHandle(CreateThread(NULL, 0, sc_thread, NULL, 0, NULL));
     wl_inputs_set_table(g_scInputs, SC_COUNT);
     wl_game_set_boards("Controls on Raw Thrills H2O USB board (the game's SetControl called)",
@@ -2849,6 +2984,7 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
         {
             wl_display_set_internal_supported(1); // drawn larger by d3d8to9 (rt_settings)
             wl_display_set_wide_supported(1);     // [Display] ASPECT_RATIO 16:9 and 21:9 (rt_wide_size)
+            jamma_lamps_install();
         }
         if (ok && k->jamma == &g_superbikes)
         {

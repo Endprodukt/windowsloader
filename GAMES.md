@@ -1663,7 +1663,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 
 **Native resolution**: 640x480.
 
-**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With the aspect ratio 16:9 or 21:9 (`[Display] ASPECT_RATIO`, taken at the next start): the game drawn at that shape (the internal resolution's height, the screen's when none is set; 21:9 the size's own shape when wider than 2.2:1, such as 3440x1440), the menus and loading screens at the game's shape in the middle with black bars, the race shows more on the sides (Hor+), from the start's countdown to the finish (its demo's too), and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
+**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With the aspect ratio 16:9 or 21:9 (`[Display] ASPECT_RATIO`, taken at the next start): the game drawn at that shape (the internal resolution's height, the screen's when none is set; 21:9 the size's own shape when wider than 2.2:1, such as 3440x1440), the menus and loading screens at the game's shape in the middle with black bars, the race shows more on the sides (Hor+), from the start's countdown to the finish (its demo's too; its results, drawn over the race it keeps drawing behind them, at the game's shape), and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
 
 **Own options** (`[Game.fnf]`)
 
@@ -1727,7 +1727,7 @@ DIP switches (1 to 3 and 8), set from `CABINET`. Raced with two cabinets; with f
 players see each other, but a four-player race was not obtained. Online: ArcServer, for the card profiles
 only.
 
-**Lamps and outputs**: none exported.
+**Lamps and outputs**: its JAMMA USB board's lamps, named as its Lamp Test names them: `lamp0` to `lamp4` are 1 Lamp, 2 Lamp, 3 Lamp, Tunes Lamp and Start Lamp, also sent as 0/255 values `lamp_1`, `lamp_2`, `lamp_3`, `tunes_lamp`, `start_lamp`. Checked on a PC only (attract mode and coin-up).
 
 **Known limits**
 
@@ -1742,7 +1742,7 @@ linked race, force feedback in the right direction, inputs in the switch test.
 
 **Native resolution**: 640x480.
 
-**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With the aspect ratio 16:9 or 21:9 (`[Display] ASPECT_RATIO`, taken at the next start): the game drawn at that shape (the internal resolution's height, the screen's when none is set; 21:9 the size's own shape when wider than 2.2:1, such as 3440x1440), the menus and loading screens at the game's shape in the middle with black bars, the race shows more on the sides (Hor+), from the start's countdown to the finish (its demo's too), and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
+**Internal resolution and wide screen**: the Tab menu's Internal resolution (`[Display] WIDTH`, `HEIGHT`) draws the game larger while it keeps its own size: the frames are made at that size by the Direct3D 8 layer, its 2D (menus, HUD) placed in them, at the game's shape (4:3; a wider size falls back to its shape). With the aspect ratio 16:9 or 21:9 (`[Display] ASPECT_RATIO`, taken at the next start): the game drawn at that shape (the internal resolution's height, the screen's when none is set; 21:9 the size's own shape when wider than 2.2:1, such as 3440x1440), the menus and loading screens at the game's shape in the middle with black bars, the race shows more on the sides (Hor+), from the start's countdown to the finish (its demo's too; its results, drawn over the race it keeps drawing behind them, at the game's shape), and the HUD's left and right pieces move out to the screen's edges. Tested at 1920x1440, 2560x1440 and 3440x1440.
 
 **Own options** (`[Game.fnfdrift]`)
 
@@ -1806,7 +1806,7 @@ Drift 3.09 (CRC 0xCD0B374B) reads its car elsewhere: no physics force feedback.
 are the JAMMA board's DIP switches, set from `CABINET`; windowsloader puts back their reading, removed in the
 known copy. Raced with two cabinets. Online: ArcServer, for the card profiles only.
 
-**Lamps and outputs**: none exported.
+**Lamps and outputs**: its JAMMA USB board's lamps, named as its Lamp Test names them: `lamp0` to `lamp4` are View1, View2, View3, Start and Music Lamp, also sent as 0/255 values `view1_lamp`, `view2_lamp`, `view3_lamp`, `start_lamp`, `music_lamp`. Its LED Test (speedometer, brake, tailpipe) drives nothing the game reads: no LEDs exported. Checked on a PC only.
 
 **Known limits**
 
@@ -1991,7 +1991,7 @@ logged), not yet on a wheel.
 file are read as `CABINET` gives them, the file left as it is. One cabinet starts, the others join on "JOIN IN
 NOW!". Raced with two cabinets, and with four on one PC. Online: ArcServer, for the card profiles only.
 
-**Lamps and outputs**: none exported.
+**Lamps and outputs**: its lights, given to the H2O board through `SetControl` (a mask and each light's brightness), named as its Lamp Test names them: `lamp0` to `lamp15` are View1, View2, View3, Start, Music, Top Lights 1-3, Leader, Seat, Pedestal 1-3, Top Speaker, Keypad and Seatback, also sent as 0-255 values (`view1_lamp` … `seatback`, their brightness). Its tachometer and speedometer LEDs (the serial LED display) are not exported yet. Checked on a PC only.
 
 **Known limits**
 
