@@ -259,6 +259,8 @@ To decide:
 
 - **GTI Club**
   - Bug: a user finds the opponents too fast and going through walls. Nothing found in windowsloader.
+  - Not checked: the lamps since they are read in the game's memory (none was sent before, in LAMP CHECK nor in a
+    race: the game skips them without its board).
   - Not done: the coins. XACT must be registered on the PC.
   - Not checked: `WIDTH` and `HEIGHT`, the wheel's calibration.
 - **Thrill Drive 4**

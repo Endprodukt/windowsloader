@@ -132,6 +132,8 @@ static void motor_out(void)
     wl_ffb_set(f); // > 0 pushes left: a centering spring against the wheel turned right (seen in a race)
 }
 
+static void lamps_out(void);
+
 // ac_io_hbhi_COMUNICATE (+0x409c0), the game's exchange with the board, once a frame
 static int(__cdecl *oCommunicate)(void);
 static int __cdecl hCommunicate(void)
@@ -153,6 +155,7 @@ static int __cdecl hCommunicate(void)
     *GTI_INPUT_ON = 1;
     inject_inputs();
     motor_out();
+    lamps_out();
     return r;
 }
 
@@ -263,6 +266,40 @@ static int __cdecl lamp_mode(int mode)
     return oLampMode(mode);
 }
 
+// Without its board the game never calls them: its exchange stops before the lamps while its flag of
+// a started board (+0x518cb4, set once libacio answers) is 0. The levels it would send are kept all
+// the same, 0..31 each: +0x67e790, six ints in the order of g_levelLamp (the test menu's LAMP CHECK
+// writes them too), and +0x67e7a8 for lamp 0 (on at that plus 23; the game only ever writes 0). They
+// are read there once a frame, after the exchange: lit or not, and how bright
+#define GTI_BOARD_STARTED ((volatile unsigned char *)0x918CB4)
+#define GTI_LEVELS ((volatile int *)0xA7E790)
+#define GTI_LEVEL0 ((volatile int *)0xA7E7A8)
+static const unsigned char g_levelLamp[6] = {6, 7, 4, 5, 2, 3}; // the masks the exchange gives them (+0x4131f)
+static const char *const g_lampNames[GTI_LAMPS] = {"-", "-", "Select up", "Select down", "Select left", "Select right", "Start", "Action"};
+static int g_lampsRead; // the exchange is the one these addresses were read from
+
+static void lamps_out(void)
+{
+    if (!g_lampsRead || *GTI_BOARD_STARTED == 1)
+        return;
+    int mask = 0, level[GTI_LAMPS] = {0};
+    for (int i = 0; i < 6; i++)
+        level[g_levelLamp[i]] = GTI_LEVELS[i] > 31 ? 31 : GTI_LEVELS[i] < 0 ? 0 : GTI_LEVELS[i];
+    for (int i = 0; i < GTI_LAMPS; i++)
+        if (level[i])
+            mask |= 1 << i;
+    int own = *GTI_LEVEL0;
+    if (own)
+    {
+        mask |= 1;
+        level[0] = (unsigned char)(own + 23) > 31 ? 0 : (unsigned char)(own + 23); // as libacio takes it
+    }
+    g_lampMask = mask;
+    wl_outputs_lamps((unsigned)mask, GTI_LAMPS);
+    for (int i = 0; i < GTI_LAMPS; i++)
+        lamp_levels(1 << i, level[i]);
+}
+
 static void lamps_hook(void)
 {
     HMODULE exe = GetModuleHandleW(NULL);
@@ -275,7 +312,12 @@ static void lamps_hook(void)
         wl_log("gti club 3: %d of libacio's 4 lamp functions found, the lamps not sent", n);
         return;
     }
-    wl_outputs_name_lamps(WL_N("la carte HBHI, ac_io_hbhi_control_lamp_on et _off (libacio.dll)"), NULL, GTI_LAMPS);
+    wl_outputs_name_lamps(WL_N("la carte HBHI, ac_io_hbhi_control_lamp_on et _off (libacio.dll)"), g_lampNames, GTI_LAMPS);
+    // mov ecx, [ebp+4]; mov edi, [ecx*4+0xa7e790]; cmp edi, 1fh: the exchange's loop on the levels
+    static const unsigned char loop[13] = {0x8B, 0x4D, 0x04, 0x8B, 0x3C, 0x8D, 0x90, 0xE7, 0xA7, 0x00, 0x83, 0xFF, 0x1F};
+    g_lampsRead = !memcmp((const void *)(ULONG_PTR)0x441390, loop, sizeof loop);
+    if (!g_lampsRead)
+        wl_log("gti club 3: unexpected code where the lamps are sent: not sent without the board");
     for (int i = 0; i < GTI_LAMPS; i++)
     {
         char value[16], about[128];

@@ -1511,7 +1511,8 @@ from the game. No keys of its own.
 - Online: none (the maker's network is not emulated).
 
 **Lamps and outputs**: the board's 8 lamps, `lamp0` to `lamp7`, and their brightness, `bright0` to `bright7`
-(0 to 31).
+(0 to 31): 2 Select up, 3 Select down, 4 Select left, 5 Select right, 6 Start, 7 Action; 0 and 1 are not used.
+Not checked in the game yet.
 
 **Known limits**
 
