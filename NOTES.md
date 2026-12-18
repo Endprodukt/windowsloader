@@ -250,7 +250,8 @@ To decide:
   - Not done: the card reader and the card dispenser.
 - **Valve Limit R**
   - Bug: a crash seen once at the first video, after a lost Direct3D device, which the game does not survive.
-  - Not checked: the strength of its force feedback.
+  - Not checked: the steering's direction in a race since it was turned the right way round; the strength of its
+    force feedback.
 - **Wacky Races**
   - Not checked: the wheel's calibration in the test menu; a coin's credit.
 

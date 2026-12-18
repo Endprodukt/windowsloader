@@ -1000,7 +1000,10 @@ static WlHook g_chq2Hooks[] = {
 // reported; 0x11 → the position, reported from then on for every command; 0x1F (motor off) → 1F 00
 // while it is not reported; any other command → 8C A0 while it is not. The position: the steering
 // 0..255 (left to right) as 1024..2044, big-endian (the car turns the way the wheel does, seen in a
-// race). 0x0D is the motor's torque, 0x80 none, above it pushing left (a centering spring against
+// race); Valve Limit R wants it the other way: its steering is (0x200 - the position's ten bits) * 64
+// (+0x1c3db), positive to the right as its keyboard's and its joystick's (+0x1b590). Its constant
+// torque (01) goes against that steering: above 0x80, to the left, when it is to the right.
+// 0x0D is the motor's torque, 0x80 none, above it pushing left (a centering spring against
 // the wheel turned right, seen in a race); the others set it up (logged).
 // ------------------------------------------------------------------------------
 
@@ -1061,7 +1064,8 @@ static void wheel_command(unsigned char cmd, unsigned char arg)
         g_wheelReport = 1;
     if (g_wheelReport)
     {
-        int v = wl_input_get(&g_inputs[IN_STEERING]) * 4 + 1024;
+        int steering = wl_input_get(&g_inputs[IN_STEERING]);
+        int v = 1024 + (!g_vlimitr ? steering * 4 : steering > 0 ? (256 - steering) * 4 : 1023);
         wheel_answer((unsigned char)(v >> 8), (unsigned char)v);
     }
     else if (cmd == 0x1F)
