@@ -612,13 +612,13 @@ static void lamps_declare(const RtLamp *lamps, int count, const char *board, con
     }
 }
 
-// The game's lamp bits (mask), each lamp's brightness 0-255 (NULL: 255 lit)
+// The game's lamp bits (mask), each lamp's brightness 0-255 (NULL: on or off, 1 lit)
 static void lamps_set(unsigned mask, const int *bright)
 {
     unsigned bits = 0;
     for (int i = 0; i < g_lampCount; i++)
     {
-        int level = (mask & g_lamps[i].bit) ? (bright ? bright[i] : 255) : 0;
+        int level = (mask & g_lamps[i].bit) ? (bright ? bright[i] : 1) : 0;
         if (level > 0)
             bits |= 1u << i;
         if (g_lampValue >= 0)
@@ -666,9 +666,9 @@ static void jamma_lamps_install(void)
     }
     redirect(site->va, (void *)jamma_lamps, "board's lamps (to the outputs)");
     if (drift)
-        lamps_declare(DRIFT_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"), wl_tr("allumée (0 ou 255)"));
+        lamps_declare(DRIFT_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"), wl_tr("allumée (0 ou 1)"));
     else
-        lamps_declare(FNF_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"), wl_tr("allumée (0 ou 255)"));
+        lamps_declare(FNF_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"), wl_tr("allumée (0 ou 1)"));
 }
 
 // ------------------------------------------------------------------------------

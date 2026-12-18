@@ -2124,8 +2124,8 @@ msgid "la carte JAMMA USB (lampes)"
 msgstr "the JAMMA USB board (lamps)"
 
 #: src/hook/games/rawthrills.cpp:669 src/hook/games/rawthrills.cpp:671
-msgid "allumée (0 ou 255)"
-msgstr "lit (0 or 255)"
+msgid "allumée (0 ou 1)"
+msgstr "lit (0 or 1)"
 
 #: src/hook/games/rawthrills.cpp:1363
 msgid "Lumière VIEW1 (View1 Light)"
@@ -2867,6 +2867,9 @@ msgstr "windowsloader %s %s — game selection"
 #: src/launcher/picker.cpp:1973
 msgid "Impossible d'ouvrir la fenêtre de choix du jeu (Direct3D 11)."
 msgstr "Cannot open the game selection window (Direct3D 11)."
+
+#~ msgid "allumée (0 ou 255)"
+#~ msgstr "lit (0 or 255)"
 
 #~ msgid "Envoyer les sorties réseau (OUTPUTS_NETWORK)"
 #~ msgstr "Send the network outputs (OUTPUTS_NETWORK)"

@@ -1727,7 +1727,7 @@ DIP switches (1 to 3 and 8), set from `CABINET`. Raced with two cabinets; with f
 players see each other, but a four-player race was not obtained. Online: ArcServer, for the card profiles
 only.
 
-**Lamps and outputs**: its JAMMA USB board's lamps, named as its Lamp Test names them: `lamp0` to `lamp4` are 1 Lamp, 2 Lamp, 3 Lamp, Tunes Lamp and Start Lamp, also sent as 0/255 values `lamp_1`, `lamp_2`, `lamp_3`, `tunes_lamp`, `start_lamp`. Checked on a PC only (attract mode and coin-up).
+**Lamps and outputs**: its JAMMA USB board's lamps, named as its Lamp Test names them: `lamp0` to `lamp4` are 1 Lamp, 2 Lamp, 3 Lamp, Tunes Lamp and Start Lamp, also sent as 0/1 values `lamp_1`, `lamp_2`, `lamp_3`, `tunes_lamp`, `start_lamp`. Checked on a PC only (attract mode and coin-up).
 
 **Known limits**
 
@@ -1806,7 +1806,7 @@ Drift 3.09 (CRC 0xCD0B374B) reads its car elsewhere: no physics force feedback.
 are the JAMMA board's DIP switches, set from `CABINET`; windowsloader puts back their reading, removed in the
 known copy. Raced with two cabinets. Online: ArcServer, for the card profiles only.
 
-**Lamps and outputs**: its JAMMA USB board's lamps, named as its Lamp Test names them: `lamp0` to `lamp4` are View1, View2, View3, Start and Music Lamp, also sent as 0/255 values `view1_lamp`, `view2_lamp`, `view3_lamp`, `start_lamp`, `music_lamp`. Its LED Test (speedometer, brake, tailpipe) drives nothing the game reads: no LEDs exported. Checked on a PC only.
+**Lamps and outputs**: its JAMMA USB board's lamps, named as its Lamp Test names them: `lamp0` to `lamp4` are View1, View2, View3, Start and Music Lamp, also sent as 0/1 values `view1_lamp`, `view2_lamp`, `view3_lamp`, `start_lamp`, `music_lamp`. Its LED Test (speedometer, brake, tailpipe) drives nothing the game reads: no LEDs exported. Checked on a PC only.
 
 **Known limits**
 

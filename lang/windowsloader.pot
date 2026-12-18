@@ -2123,7 +2123,7 @@ msgid "la carte JAMMA USB (lampes)"
 msgstr ""
 
 #: src/hook/games/rawthrills.cpp:669 src/hook/games/rawthrills.cpp:671
-msgid "allumée (0 ou 255)"
+msgid "allumée (0 ou 1)"
 msgstr ""
 
 #: src/hook/games/rawthrills.cpp:1363
