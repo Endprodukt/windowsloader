@@ -289,6 +289,9 @@ To decide:
     Its program is wrapped in a Sentinel LDK envelope (sections `.AKS1`/`.AKS2`, encrypted on disk), reads a
     WinUSB I/O board and drives the wheel motor without PortTalk; its data files are those of 3.03. A port
     needs the envelope passed at run time, every address found again and the WinUSB board emulated.
+  - Gear1..Gear4 (neutral when none is held) tried with a real 4-speed H shifter in The Fast and the
+    Furious, Drift and SuperCars. `FIRST_GEAR` (the lever in 1st at each race's start) tried in agent mode
+    only. Not supported: Drift's `-6speed` switch (6 gears), not used by the cabinet.
 - **Super Bikes**
   - Bug: a crash seen once while a track loads, `sdaemon.exe+0x74391`, the route object being absent. Not
     reproduced in 12 starts. Next: Start at different moments of the loading, then without the second Start.

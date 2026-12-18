@@ -1669,6 +1669,7 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1682,15 +1683,19 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 | Service | `P1_Service` | button | Service; leaves the service menu |
 | Test | `Test` | button | Opens the service menu |
 | Handbrake | `Handbrake` | button | Handbrake switch |
-| View | `ViewChange` | button | Changes the view; up in the service menu |
+| View1 | `ViewChange` | button | View 1 (changes the view); up in the service menu |
 | Tunes | `MusicUp` | button | Music; leaves the service menu |
-| GearUp | `GearUp` | button | Next gear (4-position lever); down in the service menu |
+| GearUp | `GearUp` | button | Next gear (4-position lever, stepped, the gear kept; from neutral, the 1st); down in the service menu |
 | GearDown | `GearDown` | button | Previous gear; up in the service menu |
 | VolumeUp | `VolumeUp` | button | Moves in the service menu only |
 | VolumeDown | `VolumeDown` | button | Moves in the service menu only |
-| Button2 | `View2` | button | The panel's button 2 |
-| Button3 | `View3` | button | The panel's button 3; down in the service menu |
+| Button2 | `View2` | button | View 2 (the panel's button 2) |
+| Button3 | `View3` | button | View 3 (the panel's button 3); down in the service menu |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
+| Gear2 | `Gear2` | button | The lever in 2nd |
+| Gear3 | `Gear3` | button | The lever in 3rd |
+| Gear4 | `Gear4` | button | The lever in 4th |
 
 Read from the JAMMA USB board's reports (0x80 switches, 0xA0 pedals, 0xC0 wheel, buttons and gears, 0xE0 DIP
 switches). The game's developer keyboard is off.
@@ -1726,6 +1731,7 @@ linked race, force feedback in the right direction, inputs in the switch test.
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1739,17 +1745,22 @@ linked race, force feedback in the right direction, inputs in the switch test.
 | Service | `P1_Service` | button | Service |
 | Test | `Test` | button | Opens the service menu |
 | Handbrake | `Handbrake` | button | Brake switch |
-| View | `ViewChange` | button | Changes the view; up in the service menu |
+| View1 | `ViewChange` | button | View 1 (changes the view); up in the service menu |
 | Tunes | `MusicUp` | button | Music |
-| GearUp | `GearUp` | button | Next gear; down in the service menu |
+| GearUp | `GearUp` | button | Next gear (stepped, the gear kept; from neutral, the 1st); down in the service menu |
 | GearDown | `GearDown` | button | Previous gear; up in the service menu |
 | VolumeUp | `VolumeUp` | button | Moves in the service menu only |
 | VolumeDown | `VolumeDown` | button | Moves in the service menu only |
-| Button2 | `View2` | button | The panel's button 2 |
-| Button3 | `View3` | button | The panel's button 3; down in the service menu |
+| Button2 | `View2` | button | View 2 (the panel's button 2) |
+| Button3 | `View3` | button | View 3 (the panel's button 3); down in the service menu |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
+| Gear2 | `Gear2` | button | The lever in 2nd |
+| Gear3 | `Gear3` | button | The lever in 3rd |
+| Gear4 | `Gear4` | button | The lever in 4th |
 
-Read from the JAMMA USB board's reports. The lever has 4 positions, or 6 when the game runs with `-6speed`.
+Read from the JAMMA USB board's reports. The lever has 4 positions, as on the cabinet (the program's `-6speed` switch, not used
+by the cabinet, is not supported).
 
 **Force feedback**: computed by the game. No option of its own: the general settings apply.
 
@@ -1889,6 +1900,7 @@ cabinet: solo race, linked race, inputs in the switch test.
 | `AIME_ACCESS_CODE` | 20 digits (empty) | The emulated Aime card's number |
 | Card reader: `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); reader's name or port (empty) | The emulated card, or a real reader |
 | `ARCSERVER` | host:port (empty) | The server that keeps the profiles; empty: this PC only |
+| `FIRST_GEAR` | `true`, `false` (`false`) | On the controls page: the lever in 1st at the game's start and at each race's start. Off, in neutral at the start, as on the cabinet |
 
 **Controls**
 
@@ -1901,16 +1913,20 @@ cabinet: solo race, linked race, inputs in the switch test.
 | Start | `P1_Start` | button | Start |
 | Service | `P1_Service` | button | Service |
 | Test | `Test` | button | Opens the service menu |
-| View | `ViewChange` | button | Button 1, changes the view |
-| Button2 | `Nitro` | button | The panel's button 2 |
+| View1 | `ViewChange` | button | View 1 (button 1, changes the view) |
+| Button2 | `Nitro` | button | View 2 (the panel's button 2) |
 | Music | `MusicUp` | button | MUSIC |
-| Button3 | `View3` | button | The panel's button 3 |
+| Button3 | `View3` | button | View 3 (the panel's button 3) |
 | Handbrake | `Handbrake` | button | Brake switch |
-| GearUp | `GearUp` | button | Next gear (4-position lever) |
+| GearUp | `GearUp` | button | Next gear (4-position lever, stepped, the gear kept; from neutral, the 1st) |
 | GearDown | `GearDown` | button | Previous gear |
 | VolumeUp | `VolumeUp` | button | Volume up |
 | VolumeDown | `VolumeDown` | button | Volume down |
 | Card | `P1_Card` | button | Puts the emulated Aime card on the reader |
+| Gear1 | `Gear1` | button | The lever in 1st while held (an H shifter: none held, neutral) |
+| Gear2 | `Gear2` | button | The lever in 2nd |
+| Gear3 | `Gear3` | button | The lever in 3rd |
+| Gear4 | `Gear4` | button | The lever in 4th |
 
 Given every 4 ms to the game's `SetControl(code, value)` function, in place of its H2O USB board.
 
