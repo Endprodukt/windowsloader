@@ -5,11 +5,14 @@
  * Taken from https://github.com/crosire/d3d8to9 (commit 255338f, 2026-09-23), BSD 2-clause license
  * (LICENSE.md in this folder). Modified for windowsloader: Direct3DCreate8 replaced by
  * d3d8to9_create below; CreateTexture's log, its dynamic textures with mip levels made managed on an
- * Intel GPU (d3d8to9_device.cpp, d3d8to9_texture.cpp); the other files are unchanged.
+ * Intel GPU, and for some games elsewhere (d3d8to9_device.cpp, d3d8to9_texture.cpp); the picture drawn
+ * at another size (d3d8to9_scale.cpp, windowsloader's own, called where "windowsloader:" says); those
+ * games' depth bias (d3d8types.cpp).
  */
 
 #include "d3dx9.hpp"
 #include "d3d8to9.hpp"
+#include "d3d8to9_scale.hpp" // windowsloader
 
 PFN_D3DXAssembleShader D3DXAssembleShader = nullptr;
 PFN_D3DXDisassembleShader D3DXDisassembleShader = nullptr;
@@ -158,6 +161,9 @@ int d3d8to9_create(IDirect3D9 *d3d, IDirect3D8 **out)
 			D3DXLoadSurfaceFromSurface = reinterpret_cast<PFN_D3DXLoadSurfaceFromSurface>(GetProcAddress(module, "D3DXLoadSurfaceFromSurface"));
 		}
 	}
+
+	if (!D3DXAssembleShader || !D3DXLoadSurfaceFromSurface)
+		wl_rs_no_d3dx();
 
 	*out = new Direct3D8(d3d);
 	return D3DXAssembleShader && D3DXDisassembleShader && D3DXLoadSurfaceFromSurface;

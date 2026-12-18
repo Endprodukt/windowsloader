@@ -18,7 +18,7 @@
 
 // How the game's picture is shown, with linuxloader's [Display] settings (windowsloader.ini, or
 // the game's own file, settings.h):
-//   ASPECT_RATIO = ORIGINAL | 4:3 | 16:9 | 4:3_LETTERBOX | 4:3_STRETCH | 16:9_STRETCH | 4:3_CROP | 16:9_CROP
+//   ASPECT_RATIO = ORIGINAL | 4:3 | 16:9 | 21:9 | 4:3_LETTERBOX | 4:3_STRETCH | 16:9_STRETCH | 4:3_CROP | 16:9_CROP
 //       the shape of the frame the picture is shown in: the game's own (that of its render
 //       resolution), or 4:3 or 16:9. 4:3 and 16:9: the picture whole inside at its own shape, black
 //       bars where the shapes differ (a 4:3 game in 16:9: bars left and right; a 16:9 one in 4:3:
@@ -52,6 +52,7 @@ enum WlAspect
     WL_ASPECT_16_9_STRETCH,
     WL_ASPECT_4_3_CROP,
     WL_ASPECT_16_9_CROP,
+    WL_ASPECT_21_9, // the games with a wide picture (wl_display_wide_supported): theirs at 21:9
     WL_ASPECT_COUNT
 };
 
@@ -110,6 +111,14 @@ void wl_display_internal(int *width, int *height);
 void wl_display_internal_next(int *width, int *height);
 void wl_display_set_internal(int width, int height);
 void wl_display_set_internal_supported(int supported); // by the game's module
+// The game's module: its picture drawn wider than its shape (its wide screen option, tested up to
+// 21:9), the menu's 21:9 internal resolutions then offered (greyed out for the other games, as
+// linuxloader's ultraWideGame)
+void wl_display_set_wide_supported(int supported);
+int wl_display_wide_supported(void);
+// The mode, in pixels, of the screen the game goes on ([Display] MONITOR's, else the main one); once
+// the settings are read
+void wl_display_screen_mode(int *width, int *height);
 
 // KEEP_ACTIVE (true by default): the game's window never told it lost the activation (WM_ACTIVATEAPP
 // with FALSE not passed on), for the games that pause then (Sega Rally 3, Battle Gear 4)
