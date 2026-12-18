@@ -647,7 +647,7 @@ its end. The player's card was checked on a PC.
 | Test | `Test` | button | Test menu (a press is made at least 2.5 s long) |
 | Coin | `P1_Coin` | button | Coin |
 | ViewChange | `ViewChange` | button | Changes the view |
-| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW); the d-pad by default |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
 | GearUp, GearDown | `GearUp`, `GearDown` | buttons | The shift lever pushed up (gear up) or pulled down (gear down) while held |
 | LeverUp, LeverDown | `LeverUp`, `LeverDown` | buttons | The same, for a real lever on an encoder; none by default |
 | Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | An H shifter, held: the game's manual gearbox engages that gear |
@@ -728,7 +728,7 @@ guest on a PC and start without a server on real cabinets; 2.30's in-store battl
 | Service | `P1_Service` | button | Service button; next line in the test menu |
 | Start | `P1_Start` | button | Start |
 | ViewChange | `ViewChange` | button | Changes the view |
-| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight` | buttons | Move in the menus |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
 | Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter, held: all let go, neutral |
 | GearUp, GearDown | `GearUp`, `GearDown` | buttons | Sequential shift, turned into the H shifter's gears (0 to 6) |
 | Card | `P1_Card` | button | The emulated card held on the reader (Insert by default) |
@@ -805,7 +805,7 @@ it "to try".
 | Service | `P1_Service` | button | Service button |
 | Start | `P1_Start` | button | Start |
 | ViewChange | `ViewChange` | button | Changes the view |
-| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight` | buttons | Move in the menus |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
 | Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter, held: all let go, neutral |
 | GearUp, GearDown | `GearUp`, `GearDown` | buttons | Sequential shift, turned into the H shifter's gears (0 to 6) |
 | Card | `P1_Card` | button | The emulated card held on the reader (Insert by default) |

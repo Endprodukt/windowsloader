@@ -511,6 +511,10 @@ enum
     IDZ_GEAR_UP = IDZ_GEAR1 + 6,
     IDZ_GEAR_DOWN,
     IDZ_CARD, // P1_Card: the Aime card held on the reader
+    IDZ_MENU_UP, // UP to RIGHT from MenuUp... too (the d-pad by default): SelectUp... are also read
+    IDZ_MENU_DOWN, // with View1 to View4 by SWDC (its colour buttons), the d-pad would press both there
+    IDZ_MENU_LEFT,
+    IDZ_MENU_RIGHT,
     IDZ_COUNT
 };
 
@@ -538,14 +542,19 @@ static WlInput g_idzInputs[IDZ_COUNT] = {
     {"GearUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"GearDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuUp", "MenuUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuDown", "MenuDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuLeft", "MenuLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuRight", "MenuRight", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 static const struct
 {
     int input;
     unsigned short bit;
-} g_idzSwitches[] = {{IDZ_START, 0x8000}, {IDZ_SERVICE, 0x4000}, {IDZ_UP, 0x2000}, {IDZ_DOWN, 0x1000},
-                     {IDZ_LEFT, 0x0800},  {IDZ_RIGHT, 0x0400},   {IDZ_VIEW, 0x0200}};
+} g_idzSwitches[] = {{IDZ_START, 0x8000},   {IDZ_SERVICE, 0x4000},   {IDZ_UP, 0x2000},       {IDZ_DOWN, 0x1000},
+                     {IDZ_LEFT, 0x0800},    {IDZ_RIGHT, 0x0400},     {IDZ_VIEW, 0x0200},     {IDZ_MENU_UP, 0x2000},
+                     {IDZ_MENU_DOWN, 0x1000}, {IDZ_MENU_LEFT, 0x0800}, {IDZ_MENU_RIGHT, 0x0400}};
 
 // The H shifter's gear, 0 (neutral) to 6, on player 2's byte 0: 1 up and left, 2 down and left, 3 up,
 // 4 down, 5 up and right, 6 down and right. A real lever stays in its gear: the gear here is kept,
@@ -667,6 +676,10 @@ static WlInput g_idacInputs[IDZ_COUNT] = {
     {"GearUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"GearDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuUp", "MenuUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuDown", "MenuDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuLeft", "MenuLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuRight", "MenuRight", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 static void idac_io4_input(unsigned char *r)
@@ -683,7 +696,8 @@ static void idac_io4_input(unsigned char *r)
     static const struct
     {
         int input, bit;
-    } map[] = {{IDZ_TEST, 9}, {IDZ_START, 7}, {IDZ_SERVICE, 6}, {IDZ_UP, 5}, {IDZ_DOWN, 4}, {IDZ_LEFT, 3}, {IDZ_RIGHT, 2}, {IDZ_VIEW, 1}};
+    } map[] = {{IDZ_TEST, 9},    {IDZ_START, 7},     {IDZ_SERVICE, 6},   {IDZ_UP, 5},         {IDZ_DOWN, 4},     {IDZ_LEFT, 3},
+               {IDZ_RIGHT, 2},   {IDZ_VIEW, 1},      {IDZ_MENU_UP, 5},   {IDZ_MENU_DOWN, 4},  {IDZ_MENU_LEFT, 3}, {IDZ_MENU_RIGHT, 2}};
     unsigned p1 = 0;
     for (int i = 0; i < (int)(sizeof map / sizeof map[0]); i++)
         if (input_raw(map[i].input))

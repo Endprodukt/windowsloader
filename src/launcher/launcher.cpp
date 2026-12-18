@@ -860,6 +860,33 @@ static void game_option_args(const wchar_t *gamePath, wchar_t *cmd, int argc, wc
     }
 }
 
+// A process running the program at that path (its full path, case ignored): its id, 0 when none
+static DWORD program_running(const wchar_t *path)
+{
+    DWORD found = 0;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE)
+        return 0;
+    const wchar_t *name = wcsrchr(path, L'\\');
+    name = name ? name + 1 : path;
+    PROCESSENTRY32W pe = {sizeof pe};
+    for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
+    {
+        if (_wcsicmp(pe.szExeFile, name))
+            continue;
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID);
+        if (!h)
+            continue;
+        wchar_t full[MAX_PATH];
+        DWORD size = MAX_PATH;
+        if (QueryFullProcessImageNameW(h, 0, full, &size) && !_wcsicmp(full, path))
+            found = pe.th32ProcessID;
+        CloseHandle(h);
+    }
+    CloseHandle(snap);
+    return found;
+}
+
 // The game's next companion from the table's entry *next on, in the table's order (*next then
 // past it); 0 when there are no more
 #define COMPANIONS 2
@@ -887,6 +914,18 @@ static int companion_of(const wchar_t *gamePath, const wchar_t *gameDir, const w
                 v++;
             if (!*v)
                 continue;
+            // Already running, started by something else (a cabinet's script): a second AMAuthd stops on
+            // its "AMAuthd" mutex with a message box left open (multiple start forbidden), so none is
+            // started. The game does not reach one started outside windowsloader (IAuth 0x80004002, the
+            // game offline, tried with Mario Kart DX 1.18): said here, to close it
+            DWORD pid = program_running(exe);
+            if (pid)
+            {
+                say("windowsloader: %s already runs (process %lu), started outside windowsloader: not started again. The game "
+                    "does not reach it and stays offline: close it (or take it out of what starts it) for the game to be online\n",
+                    u8(exe), pid);
+                continue;
+            }
         }
         if (g_companions[i].inExeDir) // its own folder as its working folder: its settings' paths are from there
         {

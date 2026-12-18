@@ -613,6 +613,10 @@ enum
     ID6_SELECT_DOWN,
     ID6_SELECT_LEFT,
     ID6_SELECT_RIGHT,
+    ID6_MENU_UP, // the same buttons from MenuUp... (the d-pad by default), apart from SelectUp... that
+    ID6_MENU_DOWN, // other games read together with View1 to View4 (Sega World Drivers Championship,
+    ID6_MENU_LEFT, // Road Fighters 3D)
+    ID6_MENU_RIGHT,
     ID6_COUNT
 };
 
@@ -634,13 +638,18 @@ static WlInput g_id6Inputs[ID6_COUNT] = {
     {"Down", "SelectDown", WL_INPUT_SWITCH, 0, 1, 0},
     {"Left", "SelectLeft", WL_INPUT_SWITCH, 0, 1, 0},
     {"Right", "SelectRight", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuUp", "MenuUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuDown", "MenuDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuLeft", "MenuLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuRight", "MenuRight", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 // The menus' buttons UP, DOWN, LEFT and RIGHT (the cabinet's UP SW... with their lamps, apart from the
-// lever: its wiring diagram) on player 1's bits 13 to 10; the lever's own four switches on player 2's,
+// lever: its wiring diagram) on player 1's bits 13 to 10, from SelectUp... or MenuUp... (the d-pad); the lever's own four switches on player 2's,
 // made by id_shifter()
 static const int g_id6Switches[][2] = {{IN_START, 15},       {IN_SERVICE, 14},      {ID6_SELECT_UP, 13}, {ID6_SELECT_DOWN, 12},
-                                       {ID6_SELECT_LEFT, 11}, {ID6_SELECT_RIGHT, 10}, {ID6_VIEW, 9}};
+                                       {ID6_SELECT_LEFT, 11}, {ID6_SELECT_RIGHT, 10}, {ID6_VIEW, 9},
+                                       {ID6_MENU_UP, 13},     {ID6_MENU_DOWN, 12},    {ID6_MENU_LEFT, 11}, {ID6_MENU_RIGHT, 10}};
 
 // The lever of Initial D 6, 7 and 8 is sequential: up (shift up) and down (shift down) on player 2's
 // byte 0 bits 13 and 12, the only lever switches the games read (Initial D 8 +0x37d84c, Initial D 7
@@ -814,14 +823,25 @@ static void id_race_trace(void)
         {
             if (p[i] != 0x68 || *(unsigned char **)(p + i + 1) != text)
                 continue;
-            for (DWORD j = i + 5; j < i + 16; j++)
-                if (p[j] == 0xE8)
-                {
-                    unsigned char *t = p + j + 5 + *(LONG *)(p + j + 1);
-                    if (t >= base && t < base + nt->OptionalHeader.SizeOfImage)
-                        target = t;
+            // The call after the push, instruction by instruction: only a register's push or pop and a
+            // move or test between two registers may come between them (8 Infinity: mov esi, ecx), so
+            // that no 0xE8 inside another instruction (an immediate, a displacement) is taken for a call
+            DWORD j = i + 5;
+            for (int skipped = 0; skipped < 4 && j + 5 <= n && p[j] != 0xE8; skipped++)
+            {
+                if (p[j] >= 0x50 && p[j] <= 0x5F)
+                    j += 1;
+                else if ((p[j] == 0x8B || p[j] == 0x89 || p[j] == 0x85 || p[j] == 0x33 || p[j] == 0x31) && p[j + 1] >= 0xC0)
+                    j += 2;
+                else
                     break;
-                }
+            }
+            if (j + 5 <= n && p[j] == 0xE8)
+            {
+                unsigned char *t = p + j + 5 + *(LONG *)(p + j + 1);
+                if (t >= base && t < base + nt->OptionalHeader.SizeOfImage)
+                    target = t;
+            }
         }
     }
     if (!target)
@@ -829,6 +849,7 @@ static void id_race_trace(void)
         wl_log("%s: no race traces in this build: the shifter's count stays from one race to the next", g_game->name);
         return;
     }
+    wl_log("%s: its traces' printf found at exe+0x%x", g_game->name, (unsigned)(target - base));
     wl_hook_code(target, (void *)id_trace, (void **)&oIdTrace, "the game's traces (a race's start: the shifter's count back to 1st)");
 }
 #endif
