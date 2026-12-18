@@ -860,10 +860,13 @@ static void game_option_args(const wchar_t *gamePath, wchar_t *cmd, int argc, wc
     }
 }
 
-// A process running the program at that path (its full path, case ignored): its id, 0 when none
-static DWORD program_running(const wchar_t *path)
+// A process running a program of that file name (path's last part, case ignored), from any folder:
+// AMAuthd's mutex has the same name whichever copy runs (another game's, another copy of this one).
+// Its id and, in where, its program's path when it can be read; 0 when none
+static DWORD program_running(const wchar_t *path, wchar_t *where, DWORD size)
 {
     DWORD found = 0;
+    where[0] = 0;
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snap == INVALID_HANDLE_VALUE)
         return 0;
@@ -874,14 +877,13 @@ static DWORD program_running(const wchar_t *path)
     {
         if (_wcsicmp(pe.szExeFile, name))
             continue;
-        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID);
-        if (!h)
-            continue;
-        wchar_t full[MAX_PATH];
-        DWORD size = MAX_PATH;
-        if (QueryFullProcessImageNameW(h, 0, full, &size) && !_wcsicmp(full, path))
-            found = pe.th32ProcessID;
-        CloseHandle(h);
+        found = pe.th32ProcessID;
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, found);
+        DWORD n = size;
+        if (!h || !QueryFullProcessImageNameW(h, 0, where, &n))
+            wcsncpy_s(where, size, pe.szExeFile, _TRUNCATE);
+        if (h)
+            CloseHandle(h);
     }
     CloseHandle(snap);
     return found;
@@ -918,12 +920,14 @@ static int companion_of(const wchar_t *gamePath, const wchar_t *gameDir, const w
             // its "AMAuthd" mutex with a message box left open (multiple start forbidden), so none is
             // started. The game does not reach one started outside windowsloader (IAuth 0x80004002, the
             // game offline, tried with Mario Kart DX 1.18): said here, to close it
-            DWORD pid = program_running(exe);
+            wchar_t running[MAX_PATH];
+            DWORD pid = program_running(exe, running, MAX_PATH);
             if (pid)
             {
-                say("windowsloader: %s already runs (process %lu), started outside windowsloader: not started again. The game "
-                    "does not reach it and stays offline: close it (or take it out of what starts it) for the game to be online\n",
-                    u8(exe), pid);
+                say("windowsloader: %s already runs (process %lu, %s), started outside windowsloader: not started again. The "
+                    "game does not reach it and stays offline: close it (or take it out of what starts it) for the game to be "
+                    "online\n",
+                    u8(g_companions[i].exe), pid, u8(running));
                 continue;
             }
         }
