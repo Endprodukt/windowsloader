@@ -4,6 +4,7 @@
  */
 
 #include "d3d8types.hpp"
+#include "d3d8to9_scale.hpp" // windowsloader: wl_rs_fixes
 #include <assert.h>
 #include <algorithm>
 
@@ -34,6 +35,12 @@ DWORD CalcDepthBias(DWORD ZBias, DWORD DepthBitCount)
 	{
 	case 32:
 	case 24:
+		// windowsloader: for the games that asked it (wl_d3d8_picture_fixes), as a 16 bit buffer's
+		if (wl_rs_fixes())
+		{
+			DepthEpsilon = -1.0f / ((1 << 16) - 1);
+			break;
+		}
 		// Bit shifting by 24 is too small for float precision. A shift of 20 seems to work best.
 		DepthEpsilon = -1.0f / ((1 << 20) - 1);
 		break;
