@@ -208,11 +208,13 @@ static ULONGLONG g_lastFrame;
 //   sets. A real board's half (Initial D Zero sets 81 40 40 and never 83: 64 of 127) moves a cabinet's
 //   strong motor; through a Model 2/3 drive board (BackForceFeeder) or a shop's wheel it is too weak;
 // - FFB_GAIN: this game's share of the torque, a page and the sine, in percent (the spring and the
-//   damper left to [ForceFeedback]'s gains). Initial D Zero's torques reach 104 of 127 in a race (a
+//   damper left to [ForceFeedback]'s gains). 0 or AUTO, as linuxloader's: 100 %, and the gain 83 the
+//   game asks made up for on all the board plays (83 at 64 gives twice as much), its cap 81 applied before;
+//   with FFB_FULL there is nothing left to make up for. Initial D Zero's torques reach 104 of 127 in a race (a
 //   cabinet's log), and its menus centre the wheel themselves with up to 28: above 100 % that loop
 //   swings the wheel left and right, so 100 % for it as for the others.
 // A game without them (their table has none): the board as njz3's, 100 %.
-static int g_optionsRead, g_full;
+static int g_optionsRead, g_full, g_autoGain;
 static double g_gameGain = 1;
 static int g_strongest; // the strongest torque the game asked, logged as it grows (to set FFB_GAIN)
 
@@ -225,9 +227,11 @@ static void read_options(void) // under g_fxLock
     char v[16];
     wl_game_option("FFB_GAIN", v, sizeof v);
     int gain = v[0] ? atoi(v) : 100;
-    g_gameGain = (gain < 0 ? 0 : gain > 400 ? 400 : gain) / 100.0;
-    wl_log("servoboard: %s, the game's gain %.0f%% (its options FFB_FULL, FFB_GAIN)", g_full ? "full strength (81 and 83 left at 127)" : "81's cap and 83's gain as the game sets them",
-           g_gameGain * 100);
+    g_autoGain = gain <= 0; // AUTO reads as 0
+    g_gameGain = g_autoGain ? 1 : (gain > 400 ? 400 : gain) / 100.0;
+    wl_log("servoboard: %s, the game's gain %.0f%%%s (its options FFB_FULL, FFB_GAIN)",
+           g_full ? "full strength (81 and 83 left at 127)" : "81's cap and 83's gain as the game sets them", g_gameGain * 100,
+           g_autoGain ? " (automatic: 83's gain made up for)" : "");
 }
 
 // The board's output for a level on 127: a fraction of its strength
@@ -236,6 +240,8 @@ static double board_out(double level)
     int gain = g_full ? 127 : g_gain, cap = g_full ? 127 : g_cap;
     double x = level * gain / 127.0;
     x = x > cap ? cap : x < -cap ? -cap : x;
+    if (g_autoGain && gain > 0)
+        x = x * 127.0 / gain;
     return x / 127.0;
 }
 

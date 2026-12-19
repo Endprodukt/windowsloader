@@ -106,11 +106,13 @@ static const char g_sbFullHelp[] = WL_N("Coché : la carte moteur émulée donne
                                         "BackForceFeeder ou un volant du commerce). Décoché : comme njz3. Pris au prochain lancement.");
 static const char g_sbGainLabel[] = WL_N("Force du volant (couple et vibrations)");
 static const char g_sbGainHelp[] = WL_N("La force du couple et des vibrations de la carte moteur pour ce jeu, en %, avant les gains de "
-                                        "[ForceFeedback] et la Force de controls.ini (le ressort et l'amortissement n'en dépendent "
-                                        "pas). Le journal note le couple le plus fort que le jeu demande. Pris au prochain lancement.");
+                                        "[ForceFeedback] et la Force de controls.ini (le ressort et l'amortissement ne suivent pas "
+                                        "ce pourcentage). 0 (Automatique, ou AUTO dans le fichier) : 100 %, et la réduction que le jeu demande "
+                                        "à la carte est compensée, ressort et amortissement compris ; comme 100 à pleine force. Le journal note le couple le plus fort que le jeu demande. Pris au prochain lancement.");
+static const WlOptionChoice g_sbGainAuto[] = {{"0", WL_N("Automatique")}, {NULL, NULL}};
 #define WL_SERVOBOARD_OPTIONS(gain)                                                                \
     {"FFB_FULL", g_sbFullLabel, g_sbFullHelp, WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL, NULL},  \
-    {"FFB_GAIN", g_sbGainLabel, g_sbGainHelp, WL_OPTION_INT, NULL, 0, 400, gain, 1, NULL, NULL}
+    {"FFB_GAIN", g_sbGainLabel, g_sbGainHelp, WL_OPTION_INT, g_sbGainAuto, 0, 400, gain, 1, NULL, NULL}
 
 static const WlGameOption g_swdcOptions[] = {
     {"CABINET", WL_N("Type de borne"),
@@ -897,8 +899,12 @@ int wl_game_option_widget(const WlGameOption *o, char *value, const WlOptionChoi
     else
     {
         int n = atoi(value);
+        const char *shown = "%d"; // a value with a name of its own (no % in it): the name
+        for (const WlOptionChoice *c = o->choices; c && c->value; c++)
+            if (atoi(c->value) == n)
+                shown = wl_tr(c->label);
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.45f);
-        if (ImGui::SliderInt(wl_tr(o->label), &n, o->min, o->max))
+        if (ImGui::SliderInt(wl_tr(o->label), &n, o->min, o->max, shown))
         {
             snprintf(value, WL_OPTION_VALUE_SIZE, "%d", n);
             changed = 1;

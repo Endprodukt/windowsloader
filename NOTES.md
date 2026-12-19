@@ -135,15 +135,14 @@ More in [README.md](README.md), "Build".
 
 - Raw Thrills games: the Tab menu, seen over Batman only, and the lamps, exported for Super Bikes 2 only.
 - The lamps' names (`LampStart`...): which lamp is which, to read in the test menus of Initial D THE
-  ARCADE, Storm Racer G (two round lamps at the panel's left) and Battle Gear 4 (its HAZARD and START): their number only until
-  then. Thrill Drive 4's test menu names no other lamp than START.
+  ARCADE and Storm Racer G (two round lamps at the panel's left; `lamp5`, which its test picture does not show: to see
+  on a real cabinet): their number only until then. Thrill Drive 4's test menu names no other lamp than START.
 - A controller refused as the game starts (another program holds it) is not asked for again: no wheel until a
   controller is plugged in or out, or the game is started again.
 - No wheel and no buttons for a whole game, seen once: Let's Go Safari, started 5 s after a game of it, with another
   program feeding vJoy. windowsloader's opening of vJoy never came back; the game itself opens no controller. Cause not
   known. Since, the log says where every thread waits when this happens.
 - Initial D 6: a setting given by `--set` is lost when the game starts its test mode's program again.
-- Winter X Games SnoCross: no force in its menu's Wheel Test ("Turning Wheel Left"); the race's is right.
 - After Initial D Zero (1.31 and 2.30), the next game may have no wheel and no buttons (Windows 10 17763, vJoy, seen again
   and again): DirectInput refuses vJoy (`Acquire` 0x80070005) to it and to any 32-bit program tried, with nothing of
   Initial D Zero left open, until a 64-bit program takes it in exclusive mode and gives it back. No other program holds
@@ -243,13 +242,13 @@ To decide:
   - Limit: the service menu needs the cabinet's iButton key; the force swings at full throttle (the game's own);
     no recovery from a lost Direct3D device.
 - **GRID, DiRT Showdown**
-  - Bug: Showdown: a user's crash at launch, cause never found (to confirm).
+  - Showdown: a user's crash at launch; `AttractMusic` above 3 in `ShellData.ini` gives one (seen with 20): corrected, checked.
   - Not checked: GRID's force at a real wheel since Showdown's changes; Showdown's derby mode.
   - Limit: no service menu, it needs the shell's dongle.
 - **Sonic & Sega All-Stars Racing**
   - Bug: a user's Fanatec wheel loses the force feedback after about 30 s. Cause unknown.
   - Not checked: the force with `FFB_FULL` and `FFB_GAIN`; weak in the test program without them.
-  - Limit: Test closes the game without opening the test program.
+  - Test opens `gametest.exe` and its EXIT the game again: checked, K.O. Drive and Let's Go Safari too.
 - **K.O. Drive**
   - Not checked: the force with `FFB_FULL` and `FFB_GAIN`; weak in the test program without them.
   - Not checked: its title video on an Intel HD 4600, where the game stopped with an access violation (its copy of
@@ -327,8 +326,11 @@ To decide:
   - Not done: the link; the export version (F04:E:A:A).
 - **Road Fighters 3D**
   - Not checked: the Tab menu, the whole service menu.
-  - Not checked: a black screen at the start, once in two on a cabinet with vJoy: the game opened vJoy exclusively while
+  - Corrected (12 starts of 12 good on cabinets): a black screen at the start, once in two with vJoy: the game opened vJoy exclusively while
     windowsloader opened it, each waiting for the other inside DirectInput. The PC's controllers are hidden from the game since.
+  - Corrected, to be checked in a race: the wheel's force was full one way or the other as soon as the wheel left the centre, its
+    torque read with the wrong zero.
+  - Not played: the vibration the game asks its wheel for.
 
 ### Raw Thrills
 

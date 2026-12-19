@@ -3145,7 +3145,10 @@ static void nu_setup(int daemon, int box)
         return;
     }
     idz_trace_hook();
-    wl_outputs_name_lamps(WL_N("la carte JVS 837-14572, via amdaemon"), NULL, IDZ_LAMPS);
+    // The same lamps as SWDC's, as its OUTPUT TEST lights them one by one (seen, 1.31)
+    wl_outputs_name_lamps(WL_N("la carte JVS 837-14572, via amdaemon"), g_swdcLampNames, IO4_LAMPS);
+    wl_outputs_declare_lamps(IDZ_LAMPS);
+    wl_outputs_lamp_outputs(g_swdcLampOutputs, IO4_LAMPS);
     g_lampBytes = (IDZ_LAMPS + 7) / 8;
     CloseHandle(CreateThread(NULL, 0, inputs_writer, NULL, 0, NULL));
     // A board of the 837-15070 family on COM11 (the game opens \\.\COM11 at its start): the same

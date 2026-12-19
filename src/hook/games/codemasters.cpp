@@ -219,9 +219,26 @@ static void port_write(unsigned short port, unsigned short value)
 }
 
 // [Network] of ShellData.ini: alone, cabinet 1 of 1; linked (link.h), LINK's count and CABINET
+static int g_showdown;
+
 static int ini_override(const char *file, const char *section, const char *key, char *value, size_t size)
 {
     size_t n = strlen(file);
+    // Showdown checks every value of the file against a maximum and crashes at its launch when one is
+    // past it: [Audio] AttractMusic is 0 to 3 for it, a volume (20, 40) in the files of later shells
+    // (windowsarcadeloader's finding, GPL v3). Absent, the game's own default is 800: past it too
+    static __declspec(thread) int reading;
+    if (g_showdown && !reading && n >= 13 && !_stricmp(file + n - 13, "ShellData.ini") && !_stricmp(section, "Audio") &&
+        !_stricmp(key, "AttractMusic"))
+    {
+        reading = 1;
+        int music = (int)GetPrivateProfileIntA(section, key, 800, file);
+        reading = 0;
+        if (music >= 0 && music <= 3)
+            return 0;
+        snprintf(value, size, "2");
+        return 1;
+    }
     if (n < 13 || _stricmp(file + n - 13, "ShellData.ini") || _stricmp(section, "Network"))
         return 0;
     if (!_stricmp(key, "NumCabinets"))
@@ -443,6 +460,7 @@ int wl_game_codemasters(const wchar_t *exePath, const char **name, const char **
     HANDLE stale = CreateThread(NULL, 0, stale_thread, NULL, 0, NULL);
     if (stale)
         CloseHandle(stale);
+    g_showdown = showdown;
     wl_files_set_ini_override(ini_override);
     wl_display_set_internal_supported(1);
     wl_hooks_add(g_hooks, sizeof g_hooks / sizeof g_hooks[0]);

@@ -312,7 +312,8 @@ cabinets.
 | `LINK` | addresses, `AUTO` or `OFF` (empty) | Outside the options page: the cabinets' addresses, the same list on each. Empty: alone. |
 | `LINK_WAIT`, `LINK_NET` | ms (2500), address prefix (empty) | Outside the options page, for `LINK = AUTO`: the time it listens, the network card to use. |
 
-The render size follows `[Display] WIDTH` / `HEIGHT`.
+The render size follows `[Display] WIDTH` / `HEIGHT`: 640x480, 800x600, 1024x768 or 1280x1024; the game takes any
+other as 1600x1200.
 
 **Controls**:
 
@@ -456,7 +457,7 @@ Read from an emulated DirectInput joystick named "SEGA IO Controller", after the
 `sega_controller.xml`; it is also shown as a HID device, without which the game drops it. The ranges come
 from `[CalibrationData]` of `ShellData\ShellData.ini`. No gear, pause, replay or look-back button. The Sega
 shell's messages (TCP 127.0.0.1:18888) are answered by windowsloader, which announces one credit in free
-play.
+play. `[Audio] AttractMusic` of that file above 3, left by a later shell, is read as 2: the game crashed on it.
 
 **Force feedback**: computed by the game. It is made for a heavy wheel: at full scale and without damper, a quick wheel
 swings by itself. `FFB_STRENGTH` and `FFB_DAMPER` adjust it.
@@ -484,7 +485,7 @@ Online: none.
 ### Sonic & Sega All-Stars Racing (`ssasr`)
 
 Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x720. Service menu:
-`gametest.exe`, started separately. Plays; raced alone, and linked with two real cabinets.
+`gametest.exe`, opened by the Test button. Plays; raced alone, and linked with two real cabinets.
 
 **Native resolution**: 1280x720.
 
@@ -494,7 +495,7 @@ Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x72
 |---|---|---|
 | `FREE_PLAY` | true, false (true) | Free play; false: one game a coin |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `CABINET` | 0 to 8 (0) | Number in the link; 0: from the PC's address in `LINK` |
 | `VIRTUAL_DISPLAY` | `AUTO`, `<width>x<height>`, `OFF` (`AUTO`) | Screen size told to the game; `AUTO`: 1280x720 when the real screen is smaller |
 | `LINK` | empty, `AUTO`, addresses (empty) | The linked PCs, cabinet 1 first; in the file, not in the menu's table |
@@ -531,14 +532,14 @@ names of `gametest.exe`'s OUTPUT TEST: `LampStart`, `LampLeader` (`lamp0`, `lamp
 `lamp11`), `LampSeatRed`... (`lamp12` to `lamp14`), red, green, blue.
 
 **Known limits**
-- The Test button closes the game without opening `gametest.exe`.
+- The Test button opens `gametest.exe` and its EXIT goes back to the game.
 - The force's direction is right in the test menu (a simulated wheel); at a real wheel it is not recorded as confirmed.
 - More than two cabinets never checked.
 
 ### K.O. Drive (`kodrive`)
 
 Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B0515`; service menu:
-`TestMode.exe`, with `-t`). Plays; raced alone, and linked with two real cabinets.
+`TestMode.exe`, with `-t`, opened by the Test button). Plays; raced alone, and linked with two real cabinets.
 
 **Native resolution**: 1024x600, that of `M-DriveR_RingWide original.exe`; the other programs are changed to 1920x1080.
 
@@ -547,7 +548,7 @@ Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B05
 | Option | Values (default) | What it does |
 |---|---|---|
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `CABINET` | 0 to 6 (0) | Number in the link; 0: from the PC's address in `LINK`. Cabinet 1 leads the race |
 | `LINK` | empty, `AUTO`, addresses (empty) | The linked PCs, cabinet 1 first; in the file, not in the menu's table |
 
@@ -590,7 +591,7 @@ names of `TestMode.exe`'s OUTPUT TEST: `LampMarquee` (BILLBOARD, `lamp1`), `Lamp
 ### Let's Go Safari (`lgs`)
 
 Sega RingWide, 2014, 32 bits, Direct3D 9, `GameSampR_RingWide.exe` (CRC32 `02E0DDB6`), 1280x720. Service menu:
-`GameTestR_RingWide.exe`. Plays on a PC (course choice, driving, quiz, next zone). On a real cabinet it starts
+`GameTestR_RingWide.exe`, opened by the Test button. Plays on a PC (course choice, driving, quiz, next zone). On a real cabinet it starts
 and its key bindings were read in the log; a game played there is not recorded.
 
 **Native resolution**: 1280x720.
@@ -650,7 +651,7 @@ its end. The player's card was checked on a PC.
 | `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); device (empty) | Emulated card or real reader (MIFARE, FeliCa); device: PC/SC name or serial port, `COM5:38400` |
 | `FREE_PLAY` | true, false (true) | Free play, written to the board's settings (`wl_eeprom.bin`); on an empty save, from the next start |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `LINK` | empty, addresses, `AUTO` (empty) | The PCs of the in-store battle, cabinet 1 first |
 | `CABINET` | 0 to 8 (0) | Number in the link, the seat for 1 and 2; 0: from the PC's address |
 
@@ -733,7 +734,7 @@ guest on a PC and start without a server on real cabinets; 2.30's in-store battl
 | `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); device (empty) | Emulated card or real reader (MIFARE, FeliCa); device: PC/SC name or serial port, `COM5:38400` |
 | `FREE_PLAY` | true, false (true) | Free play, written to the board's EEPROM; on an empty save, from the next start |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `LINK` | empty or addresses (empty) | The PCs of the in-store battle, cabinet 1 first; no `AUTO` for this game |
 | `CABINET` | 0 to 8 (0) | Number in the link; 0: from the PC's address |
 
@@ -772,8 +773,11 @@ strength. The direction was checked with the game's FORCE FEEDBACK TEST.
   database (10000). It brings the cards and the players' profiles. Without it ALL.Net and Aime are played on
   the PC and the game runs as a guest.
 
-**Lamps and outputs**: the JVS board's outputs as `RawLamps` (`lamp<n>`, which is which is not known yet), the LED board's
-(837-15070, COM11) first nine LEDs, `led0_r` to `led8_b`, and `fet0` to `fet2` (0 to 255). `RawDrive`: the servoboard.
+**Lamps and outputs**: the JVS board's outputs as `RawLamps` and `lamp<n>`, named from the OUTPUT TEST (1.31):
+`LampStart`, `LampView1` (`lamp0`, `lamp1`), `LampUp`, `LampDown`, `LampLeft`, `LampRight` (`lamp6` to `lamp9`). The LED
+board's (837-15070, COM11) first nine LEDs, `led0_r` to `led8_b`: LEFT UP 0, LEFT CENTER 1 and 2, LEFT DOWN 3, RIGHT UP 5,
+RIGHT CENTER 6 and 7, RIGHT DOWN 8; `fet0` and `fet1`, SEAT LEFT and SEAT RIGHT, and `fet2` (0 to 255). `RawDrive`: the
+servoboard.
 
 **Known limits**
 - 1.31 with a server: "ERROR 8008" (the ALL.Net router) shows, then the game goes on to its attract mode; not
@@ -872,7 +876,7 @@ cabinet. The game's texts are Japanese.
 | `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); device (empty) | Emulated card or real reader (MIFARE, FeliCa); device: PC/SC name or serial port, `COM5:38400` |
 | `FREE_PLAY` | true, false (true) | Free play, written to amdaemon's `sysfile.dat` |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `LINK` | empty, `AUTO`, addresses (empty) | The shop's PCs, main cabinet first |
 | `VIRTUAL_DISPLAY` | `AUTO`, `<width>x<height>`, `OFF` (`AUTO`) | Screen size told to the game; `AUTO`: 1280x720 when the real screen is smaller |
 
@@ -978,7 +982,7 @@ No server replaces them: every request is answered offline, and the game plays w
 **Lamps and outputs**: `RawLamps` with `lamp0` to `lamp5`, the USB board's six lamps; `pwm0` to `pwm5` (0 to
 255), its PWM lights. From the picture of its Light Testing page: `LampTop` (the round lamps at the top, `lamp0`),
 `LampPanel` (the panel's buttons, `lamp2`), two round ones side by side at the panel's left (`lamp4`, then `lamp3`), the
-large and the small chevrons (`pwm1`, `pwm3`). What `lamp5` lights is not seen there. `RawDrive` gives the force.
+large and the small chevrons (`pwm1`, `pwm3`). `lamp5` lights nothing on that picture. `RawDrive` gives the force.
 
 **Known limits**:
 
@@ -1229,8 +1233,8 @@ keys of its own.
 - Online: none supported.
 
 **Lamps and outputs**: `LampView1` (1 from half the brightness on) with its brightness, `brightView1` (0 to 255), and
-`LampRev` (`lamp3`, OVERREV), as the I/O TEST's LAMP TEST names them. Its HAZARD and START lamps are not sent yet. The
-JVS board's other outputs are sent raw (`lamp<n>`).
+`LampRev` (`lamp3`, OVERREV), as the I/O TEST's LAMP TEST names them. `LampHazard` and `LampStart`, with `brightHazard`
+and `brightStart`, the same way. The JVS board's other outputs are sent raw (`lamp<n>`).
 
 **Known limits**
 
@@ -1579,8 +1583,8 @@ Not checked in the game yet.
 ### Road Fighters 3D (`rf3d`)
 
 Konami PC, 2010, 32 bits, Direct3D 9, `jgt.dll` run by windowsloader's `wl_avsboot.exe`, 60 frames/s.
-`jgt_link_cab2.dll` is accepted too. It plays. Checked on cabinets: full games at 60 frames/s, the force
-feedback and a linked race of two. Start it with `windowsloader "<game folder>\jgt.dll"`; `--avs-log` after it
+`jgt_link_cab2.dll` is accepted too. It plays. Checked on cabinets: full games at 60 frames/s
+and a linked race of two. The vibration the game asks its wheel for is not played. Start it with `windowsloader "<game folder>\jgt.dll"`; `--avs-log` after it
 adds Konami AVS's own log to windowsloader's.
 
 **Native resolution**: 1920x1080, to confirm: the size the known copy draws at on any screen.
@@ -2313,7 +2317,8 @@ two cabinets. Online: none.
 
 **Known limits**
 
-- The force feedback is only partly checked; its direction on a real wheel is not known.
+- The force feedback is only partly checked: it centres a simulated handlebar in a race, not tried on a real one.
+- The menu's Wheel Test says "Force feedback board not found", then plays its forces all the same.
 - 49 images a second measured in 1920x1080 on an i5-4590; 60 on another cabinet.
 
 ## Other makers

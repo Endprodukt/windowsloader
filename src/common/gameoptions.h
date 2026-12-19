@@ -39,7 +39,7 @@ struct WlGameOption
     const char *label; // for the menu
     const char *help;  // a sentence under it, or NULL
     int type;
-    const WlOptionChoice *choices; // WL_OPTION_CHOICE: ended by {NULL, NULL}
+    const WlOptionChoice *choices; // WL_OPTION_CHOICE: ended by {NULL, NULL}; WL_OPTION_INT: its values shown by a name, or NULL
     int min, max;                  // WL_OPTION_INT
     const char *def;               // the default, as written in the file
     int nextStart;                 // 1: taken at the game's next start

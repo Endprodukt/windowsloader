@@ -305,11 +305,12 @@ static const char *const g_wackyLampOutputs[13] = {NULL, "LampSeat7", NULL, NULL
 // Battle Gear 4 Tuned's lamps, as its I/O TEST's LAMP TEST lights and names them (+0x10ad60): lamp2 and
 // lamp3 in the general outputs, the others in the analog ones, channels 1 to 7, 0 to 32 times 0x400
 // (+0x1f42b, Pro +0x1f160), so 0x8000 at most. What RED, GREEN and BLUE light is not known. The first edition's test
-// has VIEW, HAZARD, START and OVERREV: VIEW (channel 1) and OVERREV (lamp3) seen, the two others' channels not
+// has VIEW, HAZARD, START and OVERREV, on the same channels and lamp3 (seen)
 static const char *const g_bg4LampNames[4] = {NULL, NULL, "ONLINE", "OVERREV"};
 static const char *const g_bg4LampOutputs[4] = {NULL, NULL, "LampOnline", "LampRev"};
 static const char *const g_bg4AnalogLamps[8][2] = {{NULL, NULL}, {"View1", "VIEW"}, {"Hazard", "HAZARD"}, {"Key", "KEY"},
                                                    {"Start", "START"}, {"Red", "RED"}, {"Green", "GREEN"}, {"Blue", "BLUE"}};
+static const char *const g_bg4FirstAnalogLamps[5][2] = {{NULL, NULL}, {"View1", "VIEW"}, {"Hazard", "HAZARD"}, {NULL, NULL}, {"Start", "START"}};
 
 // D1GP Arcade's, as its I/O TEST's LAMP-TEST lights them (seen): START-BUTTON lamp8, the others analog, 0 or
 // 0xFFFF
@@ -348,7 +349,10 @@ static void bg4_declare_outputs(int tuned)
     }
     wl_outputs_name_lamps(NULL, names, 4);
     wl_outputs_lamp_outputs(own, 4);
-    analog_lamps_declare(g_bg4AnalogLamps, tuned ? 8 : 2, 0x8000);
+    if (tuned)
+        analog_lamps_declare(g_bg4AnalogLamps, 8, 0x8000);
+    else
+        analog_lamps_declare(g_bg4FirstAnalogLamps, 5, 0x8000);
 }
 
 // Logged when a channel starts or stops being lit, to find which lamp it is (a fading lamp's every

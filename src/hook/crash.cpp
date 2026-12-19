@@ -31,6 +31,7 @@ static __declspec(thread) int t_walking; // walk_calls under way on this thread:
 
 static int walk_calls(CONTEXT c, void **calls, int max);
 static void log_calls(const char *prefix, void **calls, int n);
+static size_t readable_end(size_t p);
 #define EXCEPTION_CALLS 16
 
 static LONG CALLBACK on_exception(EXCEPTION_POINTERS *ep)
@@ -58,7 +59,8 @@ static LONG CALLBACK on_exception(EXCEPTION_POINTERS *ep)
         char calls[512];
         int len = 0;
         const DWORD *sp = (const DWORD *)ep->ContextRecord->Esp;
-        for (int i = 0, n = 0; i < 256 && n < 16 && !IsBadReadPtr(sp + i, 4); i++)
+        size_t end = readable_end((size_t)sp); // past the stack's top, IsBadReadPtr's own fault comes back here
+        for (int i = 0, n = 0; i < 256 && n < 16 && (size_t)(sp + i + 1) <= end; i++)
             if ((unsigned char *)sp[i] > lo + 0x1000 && (unsigned char *)sp[i] < hi)
             {
                 len += snprintf(calls + len, sizeof calls - len, " +0x%lx", (unsigned long)((unsigned char *)sp[i] - lo));
@@ -100,7 +102,8 @@ static LONG CALLBACK on_exception(EXCEPTION_POINTERS *ep)
         char calls[512];
         int len = 0, n = 0;
         const DWORD *sp = (const DWORD *)c->Esp;
-        for (int k = 0; k < 4096 && n < 24 && !IsBadReadPtr(sp + k, 4); k++)
+        size_t end = readable_end((size_t)sp);
+        for (int k = 0; k < 4096 && n < 24 && (size_t)(sp + k + 1) <= end; k++)
         {
             DWORD v = sp[k];
             if (v < lo + 6 || v >= hi)

@@ -267,6 +267,21 @@ static void ford_settings(void)
     damper_apply(v);
 }
 
+// The car select strip's 6 icons (x 15 to 524, laid out for 640 as the rest of its 2D): their places
+// divided by the picture's width (+0x74380, called at +0x6066d and +0x608ab) and their sizes not, they
+// piled up on the left above 640x480. Divided by 640 (windowsarcadeloader's finding, GPL v3)
+static void icons_fix(void)
+{
+    static const unsigned char call[2][5] = {{0xE8, 0x0E, 0x3D, 0x01, 0x00}, {0xE8, 0xD0, 0x3A, 0x01, 0x00}};
+    static const unsigned char width[5] = {0xB8, 0x80, 0x02, 0x00, 0x00}; // mov eax, 640
+    static const DWORD at[2] = {0x6066D, 0x608AB};
+    char *exe = (char *)GetModuleHandleW(NULL);
+    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(exe + ((const IMAGE_DOS_HEADER *)exe)->e_lfanew);
+    for (int i = 0; i < 2; i++)
+        if (at[i] + 5 <= nt->OptionalHeader.SizeOfImage)
+            wl_patch_code(exe + at[i], call[i], width, 5, "the car select icons' places above 640x480");
+}
+
 int wl_game_fordracing(const wchar_t *exePath, const char **title)
 {
     const wchar_t *base = wcsrchr(exePath, L'\\');
@@ -311,6 +326,7 @@ int wl_game_fordracing(const wchar_t *exePath, const char **title)
     wl_display_set_internal_supported(1);
     if (!shell)
     {
+        icons_fix();
         wl_game_use_options("fordracing");
         wl_game_option_hooks("FFB_STRENGTH", strength_apply, NULL);
         wl_game_option_hooks("FFB_DAMPER", damper_apply, NULL);

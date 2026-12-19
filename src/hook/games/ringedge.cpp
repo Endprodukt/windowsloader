@@ -75,6 +75,7 @@ struct RingGame
 };
 
 static const RingGame *g_game;
+static int g_inTestProgram; // the program running is g_game->testMode
 static wchar_t g_dir[MAX_PATH];
 static char g_linkAddress[40]; // linked, query_ip_address's answer: "ip_address=192.168.75.2"
 
@@ -1647,6 +1648,16 @@ static int pcp_answer(const char *request, char *response, size_t size)
         int inTest = wcsstr(GetCommandLineW(), L" -t") != NULL;
         wl_system_exit_code(inTest ? WL_EXIT_GAME_MODE : WL_EXIT_TEST_MODE);
         wl_log("pcp: the cabinet's next program (%s): %s when this one ends", value, inTest ? "the game, started again without -t" : "the test mode, started again with -t");
+    }
+    // With a test program of its own (Sonic, K.O. Drive, Let's Go Safari): program 3 asked by the game
+    // is that one; whatever the test program asks for as it ends (1, 3), the game comes next. The
+    // launcher starts the right one; nothing to ask for in agent mode, where it starts none
+    else if (!strcmp(command, "mxmaster.foreground.next") && value[0] >= '0' && value[0] <= '9')
+    {
+        int toGame = g_inTestProgram, toTest = !toGame && atoi(value) == 3;
+        if (byLauncher) // 0: an earlier request is taken back
+            wl_system_exit_code(toGame ? WL_EXIT_GAME_MODE : toTest ? WL_EXIT_TEST_MODE : 0);
+        wl_log("pcp: the cabinet's next program (%s): %s", value, toGame ? "the game, when this one ends" : toTest ? "the test program, when this one ends" : "nothing done");
     }
     if (!strcmp(command, "keychip.ds.compute"))
     {
@@ -3393,6 +3404,7 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
     }
     if (!g_game)
         return 0;
+    g_inTestProgram = g_game->testMode && !_wcsicmp(base, g_game->testMode);
     *name = g_game->name;
     *title = g_game->title;
     wl_log("game: %s (Sega %s)", *title, g_game->board);
@@ -3421,7 +3433,7 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
     else if (!strcmp(g_game->name, "kodrive"))
     {
         wl_game_use_options("kodrive");
-        if (_wcsicmp(base, g_game->testMode)) // the game, not its TestMode.exe
+        if (!g_inTestProgram)
             wl_game_on_settings(kod_settings);
     }
     else if (g_game->freePlayOption)

@@ -39,9 +39,11 @@
 // (an H pattern of 6 gears: 1 up-left, 2 down-left, 3 up, 4 down, 5 up-right, 6 down-right). No
 // START: the accelerator starts and confirms, the wheel selects. Test menu: the lever up and down
 // move, VIEW executes. The HGTH board's 32-byte receive buffer: the wheel at +2, the accelerator at
-// +4, the brake at +6, 16 bits each at full range (the wheel's centre 0x7FFF). Its motor's 4 bytes:
-// bytes 0-1 a 12-bit torque centred on 0x800 (0 the motor off), 0x8F8 with the wheel at full right
-// and 0x708 at full left at low speed: the force, against the wheel (bytes 2-3 unused).
+// +4, the brake at +6, 16 bits each at full range (the wheel's centre 0x7FFF). Its motor's bytes
+// (rva 0x7D2BB8): bytes 0-1 a signed 12-bit torque, -0x7FF..0x7FF around 0 (the game's own limits,
+// rva 0x18C890), 0x8F8 (-1800) with the wheel at full right and 0x708 (+1800) at full left at low
+// speed: the force, against the wheel. Byte 2's 6 low bits and byte 3 are by all appearances its
+// vibration's power and frequency (VPOWER and VHZ in its test menu), not played.
 //
 // The card reader's keypad (its TEN KEY) is the PC's numeric keypad.
 //
@@ -348,28 +350,33 @@ static void __cdecl hgth_get_recvdata(unsigned char *out)
     memcpy(out, buf, sizeof buf);
 }
 
-// The motor's bytes: a 12-bit torque centred on 0x800 (0: off), larger with the wheel turned right
-// (pushed back to the centre: to the left, wl_ffb_set's > 0), 0x708..0x8F8 its full travel
+// The motor's bytes: a signed 12-bit torque, negative with the wheel turned right (pushed back to
+// the centre: to the left, wl_ffb_set's > 0), 0x7FF the motor's full force
 static int __cdecl hgth_set_senddata(const unsigned char *data)
 {
     if (!data)
         return 1;
-    static DWORD last = 0xFFFFFFFF;
-    static int logged;
+    static DWORD last = 0xFFFFFFFF, loggedAt;
+    static int logged, traced;
     DWORD packed;
     memcpy(&packed, data, 4);
     if (packed != last)
     {
         last = packed;
-        if (logged < 30)
+        int torque = (data[0] | data[1] << 8) & 0xFFF;
+        if (torque & 0x800)
+            torque -= 0x1000;
+        // The first ones, then those with a torque, ten a second at most
+        DWORD now = GetTickCount();
+        bool first = logged < 30, trace = !first && torque && traced < 900 && now - loggedAt >= 100;
+        if (first || trace)
         {
-            logged++;
-            wl_log("road fighters 3d: motor %02x %02x %02x %02x", data[0], data[1], data[2], data[3]);
+            first ? logged++ : traced++;
+            loggedAt = now;
+            wl_log("road fighters 3d: motor %02x %02x %02x %02x: torque %+d, wheel %04x", data[0], data[1], data[2], data[3], torque,
+                   (unsigned)wl_input_get(&g_inputs[IN_STEERING]) & 0xFFFF);
         }
-        // The game's torque stays within 0x708..0x8F8 (full left .. full right, seen on the
-        // cabinet): that range is the motor's full force (over the 12 bits' 0x7FF it peaked at 12%)
-        int raw = data[0] | data[1] << 8;
-        double f = raw ? (raw - 0x800) / 248.0 : 0;
+        double f = -torque / 2047.0;
         wl_ffb_set(f < -1 ? -1 : f > 1 ? 1 : f);
     }
     return 1;

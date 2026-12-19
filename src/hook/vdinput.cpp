@@ -290,6 +290,9 @@ class VirtualEffect : public IDirectInputEffect
         memset(&m_ramp, 0, sizeof m_ramp);
         memset(&m_periodic, 0, sizeof m_periodic);
         memset(&m_condition, 0, sizeof m_condition);
+        m_last[0] = 0;
+        m_told = 0;
+        m_toldAt = 0;
         EnterCriticalSection(&g_effectsLock);
         for (int i = 0; i < MAX_EFFECTS; i++)
             if (!g_effects[i])
@@ -399,6 +402,7 @@ class VirtualEffect : public IDirectInputEffect
         static int logged;
         if (logged++ < 40)
             wl_log("dinput \"%s\": %s effect set (flags 0x%lx, gain %lu, direction %d)", g_joy->name, effect_name(m_guid), flags, m_gain, m_dir);
+        log_values(e, flags);
         if (flags & DIEP_START)
             Start(1, 0);
         return DI_OK;
@@ -505,6 +509,42 @@ class VirtualEffect : public IDirectInputEffect
     }
 
   private:
+    // What the game asks for, as it changes: 4 times a second and 150 times for each effect at most
+    void log_values(LPCDIEFFECT e, DWORD flags)
+    {
+        char now[200];
+        int n = 0;
+        switch (effect_kind(m_guid))
+        {
+        case 1:
+            n = snprintf(now, sizeof now, "magnitude %ld", m_constant.lMagnitude);
+            break;
+        case 2:
+            n = snprintf(now, sizeof now, "from %ld to %ld", m_ramp.lStart, m_ramp.lEnd);
+            break;
+        case 3:
+            n = snprintf(now, sizeof now, "%s magnitude %lu, offset %ld, period %lu us", IsEqualGUID(m_guid, GUID_Square) ? "square" : IsEqualGUID(m_guid, GUID_Sine) ? "sine" : "other shape",
+                         m_periodic.dwMagnitude, m_periodic.lOffset, m_periodic.dwPeriod);
+            break;
+        default:
+            n = snprintf(now, sizeof now, "%s offset %ld, coefficients %ld/%ld, saturations %lu/%lu, dead band %ld",
+                         IsEqualGUID(m_guid, GUID_Damper) ? "damper" : IsEqualGUID(m_guid, GUID_Friction) ? "friction" : IsEqualGUID(m_guid, GUID_Inertia) ? "inertia" : "spring",
+                         m_condition.lOffset, m_condition.lPositiveCoefficient, m_condition.lNegativeCoefficient, m_condition.dwPositiveSaturation,
+                         m_condition.dwNegativeSaturation, m_condition.lDeadBand);
+            break;
+        }
+        if (n > 0 && n < (int)sizeof now)
+            snprintf(now + n, sizeof now - n, ", gain %lu, direction %d, duration %lu us%s", m_gain, m_dir, m_duration,
+                     (flags & DIEP_ENVELOPE) && e->lpEnvelope ? ", with an envelope (not played)" : "");
+        DWORD tick = GetTickCount();
+        if (m_told >= 150 || !strcmp(now, m_last) || (m_told && tick - m_toldAt < 250))
+            return;
+        m_told++;
+        m_toldAt = tick;
+        strcpy_s(m_last, sizeof m_last, now);
+        wl_log("dinput \"%s\": effect %p %s: %s%s", g_joy->name, (void *)this, effect_name(m_guid), now, m_playing ? "" : " (not started)");
+    }
+
     int playing(DWORD now)
     {
         if (!m_playing)
@@ -553,6 +593,9 @@ class VirtualEffect : public IDirectInputEffect
     DIRAMPFORCE m_ramp;
     DIPERIODIC m_periodic;
     DICONDITION m_condition; // the first axis's
+    char m_last[200];        // log_values
+    int m_told;
+    DWORD m_toldAt;
 };
 
 // The effects together, played on windowsloader's force (> 0 to the left), the wheel at x: summed

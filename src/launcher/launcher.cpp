@@ -661,6 +661,38 @@ static void game_fixed_args(const wchar_t *gamePath, wchar_t *cmd, int argc, wch
     }
 }
 
+// The RingWide games whose test mode is a program of its own, beside the game's: what the cabinet
+// starts for its program 3, with its arguments. windowsloader's DLL asks for it at the game's end
+// (WL_EXIT_TEST_MODE)
+static const struct
+{
+    const wchar_t *game, *test, *arg;
+} g_testPrograms[] = {
+    {L"game.exe", L"gametest.exe", NULL}, // Sonic & Sega All-Stars Racing
+    {L"M-DriveR_RingWide.exe", L"TestMode.exe", L"-t"},
+    {L"M-DriveR_RingWide 1080P.exe", L"TestMode.exe", L"-t"},
+    {L"M-DriveR_RingWide original.exe", L"TestMode.exe", L"-t"},
+    {L"GameSampR_RingWide.exe", L"GameTestR_RingWide.exe", NULL}, // Let's Go Safari
+};
+
+// The test program of a game (its place in g_testPrograms, its path in test), -1: none;
+// isTest: path is itself one of these test programs
+static int test_program(const wchar_t *path, wchar_t *test, size_t cap, int *isTest)
+{
+    const wchar_t *base = wcsrchr(path, L'\\');
+    base = base ? base + 1 : path;
+    *isTest = 0;
+    for (int i = 0; i < (int)(sizeof g_testPrograms / sizeof g_testPrograms[0]); i++)
+    {
+        if (!_wcsicmp(base, g_testPrograms[i].test))
+            *isTest = 1;
+        if (_wcsicmp(base, g_testPrograms[i].game))
+            continue;
+        return swprintf(test, cap, L"%.*s%s", (int)(base - path), path, g_testPrograms[i].test) < 0 ? -1 : i;
+    }
+    return -1;
+}
+
 // The arguments the cabinet gives the game (the game list's args: Dirty Drivin', Sega World Drivers
 // Championship), in their order, before the options' and the fixed ones (the picker's games and the
 // command line's alike); not those the command line has already, an option's value left out with it
@@ -1650,6 +1682,45 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
     }
     else if ((code == WL_EXIT_TEST_MODE || code == WL_EXIT_GAME_MODE) && !agent && ++reboots <= 50)
     {
+        // A game whose test mode is a program of its own: that one started, then the game again as it was
+        // (the log of the one that ended kept as the previous one: the next writes its own)
+        static wchar_t ownPath[MAX_PATH], ownCmd[CMDLINE_MAX];
+        wchar_t test[MAX_PATH];
+        int isTest, own = test_program(gamePath, test, MAX_PATH, &isTest);
+        if (code == WL_EXIT_TEST_MODE && own >= 0)
+        {
+            if (GetFileAttributesW(test) == INVALID_FILE_ATTRIBUTES)
+            {
+                say("windowsloader: the game hands over to its test program, not found: %s\n", u8(test));
+                code = 0;
+                goto ended;
+            }
+            keep_previous_log(logPath);
+            wcscpy_s(ownPath, MAX_PATH, gamePath);
+            wcscpy_s(ownCmd, CMDLINE_MAX, cmd);
+            wcscpy_s(gamePath, MAX_PATH, test);
+            cmd[0] = 0;
+            append_arg(cmd, CMDLINE_MAX, gamePath);
+            if (g_testPrograms[own].arg)
+                append_arg(cmd, CMDLINE_MAX, g_testPrograms[own].arg);
+            say("windowsloader: the game hands over to its test program: %s\n", u8(gamePath));
+            goto handover;
+        }
+        if (isTest)
+        {
+            if (!ownPath[0]) // the test program started by itself: nothing to go back to
+            {
+                say("windowsloader: the test program has ended.\n");
+                code = 0;
+                goto ended;
+            }
+            keep_previous_log(logPath);
+            wcscpy_s(gamePath, MAX_PATH, ownPath);
+            wcscpy_s(cmd, CMDLINE_MAX, ownCmd);
+            ownPath[0] = 0;
+            say("windowsloader: the test program hands over to the game: %s\n", u8(gamePath));
+            goto handover;
+        }
         // A RingEdge game handing over to its test mode (-t, the cabinet's gametest.bat) or back
         // to the game: the same program started again with or without -t
         size_t n = wcslen(cmd);
@@ -1660,6 +1731,7 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
             cmd[n - 3] = 0;
         say("windowsloader: the game hands over to %s: started again%s.\n", code == WL_EXIT_TEST_MODE ? "its test mode" : "the game",
             code == WL_EXIT_TEST_MODE ? " with -t" : " without -t");
+        keep_previous_log(logPath);
         goto handover;
     }
     else if (code == WL_EXIT_REBOOT)
@@ -1676,6 +1748,7 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
     else
         say("windowsloader: game exited with code %lu (0x%08lX).\n", code, code);
 
+ended:
     clean_working_copies(1);
     if (job)
         CloseHandle(job);

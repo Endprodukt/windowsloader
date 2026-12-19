@@ -1400,6 +1400,9 @@ static const Site SX_INPUT_INIT = {0x4157af, {0xe8, 0x7c, 0x5c, 0x0b, 0x00}, 5};
 static const Site SX_BASE_PATH = {0x4befc0, {0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0, 0x57}, 7};
 static const unsigned SX_FORCE = 0x99ab6c; // the handlebar's force (0x46d170), -1.2401..1.2401, > 0 left
 static const float SX_FORCE_MAX = 1.2401f;
+// Its menu's Wheel Test (+0xb1b0b) sends its own forces to the board, +1 for 2 s ("Turning Wheel Left"), then -1:
+// its step, 0 out of the test, 1 to the left, 2 stopped, 3 to the right, 4 stopped
+static const unsigned SX_WHEEL_TEST = 0x9a7994;
 
 static const Fix SX_FIXES[] = {
     // the protection's traps: the C runtime's heap check made fatal, a jmp $ once a counter
@@ -1435,13 +1438,15 @@ static DWORD WINAPI sx_thread(void *)
                     {SX_VOLUP, 0x1000e}, {SX_VOLDOWN, 0x1000f}};
     static const unsigned keypadCodes[12] = {0x10081, 0x10082, 0x10083, 0x10084, 0x10085, 0x10086, 0x10087, 0x10088, 0x10089, 0x1008a, 0x10080, 0x1008b};
     unsigned forceVa = (unsigned)(size_t)at(SX_FORCE);
+    unsigned testVa = (unsigned)(size_t)at(SX_WHEEL_TEST);
     unsigned sent = 0, used = 0, sentKey = 0;
     int first = 1;
     for (int i = 0; i < (int)(sizeof switches / sizeof switches[0]); i++)
         used |= 1u << (switches[i].code - 0x10000);
     for (;;)
     {
-        force(read_float(forceVa) / SX_FORCE_MAX);
+        unsigned test = read_u32(testVa);
+        force(test == 0 || test > 4 ? read_float(forceVa) / SX_FORCE_MAX : test == 1 ? 1 : test == 3 ? -1 : 0);
         unsigned now = 0;
         for (int i = 0; i < (int)(sizeof switches / sizeof switches[0]); i++)
             if (held(g_sxInputs, switches[i].input))

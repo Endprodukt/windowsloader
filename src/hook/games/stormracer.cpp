@@ -305,7 +305,7 @@ static void __cdecl io_SetRoadType(int type)
 
 #define SR_LAMPS 6
 // As its Light Testing page lights them, on a picture of the cabinet (no names there): lamp4 and lamp3 are
-// two round ones side by side at the panel's left, the left one first, lamp5 is hidden in the picture; pwm1 the large chevrons, pwm3 the small ones
+// two round ones side by side at the panel's left, the left one first; lamp5 lights nothing in it; pwm1 the large chevrons, pwm3 the small ones
 static const char *const g_lampOutputs[SR_LAMPS] = {"LampTop", NULL, "LampPanel"};
 static int g_pwmValue = -1; // pwm0's number in the network outputs
 
