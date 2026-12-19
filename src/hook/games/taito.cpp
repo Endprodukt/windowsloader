@@ -33,6 +33,7 @@
 #include "agent.h"
 #include "display.h"
 #include "ffb.h"
+#include "ffbdirect.h"
 #include "game.h"
 #include "hooks.h"
 #include "inputs.h"
@@ -2108,8 +2109,14 @@ static int __cdecl d1gp_players(void)
     return r;
 }
 
+static void d1gp_direct_apply(const char *value)
+{
+    wl_ffb_direct(!_stricmp(value, "true"));
+}
+
 static void d1gp_settings(void)
 {
+    wl_ffb_direct(wl_game_option_bool("FFB_DIRECT"));
     if (!wl_link_settings(GetModuleHandleW(NULL)))
         return;
     static const unsigned char printWas[5] = {0xC3, 0xCC, 0xCC, 0xCC, 0xCC};
@@ -2327,7 +2334,8 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
     if (d1gp)
     {
         wl_vdinput_register(&g_d1gpWheel);
-        wl_game_use_options("link2");
+        wl_game_use_options("d1gp");
+        wl_game_option_hooks("FFB_DIRECT", d1gp_direct_apply, NULL);
         wl_game_on_settings(d1gp_settings);
         g_d1gp = 1;
         wl_outputs_name_lamps(NULL, g_d1gpLampNames, 9);

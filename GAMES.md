@@ -1381,6 +1381,7 @@ and a linked battle. The link has not been tried again since DirectPlay runs wit
 | Option | Values (default) | What it does |
 |---|---|---|
 | `CABINET` | 0 to 2 (0) | This cabinet's number in the link; 0: its PC's place in `LINK` |
+| `FFB_DIRECT` | true, false (false) | The effects sent to the wheel, which plays them by itself; see Force feedback. Taken at once |
 
 **Controls**
 
@@ -1399,7 +1400,10 @@ Buttons are read on an emulated JVS board (COM2). The wheel and the pedals are r
 windowsloader shows one virtual "Immersion TouchSense Steering Wheel" (X: wheel, Y: accelerator, Z: brake).
 The game does not run without a mouse: a still one is given when the PC has none. No keys of its own.
 
-**Force feedback**: the game's own DirectInput effects, each kind under its general gain. The dampers are not played.
+**Force feedback**: the game's own DirectInput effects (shocks, vibrations, springs, dampers), each kind under its
+general gain. By default, windowsloader works out their sum and sends one force, which suits any wheel; the dampers are
+then left out, and the fastest vibrations (14 ms) are only approximate. With `FFB_DIRECT`, each effect is sent to
+the player's wheel, which plays it by itself, as the cabinet's did: for a DirectInput wheel that handles effects.
 
 **Link**
 
@@ -1418,7 +1422,8 @@ other outputs are sent raw (`lamp<n>`).
 - The magnetic card reader and the card vendor (COM1) are not emulated: the game reports their error, and is
   played without a card.
 - Alone, the start waits about 35 s on "Connection: FAILURE".
-- The strength and direction of the constant forces are not confirmed on a wheel; they may be too strong.
+- Up to 20261219-5, all the shocks of a crash fell at once, at full force to their end. Corrected since (their shape,
+  their delays, DirectInput's direction): checked on a PC with a virtual wheel, not felt on a real one yet.
 
 ### Valve Limit R (`vlimitr`)
 
@@ -2273,8 +2278,9 @@ label, and its score. Online: ArcServer, for the card profiles only.
 
 - The game sets Windows' general volume from its test menu's: windowsloader applies it to the game's own
   volume in the mixer instead (checked on cabinets).
-- Up to 20261219-4, on a screen whose modes lack 1360x768 (CRT Emudriver), the picture only filled the top left
-  corner of a 1600x900 one. Corrected since with a test program, not seen again in the game.
+- On a screen whose modes lack 1360x768 (CRT Emudriver), the picture only filled the top left corner: up to 20261219-4,
+  and still in 20261219-5 when `VIRTUAL_DISPLAY` is `OFF` or the screen's own size. Corrected since for any value, with a
+  test program; not seen again in the game.
 
 ### Winter X Games SnoCross (`snocross`)
 

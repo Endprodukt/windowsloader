@@ -33,6 +33,11 @@
 // By the game's module, when it is found: the smallest screen its game accepts
 void wl_vscreen_minimum(int width, int height);
 
+// By the game's module, when it is found: the one size the game draws at, which it looks for in DXGI's
+// modes; added to the modes' lists that lack it whatever VIRTUAL_DISPLAY says (Batman takes a larger
+// mode otherwise, its picture in the top left corner)
+void wl_vscreen_picture(int width, int height);
+
 // By the game's module, when it is found: a size the game looks for among Direct3D 9's adapter modes,
 // added to them when the screen does not list it (any VIRTUAL_DISPLAY value; up to 8 sizes)
 void wl_vscreen_d3d9_size(int width, int height);

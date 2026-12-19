@@ -20,3 +20,4 @@
 void wl_pause_init(void); // patches the game's imports, from DllMain
 void wl_pause_begin(void);
 void wl_pause_end(void);
+int wl_paused(void);

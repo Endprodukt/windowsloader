@@ -664,7 +664,15 @@ static const WlGameOption g_bg4Options[] = {
      WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},
 };
 static const WlGameOption g_link4Options[] = {LINK_OPTION(4)};
-static const WlGameOption g_link2Options[] = {LINK_OPTION(2)};
+// taito.cpp's D1GP, whose wheel is a DirectInput one: its link, its effects played by the player's wheel
+static const WlGameOption g_d1gpOptions[] = {
+    LINK_OPTION(2),
+    {"FFB_DIRECT", WL_N("Effets joués par le volant"),
+     WL_N("Coché : les effets du jeu (chocs, vibrations, ressort, amortisseur) sont envoyés tels quels au volant, qui les joue lui-même, comme "
+          "sur la borne ; pour un volant DirectInput qui gère les effets. Décoché : windowsloader calcule leur somme et envoie une seule force, "
+          "pour tous les volants. Un volant qui refuse un effet revient à la force calculée."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 0, NULL, NULL},
+};
 // taito.cpp's: Chase H.Q. 2, its link and its motor's force
 static const WlGameOption g_chasehq2Options[] = {
     LINK_OPTION(2),
@@ -691,7 +699,8 @@ static const WlGameOption g_link8Options[] = {LINK_OPTION(8)};
 // rawthrills.cpp's Batman: its players' profiles opened by an Aime card (its PIN typed for the
 // player), kept on ArcServer. It draws at 1360x768 whatever its buffers: in a window, its full
 // screen refused, it sizes them at the screen's (640x480 on a 31 kHz screen), which show only the
-// picture's top left corner. Always told a 1360x768 screen
+// picture's top left corner. Told a 1360x768 screen by default; any other value is safe too
+// (wl_vscreen_picture)
 static const WlGameOption g_batmanOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
     LINK_OPTION(8),
@@ -769,7 +778,7 @@ static const struct
     TABLE(bg4),
     TABLE(link4),
     TABLE(chasehq2),
-    TABLE(link2),
+    TABLE(d1gp),
     TABLE(link8),
     TABLE(batman),
     TABLE(rtcard),
@@ -812,7 +821,7 @@ const char *wl_game_options_table_of(const char *name, const char *version)
         {"wmmt6", NULL, "wmmt6"},
         // taito.cpp: the links of 2 and 4 cabinets
         {"chasehq2", NULL, "chasehq2"},
-        {"d1gp", NULL, "link2"},
+        {"d1gp", NULL, "d1gp"},
         {"wacky", NULL, "wacky"}, // the link of 4, the Aime card
         {"vlimitr", NULL, "link4"},
         // rawthrills.cpp: the links of 8 cabinets (Dirty Drivin' has its own table), the Aime card of

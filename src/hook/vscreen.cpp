@@ -29,8 +29,9 @@
 
 static int g_minW, g_minH;             // the game's minimum (wl_vscreen_minimum), 0: none known (AUTO then the real screen)
 static volatile LONG g_w, g_h;          // the screen told, 0 when the real one
-static volatile LONG g_modeW, g_modeH;  // the mode added to the modes' lists: the screen told, or AUTO's
-                                        // minimum on a larger screen that lacks it (0: none)
+static volatile LONG g_modeW, g_modeH;  // the mode added to the modes' lists: the game's picture, else the
+                                        // screen told, or AUTO's minimum on a larger screen (0: none)
+static int g_pictureW, g_pictureH;      // the size the game looks for in the modes' lists (wl_vscreen_picture), 0: none
 static int g_realW, g_realH;
 static wchar_t g_primary[CCHDEVICENAME]; // the primary screen's device name (\\.\DISPLAY1)
 #define WL_D3D9_SIZES 8
@@ -69,6 +70,15 @@ void wl_vscreen_minimum(int width, int height)
     {
         g_minW = width;
         g_minH = height;
+    }
+}
+
+void wl_vscreen_picture(int width, int height)
+{
+    if (width > 0 && height > 0)
+    {
+        g_pictureW = width;
+        g_pictureH = height;
     }
 }
 
@@ -296,8 +306,10 @@ static void add_hooks(void)
 void wl_vscreen_settings(const char *value)
 {
     static int done; // once: the settings may be read again (the menu's saving)
-    if (done++ || !value || !*value)
+    if (done++ || !value || (!*value && !g_pictureW))
         return;
+    if (!*value)
+        value = "AUTO"; // emptied by hand
     MONITORINFOEXW mi = {0};
     mi.cbSize = sizeof mi;
     if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &mi))
@@ -318,6 +330,17 @@ void wl_vscreen_settings(const char *value)
         w = g_minW, h = g_minH;
     if (!w || (w == g_realW && h == g_realH))
     {
+        // The size the game cannot do without in the modes' lists: whatever the setting, the real
+        // screen's own size and OFF included
+        if (g_pictureW && !(g_pictureW == g_realW && g_pictureH == g_realH))
+        {
+            InterlockedExchange(&g_modeW, g_pictureW);
+            InterlockedExchange(&g_modeH, g_pictureH);
+            add_hooks();
+            wl_log("vscreen: VIRTUAL_DISPLAY %s: the real screen, %dx%d; the game's picture, %dx%d, added to the modes' lists when they lack it", value,
+                   g_realW, g_realH, g_pictureW, g_pictureH);
+            return;
+        }
         // AUTO on a screen large enough: the game's size added to the modes' lists, for a game that
         // looks for it there (Sonic & Sega All-Stars Racing's 1280x720 at 60 Hz, missing from a
         // cabinet's virtual screen at 1920x1080), the screen's own size told
@@ -335,8 +358,8 @@ void wl_vscreen_settings(const char *value)
     }
     InterlockedExchange(&g_w, w);
     InterlockedExchange(&g_h, h);
-    InterlockedExchange(&g_modeW, w);
-    InterlockedExchange(&g_modeH, h);
+    InterlockedExchange(&g_modeW, g_pictureW ? g_pictureW : w);
+    InterlockedExchange(&g_modeH, g_pictureH ? g_pictureH : h);
     add_hooks();
     wl_log("vscreen: VIRTUAL_DISPLAY %s: the game is told a %dx%d screen (it is %dx%d; the game's minimum %dx%d); its picture put on the "
            "real one by [Display]",

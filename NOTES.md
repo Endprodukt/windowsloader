@@ -260,6 +260,8 @@ To decide:
   - Limit: no service menu, it needs the shell's dongle.
 - **Sonic & Sega All-Stars Racing**
   - Bug: a user's Fanatec wheel loses the force feedback after about 30 s. Cause unknown.
+  - Seen once with `LINK=AUTO`: "NETWORK FAILURE" on the second PC, about a minute after the first one had left a race
+    and come back. Not seen in the two tests after it, the race between two PCs ran. Cause unknown.
   - Not checked: the force with `FFB_FULL` and `FFB_GAIN`; weak in the test program without them.
   - Test opens `gametest.exe` and its EXIT the game again: checked, K.O. Drive and Let's Go Safari too.
 - **K.O. Drive**
@@ -315,7 +317,11 @@ To decide:
   - Limit: the first start after a change of `CABINET` closes the game once. Tuned and the first edition do not
     link together.
 - **D1GP Arcade**
-  - To decide: its constant forces are probably about three times too strong; they need to be felt at a wheel.
+  - Corrected, to be felt at a wheel: its shocks were played without their envelope nor their start delay (the six of
+    `crash1` in data/game.ifr fell at once, over the full force), and against DirectInput's direction. `FFB_DIRECT` sends
+    the effects to the wheel instead; received whole by vJoy, not tried on a real wheel.
+  - To decide: the effects' angles are within 30 degrees of the Y axis. Only their side is kept, not the share of the
+    force along the wheel's axis (about a third): whether the cabinet's wheel took that share is not known.
   - Not done: the card reader and the card dispenser.
 - **Valve Limit R**
   - Bug: a crash seen once at the first video, after a lost Direct3D device, which the game does not survive.
@@ -376,7 +382,7 @@ To decide:
 - **Batman**
   - Corrected, to be confirmed by the user who saw it: the picture in the top left corner, on a screen without
     1360x768 among its modes. The mode windowsloader adds was the last of the list; the game takes the first wider
-    one before it.
+    one before it. It was not added at all with `VIRTUAL_DISPLAY` at the screen's own size or `OFF`: now always.
 - **All**
   - Not checked: the restart after a reboot asked by the game (Cars: Test in its test menu): the game
     is now ended with TerminateProcess, ExitProcess having left an access violation and a process that stayed.

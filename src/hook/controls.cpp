@@ -24,6 +24,7 @@
 
 #include "controls.h"
 #include "ffb.h"
+#include "ffbdirect.h"
 #include "game.h"
 #include "hooks.h"
 #include "inputs.h"
@@ -31,7 +32,9 @@
 #include "lang.h"
 #include "log.h"
 #include "menu.h"
+#include "pause.h"
 #include "settings.h"
+#include "vdinput.h"
 
 // ------------------------------------------------------------------------------
 // Bindings
@@ -434,6 +437,7 @@ static void read_ffb_device(void)
 
 static void close_haptic(void)
 {
+    wl_ffb_direct_closed();
     if (g_haptic)
         SDL_CloseHaptic(g_haptic);
     g_haptic = NULL;
@@ -641,11 +645,18 @@ static void update_haptic(void)
     if (!g_haptic)
         return;
     update_effects();
+    // The game's own effects played by the wheel: windowsloader's force, made of the same ones, is left
+    // out of it (the outputs and the agent still have it)
+    static int wasDirect;
+    int direct = wl_ffb_direct_update(g_haptic, g_ffbStrength, g_ffbInvert), changed = direct != wasDirect;
+    wasDirect = direct;
     unsigned serial;
     double f = wl_ffb_get(&serial);
-    if (serial == g_ffbSerial)
+    if (!changed && (direct || serial == g_ffbSerial))
         return;
     g_ffbSerial = serial;
+    if (direct)
+        f = 0;
     // > 0 pushes left, as SDL's: its direction is where the force comes from, the cartesian (1, 0) the
     // right (90 degrees in DirectInput, as vJoy reports it), so a positive level pushes to the left
     // (linuxloader's forceFeedback.c the same)
@@ -1517,6 +1528,7 @@ static DWORD WINAPI controls_thread(LPVOID)
             ffb_stop_now();
             SetEvent(g_ffbStopDone);
         }
+        wl_vdinput_tick(wl_paused());
         update_haptic();
         controls_alive();
         Sleep(2);

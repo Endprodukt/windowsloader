@@ -246,11 +246,11 @@ static const GUID *guid_of(int obj)
 // Force feedback (WlVirtualJoystick.ffb): the effects the game creates are kept and played
 // together as one force on the X axis. Springs pull towards their offset by the wheel's
 // position, constant forces, ramps and periodic forces push; dampers, inertia and friction are
-// left out (the wheel's speed is not known here). A force > 0 here is towards +X, the right, and
-// an effect's direction is taken as the way its force pushes: a positive force along +X pushes
-// right. DirectInput's documentation (and SDL's, controls.cpp) takes the direction as the one the
-// force comes from, so a real DirectInput wheel pushes such a constant, ramp or periodic force to
-// the left; springs do not depend on the direction.
+// left out (the wheel's speed is not known here). A force > 0 here is towards +X, the right. An
+// effect's direction is where its force comes from, as DirectInput's documentation has it (and SDL's,
+// controls.cpp): a positive force along +X pushes left; springs do not depend on the direction. An
+// Immersion effect made of several (D1GP's crash: six shocks) is as many effects started together,
+// each with its own delay: without the delays, all its shocks fall at once.
 // ------------------------------------------------------------------------------
 
 #define MAX_EFFECTS 32
@@ -259,6 +259,20 @@ class VirtualEffect;
 static VirtualEffect *g_effects[MAX_EFFECTS];
 static LONG g_deviceGain = 10000;
 static int g_actuators = 1; // DISFFC_SETACTUATORSOFF clears it
+
+// Milliseconds: an attack lasts less than one step of GetTickCount (16 ms)
+static double clock_ms(void)
+{
+    static LONGLONG perSecond;
+    LARGE_INTEGER v;
+    if (!perSecond)
+    {
+        QueryPerformanceFrequency(&v);
+        perSecond = v.QuadPart;
+    }
+    QueryPerformanceCounter(&v);
+    return (double)v.QuadPart * 1000.0 / (double)perSecond;
+}
 
 static int effect_kind(REFGUID g)
 {
@@ -285,8 +299,12 @@ static const char *effect_name(REFGUID g)
 class VirtualEffect : public IDirectInputEffect
 {
   public:
-    VirtualEffect(REFGUID g) : m_refs(1), m_guid(g), m_gain(10000), m_duration(INFINITE), m_dir(1), m_playing(0), m_start(0), m_iterations(1)
+    VirtualEffect(REFGUID g)
+        : m_refs(1), m_guid(g), m_gain(10000), m_duration(INFINITE), m_delay(0), m_dir(-1), m_playing(0), m_over(0), m_start(0), m_iterations(1), m_starts(0), m_shaped(0)
     {
+        static volatile LONG made;
+        m_id = (unsigned)InterlockedIncrement(&made);
+        memset(&m_envelope, 0, sizeof m_envelope);
         memset(&m_constant, 0, sizeof m_constant);
         memset(&m_ramp, 0, sizeof m_ramp);
         memset(&m_periodic, 0, sizeof m_periodic);
@@ -357,6 +375,8 @@ class VirtualEffect : public IDirectInputEffect
             e->dwGain = m_gain;
         if (flags & DIEP_DURATION)
             e->dwDuration = m_duration;
+        if ((flags & DIEP_STARTDELAY) && e->dwSize >= sizeof(DIEFFECT))
+            e->dwStartDelay = m_delay;
         if ((flags & DIEP_TYPESPECIFICPARAMS) && e->lpvTypeSpecificParams)
         {
             const void *p = specific();
@@ -365,6 +385,13 @@ class VirtualEffect : public IDirectInputEffect
                 return DIERR_MOREDATA;
             memcpy(e->lpvTypeSpecificParams, p, size);
             e->cbTypeSpecificParams = size;
+        }
+        if ((flags & DIEP_ENVELOPE) && e->lpEnvelope && m_shaped)
+        {
+            e->lpEnvelope->dwAttackLevel = m_envelope.dwAttackLevel;
+            e->lpEnvelope->dwAttackTime = m_envelope.dwAttackTime;
+            e->lpEnvelope->dwFadeLevel = m_envelope.dwFadeLevel;
+            e->lpEnvelope->dwFadeTime = m_envelope.dwFadeTime;
         }
         return DI_OK;
     }
@@ -377,21 +404,23 @@ class VirtualEffect : public IDirectInputEffect
             m_gain = e->dwGain;
         if (flags & DIEP_DURATION)
             m_duration = e->dwDuration;
+        if ((flags & DIEP_STARTDELAY) && e->dwSize >= sizeof(DIEFFECT)) // DirectInput 5's structure has none
+            m_delay = e->dwStartDelay;
         if ((flags & DIEP_DIRECTION) && e->rglDirection && e->cAxes)
         {
-            // One axis: the sign along X (polar: 9000 is +X, 27000 is -X), taken as the way the
-            // force pushes (see above)
+            // One axis: the sign along X (polar: 9000 is +X, 27000 is -X) alone, where the force comes
+            // from: m_dir is the way it pushes
             LONG d = e->rglDirection[0];
             int was = m_dir;
             if (e->dwFlags & DIEFF_POLAR)
-                m_dir = d > 0 && d < 18000 ? 1 : d > 18000 ? -1 : 0;
+                m_dir = d > 0 && d < 18000 ? -1 : d > 18000 ? 1 : 0;
             else if (e->dwFlags & DIEFF_SPHERICAL)
-                m_dir = d < 9000 || d > 27000 ? 1 : -1;
+                m_dir = d < 9000 || d > 27000 ? -1 : 1;
             else
-                m_dir = d > 0 ? 1 : d < 0 ? -1 : 0;
+                m_dir = d > 0 ? -1 : d < 0 ? 1 : 0;
             static int changes;
             if (m_dir != was && changes++ < 200)
-                wl_log("dinput \"%s\": %s effect %p direction %d (raw %ld, flags 0x%lx, %lu axes)", g_joy->name, effect_name(m_guid), (void *)this, m_dir, d,
+                wl_log("dinput \"%s\": %s effect %p pushes %d (> 0 right; direction %ld, flags 0x%lx, %lu axes)", g_joy->name, effect_name(m_guid), (void *)this, m_dir, d,
                        e->dwFlags, e->cAxes);
         }
         if ((flags & DIEP_TYPESPECIFICPARAMS) && e->lpvTypeSpecificParams)
@@ -399,10 +428,16 @@ class VirtualEffect : public IDirectInputEffect
             DWORD size = specific_size();
             memcpy(specific(), e->lpvTypeSpecificParams, e->cbTypeSpecificParams < size ? e->cbTypeSpecificParams : size);
         }
+        if (flags & DIEP_ENVELOPE) // none given: the effect loses the one it had
+        {
+            m_shaped = e->lpEnvelope && e->lpEnvelope->dwSize >= sizeof(DIENVELOPE);
+            if (m_shaped)
+                m_envelope = *e->lpEnvelope;
+        }
         LeaveCriticalSection(&g_effectsLock);
         static int logged;
         if (logged++ < 40)
-            wl_log("dinput \"%s\": %s effect set (flags 0x%lx, gain %lu, direction %d)", g_joy->name, effect_name(m_guid), flags, m_gain, m_dir);
+            wl_log("dinput \"%s\": %s effect set (flags 0x%lx, gain %lu, pushes %d)", g_joy->name, effect_name(m_guid), flags, m_gain, m_dir);
         log_values(e, flags);
         if (flags & DIEP_START)
             Start(1, 0);
@@ -416,9 +451,14 @@ class VirtualEffect : public IDirectInputEffect
                 if (g_effects[i])
                     g_effects[i]->m_playing = 0;
         m_playing = 1;
-        m_start = GetTickCount();
+        m_over = 0;
+        m_start = clock_ms();
         m_iterations = iterations ? iterations : 1;
+        m_starts++;
         LeaveCriticalSection(&g_effectsLock);
+        static int logged;
+        if (logged++ < 60)
+            wl_log("dinput \"%s\": effect %p %s: started", g_joy->name, (void *)this, effect_name(m_guid));
         return DI_OK;
     }
     STDMETHODIMP Stop()
@@ -430,7 +470,9 @@ class VirtualEffect : public IDirectInputEffect
     {
         if (!status)
             return E_POINTER;
-        *status = playing(GetTickCount()) ? DIEGES_PLAYING : 0;
+        EnterCriticalSection(&g_effectsLock);
+        *status = playing(clock_ms()) ? DIEGES_PLAYING : 0;
+        LeaveCriticalSection(&g_effectsLock);
         return DI_OK;
     }
     STDMETHODIMP Download()
@@ -453,21 +495,24 @@ class VirtualEffect : public IDirectInputEffect
     }
 
     // Its force now towards +X, -10000..10000, the wheel at x (-10000 left .. 10000 right)
-    double force(LONG x, DWORD now)
+    double force(LONG x, double now)
     {
         if (!playing(now))
             return 0;
-        double f = 0, t = (double)(now - m_start);
+        double f = 0, t = now - m_start - m_delay / 1000.0;
+        if (t < 0)
+            return 0;
+        if (m_duration && m_duration != INFINITE)
+            t = fmod(t, m_duration / 1000.0); // each time it is played starts anew, its envelope too
         switch (effect_kind(m_guid))
         {
         case 1:
-            f = m_constant.lMagnitude * (double)m_dir;
+            f = shaped(m_constant.lMagnitude, t) * m_dir;
             break;
         case 2:
         {
             double k = m_duration && m_duration != INFINITE ? t * 1000.0 / m_duration : 0;
-            k -= (long)k;
-            f = (m_ramp.lStart + (m_ramp.lEnd - m_ramp.lStart) * k) * m_dir;
+            f = shaped(m_ramp.lStart + (m_ramp.lEnd - m_ramp.lStart) * k, t) * m_dir;
             break;
         }
         case 3:
@@ -485,7 +530,7 @@ class VirtualEffect : public IDirectInputEffect
                 w = 1 - 2 * phase;
             else
                 w = sin(phase * 6.283185307179586);
-            f = ((double)m_periodic.dwMagnitude * w + m_periodic.lOffset) * m_dir;
+            f = (shaped(m_periodic.dwMagnitude, t) * w + m_periodic.lOffset) * m_dir;
             break;
         }
         case 4:
@@ -509,13 +554,98 @@ class VirtualEffect : public IDirectInputEffect
         return f * m_gain / 10000.0;
     }
 
+    // What a wheel needs to play it by itself (wl_vdinput_effects)
+    void describe(WlPlayedEffect *o, double now)
+    {
+        memset(o, 0, sizeof *o);
+        o->id = m_id;
+        o->name = effect_name(m_guid);
+        o->starts = m_starts;
+        o->playing = m_playing;
+        o->over = !playing(now);
+        o->durationMs = m_duration == INFINITE ? INFINITE : (m_duration + 500) / 1000 ? (m_duration + 500) / 1000 : 1;
+        o->iterations = m_iterations;
+        o->delayMs = (m_delay + 500) / 1000;
+        o->gain = m_gain / 10000.0;
+        o->push = m_dir;
+        switch (effect_kind(m_guid))
+        {
+        case 1:
+            o->kind = WL_PLAYED_CONSTANT;
+            o->level = m_constant.lMagnitude / 10000.0;
+            break;
+        case 2:
+            o->kind = WL_PLAYED_RAMP;
+            o->level = m_ramp.lStart / 10000.0;
+            o->levelEnd = m_ramp.lEnd / 10000.0;
+            break;
+        case 3:
+            o->kind = IsEqualGUID(m_guid, GUID_Square)         ? WL_PLAYED_SQUARE
+                      : IsEqualGUID(m_guid, GUID_Triangle)     ? WL_PLAYED_TRIANGLE
+                      : IsEqualGUID(m_guid, GUID_SawtoothUp)   ? WL_PLAYED_SAWTOOTH_UP
+                      : IsEqualGUID(m_guid, GUID_SawtoothDown) ? WL_PLAYED_SAWTOOTH_DOWN
+                                                               : WL_PLAYED_SINE;
+            o->level = m_periodic.dwMagnitude / 10000.0;
+            o->offset = m_periodic.lOffset / 10000.0;
+            o->phase = (int)(m_periodic.dwPhase % 36000);
+            o->periodMs = (m_periodic.dwPeriod + 500) / 1000;
+            break;
+        default:
+            o->kind = IsEqualGUID(m_guid, GUID_Spring)    ? WL_PLAYED_SPRING
+                      : IsEqualGUID(m_guid, GUID_Inertia) ? WL_PLAYED_INERTIA
+                      : IsEqualGUID(m_guid, GUID_Friction) ? WL_PLAYED_FRICTION
+                                                           : WL_PLAYED_DAMPER;
+            o->centre = m_condition.lOffset / 10000.0;
+            o->deadBand = m_condition.lDeadBand / 10000.0;
+            o->rightCoefficient = m_condition.lPositiveCoefficient / 10000.0;
+            o->leftCoefficient = m_condition.lNegativeCoefficient / 10000.0;
+            // 0 given: not limited, as force() plays it
+            o->rightMost = m_condition.dwPositiveSaturation ? m_condition.dwPositiveSaturation / 10000.0 : 1;
+            o->leftMost = m_condition.dwNegativeSaturation ? m_condition.dwNegativeSaturation / 10000.0 : 1;
+            return;
+        }
+        if (m_shaped)
+        {
+            o->attackLevel = m_envelope.dwAttackLevel / 10000.0;
+            o->fadeLevel = m_envelope.dwFadeLevel / 10000.0;
+            o->attackMs = (m_envelope.dwAttackTime + 500) / 1000;
+            o->fadeMs = m_duration == INFINITE ? 0 : (m_envelope.dwFadeTime + 500) / 1000;
+            if (m_duration != INFINITE) // the attack first, the fade in what it leaves
+            {
+                if (o->attackMs > o->durationMs)
+                    o->attackMs = o->durationMs;
+                if (o->fadeMs > o->durationMs - o->attackMs)
+                    o->fadeMs = o->durationMs - o->attackMs;
+            }
+        }
+    }
+
   private:
+    // DirectInput's envelope at t ms: from the attack's level to the effect's own, held, then to the
+    // fade's level at the end of a duration. The levels have no sign: the effect's is kept. An attack
+    // and a fade longer together than the effect: the attack whole, the fade in what it leaves
+    double shaped(double level, double t)
+    {
+        if (!m_shaped)
+            return level;
+        double size = fabs(level), attack = m_envelope.dwAttackTime / 1000.0;
+        if (t < attack)
+            size = m_envelope.dwAttackLevel + (size - m_envelope.dwAttackLevel) * t / attack;
+        else if (m_duration != INFINITE)
+        {
+            double whole = m_duration / 1000.0, fade = fmin(m_envelope.dwFadeTime / 1000.0, whole - attack);
+            if (fade > 0 && t > whole - fade)
+                size = m_envelope.dwFadeLevel + (size - m_envelope.dwFadeLevel) * (whole - t) / fade;
+        }
+        return level < 0 ? -size : size;
+    }
+
     // What the game asks for, as it changes: 4 times a second and 150 times for each effect at most
     void log_values(LPCDIEFFECT e, DWORD flags)
     {
         char now[300], envelope[120] = "";
         if ((flags & DIEP_ENVELOPE) && e->lpEnvelope && e->lpEnvelope->dwSize >= sizeof(DIENVELOPE))
-            snprintf(envelope, sizeof envelope, ", with an envelope (not played): from %lu in %lu us, to %lu in %lu us", e->lpEnvelope->dwAttackLevel,
+            snprintf(envelope, sizeof envelope, ", with an envelope: from %lu in %lu us, to %lu in %lu us", e->lpEnvelope->dwAttackLevel,
                      e->lpEnvelope->dwAttackTime, e->lpEnvelope->dwFadeLevel, e->lpEnvelope->dwFadeTime);
         int n = 0;
         switch (effect_kind(m_guid))
@@ -538,24 +668,24 @@ class VirtualEffect : public IDirectInputEffect
             break;
         }
         if (n > 0 && n < (int)sizeof now)
-            snprintf(now + n, sizeof now - n, ", gain %lu, direction %d, duration %lu us%s", m_gain, m_dir, m_duration,
-                     envelope);
+            snprintf(now + n, sizeof now - n, ", gain %lu, pushes %d (> 0 right), duration %lu us after %lu us%s", m_gain, m_dir,
+                     m_duration, m_delay, envelope);
         DWORD tick = GetTickCount();
         if (m_told >= 150 || !strcmp(now, m_last) || (m_told && tick - m_toldAt < 250))
             return;
         m_told++;
         m_toldAt = tick;
         strcpy_s(m_last, sizeof m_last, now);
-        wl_log("dinput \"%s\": effect %p %s: %s%s", g_joy->name, (void *)this, effect_name(m_guid), now, m_playing ? "" : " (not started)");
+        wl_log("dinput \"%s\": effect %p %s: %s%s", g_joy->name, (void *)this, effect_name(m_guid), now, playing(clock_ms()) ? "" : " (not started)");
     }
 
-    int playing(DWORD now)
+    // Started and not at its end. The end is kept apart from a stop by the game: a wheel that plays the
+    // effect by itself reaches it alone
+    int playing(double now)
     {
-        if (!m_playing)
-            return 0;
-        if (m_duration != INFINITE && m_iterations != INFINITE && (double)(now - m_start) * 1000.0 > (double)m_duration * m_iterations)
-            m_playing = 0;
-        return m_playing;
+        if (m_playing && m_duration != INFINITE && m_iterations != INFINITE && (now - m_start) * 1000.0 - m_delay > (double)m_duration * m_iterations)
+            m_over = 1;
+        return m_playing && !m_over;
     }
 
     void *specific()
@@ -589,10 +719,14 @@ class VirtualEffect : public IDirectInputEffect
 
     volatile LONG m_refs;
     GUID m_guid;
-    DWORD m_gain, m_duration;
+    DWORD m_gain, m_duration, m_delay;
     int m_dir;
-    volatile int m_playing;
-    DWORD m_start, m_iterations;
+    volatile int m_playing, m_over; // started and not stopped by the game; its duration past
+    double m_start;                 // clock_ms's
+    DWORD m_iterations;
+    unsigned m_id, m_starts;
+    int m_shaped; // it has an envelope
+    DIENVELOPE m_envelope;
     DICONSTANTFORCE m_constant;
     DIRAMPFORCE m_ramp;
     DIPERIODIC m_periodic;
@@ -602,23 +736,35 @@ class VirtualEffect : public IDirectInputEffect
     DWORD m_toldAt;
 };
 
-// The effects together, played on windowsloader's force (> 0 to the left), the wheel at x: summed
-// by kind (constant and ramp, periodic, spring, the conditions left out), each under its gain (ffb.h)
-static void ffb_update(unsigned short x)
+// The effects together, played on windowsloader's force (> 0 to the left): summed by kind (constant
+// and ramp, periodic, spring, the conditions left out), each under its gain (ffb.h). By the controls
+// thread, not as the game reads its wheel: at 30 frames a second, a shock of 80 ms would have two
+// values, its envelope none of its shape. Under the settings menu, the springs alone: a vibration
+// or a shock would last as long as the menu is open
+void wl_vdinput_tick(int paused)
 {
-    LONG pos = (LONG)x * 20000 / 65535 - 10000;
-    DWORD now = GetTickCount();
+    static double nextTick;
+    double now = clock_ms();
+    if (!g_joy || !g_joy->ffb || now < nextTick)
+        return;
+    nextTick = now + 8; // 125 values a second: each one is a write to the wheel
+    unsigned short axes[WL_VDINPUT_AXES] = {32768, 32768, 32768, 32768, 32768, 32768};
+    unsigned char buttons[32] = {0};
+    g_joy->fill(axes, buttons);
+    LONG pos = (LONG)axes[0] * 20000 / 65535 - 10000;
     double parts[6] = {0};
     EnterCriticalSection(&g_effectsLock);
     for (int i = 0; i < MAX_EFFECTS; i++)
         if (g_effects[i])
             parts[g_effects[i]->kind()] += g_effects[i]->force(pos, now);
     LeaveCriticalSection(&g_effectsLock);
+    if (paused)
+        parts[1] = parts[2] = parts[3] = 0;
     double k = g_actuators ? -(double)g_deviceGain / 10000.0 / 10000.0 : 0;
     wl_ffb_set_parts((parts[1] + parts[2]) * k, parts[4] * k, parts[5] * k, parts[3] * k);
     // Twice a second (the first 600 times) while a force is played: the wheel and the force by kind,
     // as windowsloader plays it (> 0 to the left): whether the game's forces bring the wheel back
-    static DWORD next;
+    static double next;
     static int told;
     double c = (parts[1] + parts[2]) * k, p = parts[3] * k, s = parts[4] * k;
     if (told < 600 && now >= next && (c || p || s))
@@ -627,6 +773,24 @@ static void ffb_update(unsigned short x)
         told++;
         wl_log("dinput ffb: wheel %+.2f (> 0 right), constant %+.3f, periodic %+.3f, spring %+.3f (> 0 to the left)", pos / 10000.0, c, p, s);
     }
+}
+
+int wl_vdinput_effects(WlPlayedEffect *out, int most)
+{
+    if (!g_joy || !g_joy->ffb)
+        return 0;
+    int n = 0;
+    double now = clock_ms();
+    EnterCriticalSection(&g_effectsLock);
+    double k = g_actuators ? g_deviceGain / 10000.0 : 0;
+    for (int i = 0; i < MAX_EFFECTS && n < most; i++)
+        if (g_effects[i])
+        {
+            g_effects[i]->describe(&out[n], now);
+            out[n++].gain *= k;
+        }
+    LeaveCriticalSection(&g_effectsLock);
+    return n;
 }
 
 // DirectInput 7's devices (legacy) have the same methods at the same places as DirectInput 8's,
@@ -792,8 +956,6 @@ class VirtualDevice : public IDirectInputDevice8A
         unsigned short axes[WL_VDINPUT_AXES] = {32768, 32768, 32768, 32768, 32768, 32768};
         unsigned char buttons[32] = {0};
         g_joy->fill(axes, buttons);
-        if (g_joy->ffb)
-            ffb_update(axes[0]);
         unsigned char *p = (unsigned char *)data;
         memset(p, 0, size);
         for (int k = 0; k < m_formatCount; k++)
@@ -995,13 +1157,6 @@ class VirtualDevice : public IDirectInputDevice8A
 
     STDMETHODIMP Poll()
     {
-        if (g_joy->ffb)
-        {
-            unsigned short axes[WL_VDINPUT_AXES] = {32768, 32768, 32768, 32768, 32768, 32768};
-            unsigned char buttons[32] = {0};
-            g_joy->fill(axes, buttons);
-            ffb_update(axes[0]);
-        }
         return DI_OK;
     }
     STDMETHODIMP SendDeviceData(DWORD size, LPCDIDEVICEOBJECTDATA data, LPDWORD count, DWORD flags)

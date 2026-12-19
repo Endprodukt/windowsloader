@@ -67,6 +67,14 @@ void wl_ffb_settings(void)
            g_gainDamper * 100, g_gainSine * 100);
 }
 
+void wl_ffb_gains(WlFfbGains *g)
+{
+    g->constant = g_gainConstant;
+    g->spring = g_gainSpring;
+    g->damper = g_gainDamper;
+    g->sine = g_gainSine;
+}
+
 static void set_force(double force);
 
 void wl_ffb_set(double force)

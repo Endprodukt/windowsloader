@@ -175,7 +175,7 @@ msgstr ""
 msgid "Port HTTP du titre ABaaS, 80 en général. Pris au prochain lancement."
 msgstr ""
 
-#: src/common/gameoptions.cpp:135 src/common/gameoptions.cpp:177 src/common/gameoptions.cpp:239 src/common/gameoptions.cpp:444 src/common/gameoptions.cpp:598 src/common/gameoptions.cpp:698 src/common/gameoptions.cpp:710 src/common/gameoptions.cpp:731
+#: src/common/gameoptions.cpp:135 src/common/gameoptions.cpp:177 src/common/gameoptions.cpp:239 src/common/gameoptions.cpp:444 src/common/gameoptions.cpp:598 src/common/gameoptions.cpp:707 src/common/gameoptions.cpp:719 src/common/gameoptions.cpp:740
 msgid "Numéro de carte Aime"
 msgstr ""
 
@@ -367,7 +367,7 @@ msgstr ""
 msgid "Sa place dans le link, chaque borne la sienne ; 0 : trouvée par l'adresse du PC dans LINK (la liste des adresses des bornes, dans le fichier)."
 msgstr ""
 
-#: src/common/gameoptions.cpp:269 src/common/gameoptions.cpp:320 src/common/gameoptions.cpp:533 src/common/gameoptions.cpp:560 src/common/gameoptions.cpp:677
+#: src/common/gameoptions.cpp:269 src/common/gameoptions.cpp:320 src/common/gameoptions.cpp:533 src/common/gameoptions.cpp:560 src/common/gameoptions.cpp:685
 #, c-format
 msgid "Amortisseur du volant (%)"
 msgstr ""
@@ -376,7 +376,7 @@ msgstr ""
 msgid "Un amortisseur joué par le volant lui-même, contre sa vitesse : le volant d'une borne, lourd, ne se balance pas sous le ressort raide du jeu ; un volant rapide, si. 0 : aucun."
 msgstr ""
 
-#: src/common/gameoptions.cpp:273 src/common/gameoptions.cpp:316 src/common/gameoptions.cpp:671
+#: src/common/gameoptions.cpp:273 src/common/gameoptions.cpp:316 src/common/gameoptions.cpp:679
 #, c-format
 msgid "Force du jeu (%)"
 msgstr ""
@@ -558,7 +558,7 @@ msgstr ""
 msgid "Le bouton de changement de vue passe aussi par les caméras du jeu absentes de la version arcade : poursuite éloignée, cockpit (côté passager, comme le jeu la place), place du pilote, roue. Leur nom s'affiche à chaque changement."
 msgstr ""
 
-#: src/common/gameoptions.cpp:534 src/common/gameoptions.cpp:678
+#: src/common/gameoptions.cpp:534 src/common/gameoptions.cpp:686
 msgid "Un amortisseur joué par le volant lui-même, contre sa vitesse : un volant plus lourd à tourner. 0 : aucun."
 msgstr ""
 
@@ -595,7 +595,7 @@ msgstr ""
 msgid "AUTO : les bornes qui lancent le jeu en LAN se trouvent seules sur le réseau et prennent les numéros 1 à 8 libres, son Network.MachineId, dans n'importe quel ordre et en n'importe quel nombre. Vide ou OFF : la borne seule, son réseau coupé. Sinon la liste des adresses des bornes (192.168.1.4, 192.168.1.5), la même sur chacune."
 msgstr ""
 
-#: src/common/gameoptions.cpp:600 src/common/gameoptions.cpp:661 src/common/gameoptions.cpp:700 src/common/gameoptions.cpp:712 src/common/gameoptions.cpp:733
+#: src/common/gameoptions.cpp:600 src/common/gameoptions.cpp:661 src/common/gameoptions.cpp:709 src/common/gameoptions.cpp:721 src/common/gameoptions.cpp:742
 msgid "Serveur des profils (ArcServer)"
 msgstr ""
 
@@ -687,40 +687,48 @@ msgstr ""
 msgid "Les 7 lettres ou chiffres de la clé (par exemple AAT1234), lus par le jeu à chaque lecture de la clé ; l'action « EntryKey » (K par défaut) met la clé ou la retire. Vide : ceux d'OpenParrot\\KeyId.txt du dossier du jeu (le fichier du KeyManager de NESYS Revival), sinon une clé créée par windowsloader."
 msgstr ""
 
+#: src/common/gameoptions.cpp:670
+msgid "Effets joués par le volant"
+msgstr ""
+
 #: src/common/gameoptions.cpp:671
+msgid "Coché : les effets du jeu (chocs, vibrations, ressort, amortisseur) sont envoyés tels quels au volant, qui les joue lui-même, comme sur la borne ; pour un volant DirectInput qui gère les effets. Décoché : windowsloader calcule leur somme et envoie une seule force, pour tous les volants. Un volant qui refuse un effet revient à la force calculée."
+msgstr ""
+
+#: src/common/gameoptions.cpp:679
 msgid "La force que le jeu envoie au moteur du volant, réduite ou renforcée."
 msgstr ""
 
-#: src/common/gameoptions.cpp:673
+#: src/common/gameoptions.cpp:681
 msgid "Moyenne de la force (ms)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:674
+#: src/common/gameoptions.cpp:682
 msgid "La force du jeu moyennée sur cette durée : ses coups à pleine force une image sur deux deviennent leur force moyenne. 0 : telle quelle."
 msgstr ""
 
-#: src/common/gameoptions.cpp:680
+#: src/common/gameoptions.cpp:688
 #, c-format
 msgid "Volume du jeu (%)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:681
+#: src/common/gameoptions.cpp:689
 msgid "Le volume du jeu dans le mélangeur de Windows ; le jeu y met lui-même celui de son menu de test, très bas sur une borne. 0 : celui du jeu."
 msgstr ""
 
-#: src/common/gameoptions.cpp:684
+#: src/common/gameoptions.cpp:692
 msgid "Gain du son (dB)"
 msgstr ""
 
-#: src/common/gameoptions.cpp:685
+#: src/common/gameoptions.cpp:693
 msgid "Les sons du jeu plus forts d'autant (jusqu'au plein volume de DirectSound). Monter d'abord BGM et SE VOLUME dans le menu de test du jeu (plein volume à 18 ; 8 en usine, 17 dB en dessous). 0 : tels quels."
 msgstr ""
 
-#: src/common/gameoptions.cpp:706
+#: src/common/gameoptions.cpp:715
 msgid "Décoché, le levier est au point mort au départ, comme sur la borne : la 1re se passe avec GearUp ou Gear1. Coché, il est en 1re au lancement du jeu et au départ de chaque course (GearUp et GearDown seulement)."
 msgstr ""
 
-#: src/common/gameoptions.cpp:713
+#: src/common/gameoptions.cpp:722
 msgid "Démarrer la course en 1re"
 msgstr ""
 
@@ -733,7 +741,7 @@ msgstr ""
 msgid "Automatique (langue de Windows)"
 msgstr ""
 
-#: src/hook/controls.cpp:771
+#: src/hook/controls.cpp:782
 #, c-format
 msgid "%s (ouverture refusée)"
 msgstr ""
@@ -1922,7 +1930,7 @@ msgstr ""
 msgid "Carte LED 837-15070 : LED %d, %s, 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/alls.cpp:1444 src/hook/games/alls.cpp:1453 src/hook/games/konami.cpp:357 src/hook/games/rawthrills.cpp:1666 src/hook/games/roadfighters3d.cpp:283 src/hook/games/stormracer.cpp:661 src/hook/games/taito.cpp:270 src/hook/games/taito.cpp:336
+#: src/hook/games/alls.cpp:1444 src/hook/games/alls.cpp:1453 src/hook/games/konami.cpp:357 src/hook/games/rawthrills.cpp:1666 src/hook/games/roadfighters3d.cpp:283 src/hook/games/stormracer.cpp:661 src/hook/games/taito.cpp:271 src/hook/games/taito.cpp:337
 msgid "intensité (0-255)"
 msgstr ""
 
@@ -2022,7 +2030,7 @@ msgstr ""
 msgid "Carte du moteur du volant"
 msgstr ""
 
-#: src/hook/games/rawthrills.cpp:1646 src/hook/games/taito.cpp:289
+#: src/hook/games/rawthrills.cpp:1646 src/hook/games/taito.cpp:290
 msgid "Lampe du bouton START"
 msgstr ""
 
@@ -2123,67 +2131,67 @@ msgstr ""
 msgid "Lumière PWM %d de la carte USB d'E/S, UsbIO_SetPWMLightStatu (usb_io.dll), 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/taito.cpp:265
+#: src/hook/games/taito.cpp:266
 msgid "Lampe du bouton START, 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/taito.cpp:265
+#: src/hook/games/taito.cpp:266
 msgid "Lampe du bouton PATO (bleu), 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/taito.cpp:266
+#: src/hook/games/taito.cpp:267
 msgid "Sortie analogique JVS 2"
 msgstr ""
 
-#: src/hook/games/taito.cpp:266
+#: src/hook/games/taito.cpp:267
 msgid "Lampe du bouton PATO (rouge), 0 éteinte à 255"
 msgstr ""
 
-#: src/hook/games/taito.cpp:267
+#: src/hook/games/taito.cpp:268
 msgid "Sortie analogique JVS 4 (allumée pendant l'attente)"
 msgstr ""
 
-#: src/hook/games/taito.cpp:267
+#: src/hook/games/taito.cpp:268
 msgid "Sortie analogique JVS 5"
 msgstr ""
 
-#: src/hook/games/taito.cpp:275
+#: src/hook/games/taito.cpp:276
 msgid "PATO LIGHT 1"
 msgstr ""
 
-#: src/hook/games/taito.cpp:275
+#: src/hook/games/taito.cpp:276
 msgid "PATO LIGHT 2"
 msgstr ""
 
-#: src/hook/games/taito.cpp:275
+#: src/hook/games/taito.cpp:276
 msgid "PATO LIGHT 3"
 msgstr ""
 
-#: src/hook/games/taito.cpp:276
+#: src/hook/games/taito.cpp:277
 msgid "PATO LIGHT 4"
 msgstr ""
 
-#: src/hook/games/taito.cpp:276
+#: src/hook/games/taito.cpp:277
 msgid "PATO LIGHT 5"
 msgstr ""
 
-#: src/hook/games/taito.cpp:276
+#: src/hook/games/taito.cpp:277
 msgid "PATO LIGHT 6"
 msgstr ""
 
-#: src/hook/games/taito.cpp:285
+#: src/hook/games/taito.cpp:286
 msgid "Toujours allumée"
 msgstr ""
 
-#: src/hook/games/taito.cpp:286 src/hook/games/taito.cpp:2370
+#: src/hook/games/taito.cpp:287 src/hook/games/taito.cpp:2378
 msgid "Moteur du volant"
 msgstr ""
 
-#: src/hook/games/taito.cpp:290
+#: src/hook/games/taito.cpp:291
 msgid "Lampe du bouton PATO (rouge ou bleu)"
 msgstr ""
 
-#: src/hook/games/taito.cpp:2381 src/hook/games/taito.cpp:2422
+#: src/hook/games/taito.cpp:2389 src/hook/games/taito.cpp:2430
 msgid "Carte du volant"
 msgstr ""
 

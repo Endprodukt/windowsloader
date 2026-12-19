@@ -2302,6 +2302,7 @@ static int install_batman(void)
     if (!ffb)
         wl_log("rawthrills: %s: unexpected code reading its wheel force: no force", g_title);
     rio_install(g_batmanInputs, RIO_COUNT, 1, ffb ? batman_force : no_force);
+    wl_vscreen_picture(1360, 768);
     return 1;
 }
 
