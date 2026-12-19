@@ -489,8 +489,11 @@ static HRESULT STDMETHODCALLTYPE hOutputGetDesc(IDXGIOutput *out, DXGI_OUTPUT_DE
     return hr;
 }
 
-// A modes' list (DXGI_MODE_DESC or DXGI_MODE_DESC1, the size first in both) with the game's mode
-// added when it lacks it: modelled on the list's first mode, its rate and its format
+// A modes' list (DXGI_MODE_DESC or DXGI_MODE_DESC1) with the game's mode added when it lacks it, at
+// its rank by size as in the system's lists: Batman (+0x86cb0) takes the first mode wider than its
+// 1360x768 when it meets it before, makes its buffers that large (1600x900) and draws in their corner.
+// Progressive, at 60 Hz and without a scaling named, what games look for: the list's first mode may be
+// interlaced or slower
 template <typename D, typename Out, typename Fn> static HRESULT modes_with_ours(Out *out, DXGI_FORMAT format, UINT flags, UINT *num, D *desc, Fn real)
 {
     UINT n = 0;
@@ -504,16 +507,28 @@ template <typename D, typename Out, typename Fn> static HRESULT modes_with_ours(
     hr = real(out, format, flags, &got, all);
     int there = 0;
     for (UINT i = 0; SUCCEEDED(hr) && i < got && !there; i++)
-        there = (int)all[i].Width == g_modeW && (int)all[i].Height == g_modeH;
+        there = (int)all[i].Width == g_modeW && (int)all[i].Height == g_modeH &&
+                all[i].ScanlineOrdering <= DXGI_MODE_SCANLINE_ORDER_PROGRESSIVE;
     if (FAILED(hr) || there)
     {
         free(all);
         return real(out, format, flags, num, desc);
     }
-    all[got] = all[0];
-    all[got].Width = (UINT)g_modeW;
-    all[got].Height = (UINT)g_modeH;
+    UINT at = 0;
+    while (at < got && ((int)all[at].Width < g_modeW || ((int)all[at].Width == g_modeW && (int)all[at].Height <= g_modeH)))
+        at++;
+    D ours = all[0];
+    ours.Width = (UINT)g_modeW;
+    ours.Height = (UINT)g_modeH;
+    ours.RefreshRate = DXGI_RATIONAL{60, 1};
+    ours.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_PROGRESSIVE;
+    ours.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
+    memmove(all + at + 1, all + at, (got - at) * sizeof(D));
+    all[at] = ours;
     got++;
+    static volatile LONG logged;
+    if (!InterlockedExchange(&logged, 1))
+        wl_log("vscreen: DXGI's modes: %ux%u at 60 Hz added at rank %u of %u", ours.Width, ours.Height, at + 1, got);
     if (!desc)
         *num = got;
     else if (*num < got)

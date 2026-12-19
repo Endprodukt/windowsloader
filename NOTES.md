@@ -373,6 +373,10 @@ To decide:
   - Bug: a crash in Windows' heap seen once in a link.
 - **Dirty Drivin'**
   - Limit: CRANK FORWARD only comes from the cabinet's own board.
+- **Batman**
+  - Corrected, to be confirmed by the user who saw it: the picture in the top left corner, on a screen without
+    1360x768 among its modes. The mode windowsloader adds was the last of the list; the game takes the first wider
+    one before it.
 - **All**
   - Not checked: the restart after a reboot asked by the game (Cars: Test in its test menu): the game
     is now ended with TerminateProcess, ExitProcess having left an access violation and a process that stayed.

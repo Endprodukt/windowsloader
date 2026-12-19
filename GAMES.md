@@ -2273,6 +2273,8 @@ label, and its score. Online: ArcServer, for the card profiles only.
 
 - The game sets Windows' general volume from its test menu's: windowsloader applies it to the game's own
   volume in the mixer instead (checked on cabinets).
+- Up to 20261219-4, on a screen whose modes lack 1360x768 (CRT Emudriver), the picture only filled the top left
+  corner of a 1600x900 one. Corrected since with a test program, not seen again in the game.
 
 ### Winter X Games SnoCross (`snocross`)
 
