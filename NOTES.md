@@ -319,7 +319,10 @@ To decide:
 - **D1GP Arcade**
   - Corrected, to be felt at a wheel: its shocks were played without their envelope nor their start delay (the six of
     `crash1` in data/game.ifr fell at once, over the full force), and against DirectInput's direction. `FFB_DIRECT` sends
-    the effects to the wheel instead; received whole by vJoy, not tried on a real wheel.
+    the effects to the wheel instead. Checked in the game with a simulated wheel: the alignment at the start turns
+    it to the left, then to the right, as data/steer_align.ifr has it; no force left at the end.
+  - Not checked: the shocks' side and fading in a race (hidden by the vibrations in the measure); `FFB_DIRECT`
+    unticked and ticked again in a race.
   - To decide: the effects' angles are within 30 degrees of the Y axis. Only their side is kept, not the share of the
     force along the wheel's axis (about a third): whether the cabinet's wheel took that share is not known.
   - Not done: the card reader and the card dispenser.
@@ -380,9 +383,10 @@ To decide:
 - **Dirty Drivin'**
   - Limit: CRANK FORWARD only comes from the cabinet's own board.
 - **Batman**
-  - Corrected, to be confirmed by the user who saw it: the picture in the top left corner, on a screen without
+  - Corrected, confirmed by the user who saw it: the picture in the top left corner, on a screen without
     1360x768 among its modes. The mode windowsloader adds was the last of the list; the game takes the first wider
     one before it. It was not added at all with `VIRTUAL_DISPLAY` at the screen's own size or `OFF`: now always.
+    The user's test: 20261219-5 with `VIRTUAL_DISPLAY = 1360x768`.
 - **All**
   - Not checked: the restart after a reboot asked by the game (Cars: Test in its test menu): the game
     is now ended with TerminateProcess, ExitProcess having left an access violation and a process that stayed.

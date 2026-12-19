@@ -1423,7 +1423,7 @@ other outputs are sent raw (`lamp<n>`).
   played without a card.
 - Alone, the start waits about 35 s on "Connection: FAILURE".
 - Up to 20261219-5, all the shocks of a crash fell at once, at full force to their end. Corrected since (their shape,
-  their delays, DirectInput's direction): checked on a PC with a virtual wheel, not felt on a real one yet.
+  their delays, DirectInput's direction): checked in the game with a simulated wheel, not felt on a real one yet.
 
 ### Valve Limit R (`vlimitr`)
 
@@ -2279,8 +2279,8 @@ label, and its score. Online: ArcServer, for the card profiles only.
 - The game sets Windows' general volume from its test menu's: windowsloader applies it to the game's own
   volume in the mixer instead (checked on cabinets).
 - On a screen whose modes lack 1360x768 (CRT Emudriver), the picture only filled the top left corner: up to 20261219-4,
-  and still in 20261219-5 when `VIRTUAL_DISPLAY` is `OFF` or the screen's own size. Corrected since for any value, with a
-  test program; not seen again in the game.
+  and still in 20261219-5 when `VIRTUAL_DISPLAY` is `OFF` or the screen's own size. With `1360x768`, the default, a user
+  confirms the picture whole on such a screen. Corrected since for any value, checked with a test program.
 
 ### Winter X Games SnoCross (`snocross`)
 
