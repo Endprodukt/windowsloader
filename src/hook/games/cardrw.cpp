@@ -461,7 +461,10 @@ static int card_key_held(void)
     {
         HANDLE map = OpenFileMappingW(FILE_MAP_READ, FALSE, L"Local\\windowsloader-initiald-card");
         if (map)
+        {
             shared = (IdCardShared *)MapViewOfFile(map, FILE_MAP_READ, 0, 0, sizeof(IdCardShared));
+            CloseHandle(map); // the view keeps the memory; failed, the next try opens it again
+        }
     }
     if (shared && shared->writer)
     {

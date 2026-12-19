@@ -28,6 +28,7 @@
 #include "hooks.h"
 #include "inputs.h"
 #include "io4in.h"
+#include "lang.h"
 #include "log.h"
 #include "menu.h"
 #include "settings.h"
@@ -661,9 +662,17 @@ static void open_devices(void)
         }
         if (!d->joy)
             d->joy = SDL_OpenJoystick(d->id);
+        char error[256] = "";
+        if (!d->joy)
+            snprintf(error, sizeof error, "%s", SDL_GetError());
         SDL_GUIDToString(SDL_GetJoystickGUIDForID(d->id), guid, sizeof guid);
-        wl_log("controls: player %d = %s (%s, GUID %s)", p + 1, SDL_GetJoystickNameForID(d->id), d->pad ? "gamepad" : "joystick", guid);
-        snprintf(g_playerNames[p], sizeof g_playerNames[p], "%s", SDL_GetJoystickNameForID(d->id));
+        if (d->joy)
+            wl_log("controls: player %d = %s (%s, GUID %s)", p + 1, SDL_GetJoystickNameForID(d->id), d->pad ? "gamepad" : "joystick", guid);
+        else
+            wl_log("controls: player %d NOT OPENED: %s (GUID %s): %s. The game has no wheel, pedal nor button from it", p + 1,
+                   SDL_GetJoystickNameForID(d->id), guid, error);
+        // The menu says it too
+        snprintf(g_playerNames[p], sizeof g_playerNames[p], d->joy ? "%s" : wl_tr("%s (ouverture refusée)"), SDL_GetJoystickNameForID(d->id));
     }
     open_haptic();
 }

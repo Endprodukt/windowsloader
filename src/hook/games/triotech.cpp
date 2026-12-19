@@ -311,6 +311,37 @@ static FARPROC WINAPI game_GetProcAddress(HMODULE mod, LPCSTR name)
 // 4 ACTIVEBOOST, 10 BRAKES
 static char g_lampText[TT_LAMPS][32];
 static const char *g_lampNames[TT_LAMPS];
+// Their own outputs: "Lamp" and that name, its words put together (BOOST: LampBoost)
+static char g_lampOutputText[TT_LAMPS][32];
+static const char *g_lampOutputs[TT_LAMPS];
+
+static void lamp_output(int lamp)
+{
+    static const char *const known[][2] = {{"BRAKES", "LampBrake"}, {"ACTIVEBOOST", "LampActiveBoost"}, {"CAMERA", "LampView1"}};
+    char name[32] = "Lamp";
+    size_t n = 4;
+    int start = 1; // of a word: a capital, the others small
+    for (const char *p = g_lampText[lamp]; *p && n + 1 < sizeof name; p++)
+    {
+        int letter = (*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z');
+        if (letter)
+            name[n++] = (char)(start ? *p & ~0x20 : *p | 0x20);
+        else if (*p >= '0' && *p <= '9' && n > 4) // "Lamp5" would be read as lamp5
+            name[n++] = *p;
+        start = !letter;
+    }
+    if (n == 4)
+        return;
+    name[n] = 0;
+    for (size_t i = 0; i < sizeof known / sizeof known[0]; i++)
+        if (!_stricmp(g_lampText[lamp], known[i][0]))
+            snprintf(name, sizeof name, "%s", known[i][1]);
+    for (int i = 0; i < lamp; i++)
+        if (g_lampOutputs[i] && !_stricmp(g_lampOutputs[i], name))
+            return; // the first one's
+    snprintf(g_lampOutputText[lamp], sizeof g_lampOutputText[lamp], "%s", name);
+    g_lampOutputs[lamp] = g_lampOutputText[lamp];
+}
 
 static void read_lamp_names(const wchar_t *file)
 {
@@ -331,7 +362,10 @@ static void read_lamp_names(const wchar_t *file)
             continue;
         snprintf(g_lampText[i], sizeof g_lampText[i], "%.*s", (int)(end - p), p);
         if (_stricmp(g_lampText[i], "UNUSED"))
+        {
             g_lampNames[i] = g_lampText[i];
+            lamp_output(i);
+        }
     }
 }
 
@@ -377,6 +411,7 @@ int wl_game_triotech(const wchar_t *exePath, const char **name, const char **tit
     swprintf(inputs, MAX_PATH, L"%sInputs.xml", dir);
     read_lamp_names(inputs);
     wl_outputs_name_lamps(WL_N("la carte SDC2, SetDigitalOut (DigitalOutputs d'Inputs.xml)"), g_lampNames, TT_LAMPS);
+    wl_outputs_lamp_outputs(g_lampOutputs, TT_LAMPS);
     wl_game_on_settings(wasteland_settings);
     if (wl_patch_iat(GetModuleHandleW(NULL), "KERNEL32.dll", "GetProcAddress", (void *)game_GetProcAddress, (void **)&oGetProcAddress))
         wl_log("game: SDC2.dll's functions (the cabinet's board) given by windowsloader");

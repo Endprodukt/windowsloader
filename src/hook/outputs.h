@@ -63,8 +63,12 @@ void wl_outputs_declare_drive(void);        // the game's own bytes to a Sega dr
 // are for the menu (a JVS board's lamps may be named too: board NULL)
 void wl_outputs_name_lamps(const char *board, const char *const *names, int count);
 void wl_outputs_lamps(unsigned bits, int count);
+// The lamps' own outputs, sent beside lamp<n> with the same value: names[n] for lamp n, NULL where the
+// lamp is not known. "Lamp" and what it lights, in English and the same from game to game (LampStart,
+// LampView1 even for a single view button, LampLeader, LampBrake, LampBoost); the array and its texts stay the caller's
+void wl_outputs_lamp_outputs(const char *const *names, int count);
 
-// A value of the game's own that is not a lamp's bit (a light's brightness, a colour), sent as
+// A value of the game's own that is not lamp<n>'s bit (a light's brightness, LampStart made from it), sent as
 // "name = value\r" when it changes: declared once (its name, MAME's way, its type and what it
 // is, for the menu, both in the language shown: wl_tr's, lang.h), then set by its number; -1 when
 // the list is full

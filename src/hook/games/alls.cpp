@@ -358,6 +358,7 @@ static int g_tableCount;
 // In the attract mode the game lights lamp 0 and puts it out as Start is pressed: Start's, it seems
 #define IO4_LAMPS 14
 static const char *const g_io4LampNames[IO4_LAMPS] = {WL_N("Start (semble-t-il)")};
+static const char *const g_swdcLampOutputs[1] = {"LampStart"}; // Sega World Drivers Championship's: seen in that game only
 
 static SharedInputs *g_shared;
 
@@ -511,6 +512,10 @@ enum
     IDZ_GEAR_UP = IDZ_GEAR1 + 6,
     IDZ_GEAR_DOWN,
     IDZ_CARD, // P1_Card: the Aime card held on the reader
+    IDZ_MENU_UP, // UP to RIGHT from MenuUp... too (the d-pad by default): SelectUp... are also read
+    IDZ_MENU_DOWN, // with View1 to View4 by SWDC (its colour buttons), the d-pad would press both there
+    IDZ_MENU_LEFT,
+    IDZ_MENU_RIGHT,
     IDZ_COUNT
 };
 
@@ -538,14 +543,19 @@ static WlInput g_idzInputs[IDZ_COUNT] = {
     {"GearUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"GearDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuUp", "MenuUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuDown", "MenuDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuLeft", "MenuLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuRight", "MenuRight", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 static const struct
 {
     int input;
     unsigned short bit;
-} g_idzSwitches[] = {{IDZ_START, 0x8000}, {IDZ_SERVICE, 0x4000}, {IDZ_UP, 0x2000}, {IDZ_DOWN, 0x1000},
-                     {IDZ_LEFT, 0x0800},  {IDZ_RIGHT, 0x0400},   {IDZ_VIEW, 0x0200}};
+} g_idzSwitches[] = {{IDZ_START, 0x8000},   {IDZ_SERVICE, 0x4000},   {IDZ_UP, 0x2000},       {IDZ_DOWN, 0x1000},
+                     {IDZ_LEFT, 0x0800},    {IDZ_RIGHT, 0x0400},     {IDZ_VIEW, 0x0200},     {IDZ_MENU_UP, 0x2000},
+                     {IDZ_MENU_DOWN, 0x1000}, {IDZ_MENU_LEFT, 0x0800}, {IDZ_MENU_RIGHT, 0x0400}};
 
 // The H shifter's gear, 0 (neutral) to 6, on player 2's byte 0: 1 up and left, 2 down and left, 3 up,
 // 4 down, 5 up and right, 6 down and right. A real lever stays in its gear: the gear here is kept,
@@ -667,6 +677,10 @@ static WlInput g_idacInputs[IDZ_COUNT] = {
     {"GearUp", "GearUp", WL_INPUT_SWITCH, 0, 1, 0},
     {"GearDown", "GearDown", WL_INPUT_SWITCH, 0, 1, 0},
     {"Card", "P1_Card", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuUp", "MenuUp", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuDown", "MenuDown", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuLeft", "MenuLeft", WL_INPUT_SWITCH, 0, 1, 0},
+    {"MenuRight", "MenuRight", WL_INPUT_SWITCH, 0, 1, 0},
 };
 
 static void idac_io4_input(unsigned char *r)
@@ -683,7 +697,8 @@ static void idac_io4_input(unsigned char *r)
     static const struct
     {
         int input, bit;
-    } map[] = {{IDZ_TEST, 9}, {IDZ_START, 7}, {IDZ_SERVICE, 6}, {IDZ_UP, 5}, {IDZ_DOWN, 4}, {IDZ_LEFT, 3}, {IDZ_RIGHT, 2}, {IDZ_VIEW, 1}};
+    } map[] = {{IDZ_TEST, 9},    {IDZ_START, 7},     {IDZ_SERVICE, 6},   {IDZ_UP, 5},         {IDZ_DOWN, 4},     {IDZ_LEFT, 3},
+               {IDZ_RIGHT, 2},   {IDZ_VIEW, 1},      {IDZ_MENU_UP, 5},   {IDZ_MENU_DOWN, 4},  {IDZ_MENU_LEFT, 3}, {IDZ_MENU_RIGHT, 2}};
     unsigned p1 = 0;
     for (int i = 0; i < (int)(sizeof map / sizeof map[0]); i++)
         if (input_raw(map[i].input))
@@ -2245,14 +2260,36 @@ static int linked_cabinet(void)
     return k >= 1 && k <= 4 ? k : 0;
 }
 
+// sysfile.dat where amdaemon has it: with --write-dir, its copy in the write folder (made from the
+// game's folder's when only that one exists), the game's folder left untouched. A write folder that
+// cannot be written: not opened (a working copy would be one amdaemon never reads), said by `who`
+static HANDLE open_sysfile(const wchar_t *path, const char *who, int *unwritable)
+{
+    const wchar_t *folder;
+    *unwritable = wl_files_write_state(&folder) < 0;
+    if (*unwritable)
+    {
+        wl_log("%s: the write folder cannot be written: AMFS sysfile.dat left as it is, free play and the DIP switches not set", who);
+        return INVALID_HANDLE_VALUE;
+    }
+    wchar_t buf[MAX_PATH * 2]; // the write folder's path past MAX_PATH: \\?\...
+    const wchar_t *at = wl_files_write_path(path, buf, MAX_PATH * 2);
+    wl_busy_enter();
+    HANDLE f = CreateFileW(at, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    wl_busy_leave();
+    return f;
+}
+
 static void idac_sysfile(void)
 {
     wchar_t path[MAX_PATH];
     swprintf(path, MAX_PATH, L"%s\\%s\\sysfile.dat", g_root, idac_amfs());
-    HANDLE f = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    int unwritable;
+    HANDLE f = open_sysfile(path, "idac", &unwritable);
     if (f == INVALID_HANDLE_VALUE)
     {
-        wl_log("idac: no AMFS sysfile.dat yet (amdaemon makes it at its first start): the DIP switches and free play from the next one");
+        if (!unwritable)
+            wl_log("idac: no AMFS sysfile.dat yet (amdaemon makes it at its first start): the DIP switches and free play from the next one");
         return;
     }
     static unsigned char data[0x6000];
@@ -2298,10 +2335,12 @@ static void swdc_sysfile(void)
 {
     wchar_t path[MAX_PATH];
     swprintf(path, MAX_PATH, L"%s\\AMFS\\sysfile.dat", g_root);
-    HANDLE f = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    int unwritable;
+    HANDLE f = open_sysfile(path, "swdc", &unwritable);
     if (f == INVALID_HANDLE_VALUE)
     {
-        wl_log("swdc: no AMFS sysfile.dat yet (amdaemon makes it at its first start): free play from the next one");
+        if (!unwritable)
+            wl_log("swdc: no AMFS sysfile.dat yet (amdaemon makes it at its first start): free play from the next one");
         return;
     }
     static unsigned char data[0x6000];
@@ -3263,6 +3302,7 @@ int wl_game_alls(const wchar_t *exePath, const char **name, const char **title)
         for (int i = 0; i < IO4_LAMPS; i++)
             lampNames[i] = g_io4LampNames[i] ? wl_tr(g_io4LampNames[i]) : NULL;
         wl_outputs_name_lamps(WL_N("la carte d'E/S IO4 837-15257, via amdaemon"), lampNames, IO4_LAMPS);
+        wl_outputs_lamp_outputs(g_swdcLampOutputs, 1);
         // The cabinet the game plays, as its command line says (the launcher's -launch= from the
         // option CABINET, or one given by hand): the full cabinet's dashboard and LED board send
         // their own outputs too

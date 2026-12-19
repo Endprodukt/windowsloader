@@ -112,7 +112,8 @@ static void usage(void)
         "  --debug          start the game under the launcher as its debugger ([Launcher] DEBUG): the DLLs it loads,\n"
         "                   its errors and a crash, in <log>.debug.log, a minidump in <log>.crash.dmp\n"
         "  --agent          drive the game over stdin/stdout (linuxloader's agent protocol); messages go to stderr\n"
-        "  --controllers    with --agent: the controllers are read and get the force feedback too (opens vJoy)\n"
+        "  --controllers, --agent-inputs  with --agent: the controllers are read and get the force feedback\n"
+        "                   too (opens vJoy)\n"
         "  -c, --config <file>  settings file (default: windowsloader.ini next to this launcher, or the game's\n"
         "                   <short name>.ini beside it when there is one)\n"
         "  --set SECTION.KEY=VALUE  overrides one setting of the file, e.g. --set Display.ASPECT_RATIO=4:3_CROP\n"
@@ -129,6 +130,7 @@ static void usage(void)
         "                   information: a program with another CRC32 is played all the same, but for the\n"
         "                   games told by it: Raw Thrills' sdaemon.exe, Crazy Speed Arcade's Client_r.exe,\n"
         "                   Road Fighters 3D's jgt.dll)\n"
+        "  --version        the version, in one line: windowsloader <version> <edition> (<32|64>-bit)\n"
         "  -h, --help       this help\n"
         "\n"
         "A 32-bit game needs windowsloader.exe + windowsloader32.dll, a 64-bit game windowsloader64.exe +\n"
@@ -858,6 +860,35 @@ static void game_option_args(const wchar_t *gamePath, wchar_t *cmd, int argc, wc
     }
 }
 
+// A process running a program of that file name (path's last part, case ignored), from any folder:
+// AMAuthd's mutex has the same name whichever copy runs (another game's, another copy of this one).
+// Its id and, in where, its program's path when it can be read; 0 when none
+static DWORD program_running(const wchar_t *path, wchar_t *where, DWORD size)
+{
+    DWORD found = 0;
+    where[0] = 0;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE)
+        return 0;
+    const wchar_t *name = wcsrchr(path, L'\\');
+    name = name ? name + 1 : path;
+    PROCESSENTRY32W pe = {sizeof pe};
+    for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
+    {
+        if (_wcsicmp(pe.szExeFile, name))
+            continue;
+        found = pe.th32ProcessID;
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, found);
+        DWORD n = size;
+        if (!h || !QueryFullProcessImageNameW(h, 0, where, &n))
+            wcsncpy_s(where, size, pe.szExeFile, _TRUNCATE);
+        if (h)
+            CloseHandle(h);
+    }
+    CloseHandle(snap);
+    return found;
+}
+
 // The game's next companion from the table's entry *next on, in the table's order (*next then
 // past it); 0 when there are no more
 #define COMPANIONS 2
@@ -885,6 +916,20 @@ static int companion_of(const wchar_t *gamePath, const wchar_t *gameDir, const w
                 v++;
             if (!*v)
                 continue;
+            // Already running, started by something else (a cabinet's script): a second AMAuthd stops on
+            // its "AMAuthd" mutex with a message box left open (multiple start forbidden), so none is
+            // started. The game does not reach one started outside windowsloader (IAuth 0x80004002, the
+            // game offline, tried with Mario Kart DX 1.18): said here, to close it
+            wchar_t running[MAX_PATH];
+            DWORD pid = program_running(exe, running, MAX_PATH);
+            if (pid)
+            {
+                say("windowsloader: %s already runs (process %lu, %s), started outside windowsloader: not started again. The "
+                    "game does not reach it and stays offline: close it (or take it out of what starts it) for the game to be "
+                    "online\n",
+                    u8(g_companions[i].exe), pid, u8(running));
+                continue;
+            }
         }
         if (g_companions[i].inExeDir) // its own folder as its working folder: its settings' paths are from there
         {
@@ -1111,6 +1156,11 @@ int wmain(int argc, wchar_t **argv)
             usage();
             return 0;
         }
+        else if (!wcscmp(a, L"--version"))
+        {
+            say("windowsloader " WL_BUILD_VERSION " " WL_EDITION " (%d-bit)\n", WL_SELF_BITS);
+            return 0;
+        }
         else if (!wcscmp(a, L"--list-games"))
         {
             list_games();
@@ -1135,7 +1185,7 @@ int wmain(int argc, wchar_t **argv)
             g_quiet = 1;
         else if (!wcscmp(a, L"--debug"))
             debugArg = 1;
-        else if (!wcscmp(a, L"--controllers"))
+        else if (!wcscmp(a, L"--controllers") || !wcscmp(a, L"--agent-inputs")) // linuxloader's name
             controllers = 1;
         else if ((!wcscmp(a, L"-c") || !wcscmp(a, L"--config")) && hasValue)
             configArg = argv[++i];

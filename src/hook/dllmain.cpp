@@ -107,10 +107,10 @@ static void wl_init(void)
     // The settings once the game is known: its own <short name>.ini is read instead when there is one
     wl_settings_init();
     wl_files_write_dir(); // WRITE_DIR\<game>: its short name and the [Paths] keys known now
+    wl_ffb_settings(); // before the game's: its module may ask for a spring or a damper there, under their gains
     wl_game_settings();
     wl_vdev_settings();
     wl_display_load();
-    wl_ffb_settings();
     wl_outputs_init();
     wl_pause_init();
     wl_hooks_install_pending();

@@ -1411,6 +1411,14 @@ static HRESULT STDMETHODCALLTYPE hCreateDevice(IDirect3D9 *d3d, UINT adapter, D3
     wl_display_prepare(pp, focus);
     keep_tex0(NULL); // the previous device's texture let go
     HRESULT hr = oCreateDevice(d3d, adapter, type, focus, behavior, pp, out);
+    // agent mode, another program's full screen in front: asked again for about a second, the game's window in front
+    if (hr == D3DERR_NOTAVAILABLE && wl_display_agent_front(focus ? focus : pp->hDeviceWindow))
+        for (int i = 0; i < 10 && hr == D3DERR_NOTAVAILABLE; i++)
+        {
+            wl_display_agent_wait();
+            hr = oCreateDevice(d3d, adapter, type, focus, behavior, pp, out);
+            wl_log("CreateDevice asked again -> 0x%08lx", hr);
+        }
     if (SUCCEEDED(hr) && out)
         g_gameDev = *out;
     if (SUCCEEDED(hr))
@@ -1462,6 +1470,14 @@ static HRESULT STDMETHODCALLTYPE hCreateDeviceEx(IDirect3D9Ex *d3d, UINT adapter
     wl_display_prepare(pp, focus);
     keep_tex0(NULL);
     HRESULT hr = oCreateDeviceEx(d3d, adapter, type, focus, behavior, pp, mode, out);
+    // agent mode, another program's full screen in front: asked again for about a second, the game's window in front
+    if (hr == D3DERR_NOTAVAILABLE && wl_display_agent_front(focus ? focus : pp->hDeviceWindow))
+        for (int i = 0; i < 10 && hr == D3DERR_NOTAVAILABLE; i++)
+        {
+            wl_display_agent_wait();
+            hr = oCreateDeviceEx(d3d, adapter, type, focus, behavior, pp, mode, out);
+            wl_log("CreateDeviceEx asked again -> 0x%08lx", hr);
+        }
     if (SUCCEEDED(hr) && out)
         g_gameDev = *out;
     if (SUCCEEDED(hr))

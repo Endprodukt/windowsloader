@@ -49,6 +49,30 @@ game, is in [GAMES.md](GAMES.md); how to use it, in [README.md](README.md). The 
 - A text shown to the user is marked `wl_tr` or `WL_N`, then translated in `lang/en.po`.
 - A commit message says what changes for the user and why.
 
+### Name the outputs
+
+The same names as linuxloader's, so that BackForceFeeder finds them everywhere:
+
+- `Lamp` + the use, in CamelCase: `LampStart`, `LampView1`, `LampBoost`, `LampBrake`. `LampStart`, `LampView1` to
+  `LampView4` and `LampLeader` are Supermodel's names, not MAME's (`Start_lamp`); the others follow their style.
+- The same use has the same name in every game: the nitro's lamp is `LampBoost`.
+- Then the place, the colour or the number: `LampRingTop`, `LampSideRed`, `LampView2`. `L` and `R` for a side of the
+  cabinet: `LampDriverL`; a direction button's is `LampLeft`, `LampRight`. A single view button's is `LampView1`.
+  `LampLeader` is either of the driver's lamps.
+- What is not a lamp has no `Lamp`: `CoinMeter`.
+- `RawLamps` and `lampN` stay sent beside the names, unchanged: settings rely on them. A name once released does not
+  change either.
+- The value is 0 or 1; the brightness, where the game gives it, goes apart (`brightStart`), 0 to 255. The
+  lamp is 1 from half of it on, so that a fading one flashes (the same in linuxloader).
+- Name only what is known, from the game's output test or its code. Without a known use: the label of the game's test
+  (`LampRed1`), or `LampCabinet1` for a lamp of the cabinet. The rest stays `lampN`.
+- Taken in linuxloader, to use again for the same uses: `LampHead`, `LampKeypad`, `LampSeat`, `LampUp`, `LampDown`,
+  `LampLeft`, `LampRight`, `LampRed1` and `2`, `LampBlue1` and `2`, `LampSpeakerRed`, `Green` and `Blue`, `LampTailA`
+  and `B`, `LampTailpipe` (`White`, `Blue`), `LampIntrude`, `LampCabinet1` and `2`, `LampRing1` to `4`, `Lamp3D`,
+  `LampTunes`, `LampTopSpeaker`, `LampDashRed`, `Orange` and `Blue`, `LampTopRed`, `White` and `Blue`.
+- A lamp gets its name with `wl_outputs_lamp_outputs` (`outputs.h`), one that has a brightness with
+  `wl_outputs_declare_value` (as Super Bikes 2's); list the names in the game's sheet in GAMES.md.
+
 ### Have the code reviewed before each commit
 
 - A separate session, which did not write the code, reads the whole diff. It is given the diff and the
@@ -100,8 +124,7 @@ More in [README.md](README.md), "Build".
 
 ### To check next
 
-- D1GP Arcade, Valve Limit R, Wasteland Racers: the link without DirectPlay's NAT helper (good on Wacky Races
-  and Chase H.Q. 2).
+- D1GP Arcade, Valve Limit R, Wasteland Racers: the link without DirectPlay's NAT helper.
 - Mario Kart DX 1.18 and Initial D 6 to 8: a linked race played to its end.
 - Initial D and SWDC without a server: a whole race.
 - The picker, the Tab menu and the games at 320x240.
@@ -114,12 +137,7 @@ More in [README.md](README.md), "Build".
 - The picker's settings window offers 21:9 and sizes wider than 16:9 only to the games with a wide picture
   (wl_game_options_wide: The Fast and the Furious, Drift, SuperCars), and the internal resolution to every game (the menu knows which modules take it; the picker does not).
 - `[Launcher] SHOW_MISSING_GAMES` is not yet in the default `windowsloader.ini` text (display.cpp).
-- `[Outputs] OUTPUTS_MODE = WINDOWS`, MAME's Windows outputs (18/12/2026, linuxloader's 9b4629e): tried with a
-  test client of MAME's protocol on Sega Racing Classic (32 bits) and Initial D Zero (64 bits, amdaemon leaving
-  it to the game): the start and stop broadcasts, the registration, the values and their names, a late tool
-  getting every known value, the menu's off and on, NETWORK unchanged (TCP). Not yet tried: MAMEHooker itself,
-  the menu's list clicked in game (the agent has no command for it; the same restart as its box), the picker's
-  list on screen.
+- `[Outputs] OUTPUTS_MODE = WINDOWS`, MAME's Windows outputs: MAMEHooker with real lamps, and the menu's list clicked in game.
 - The picker's binding by pressing (17/12/2026): the Tab menu's binding page moved to `src/common/bindui.cpp`,
   drawn by both; controls.ini's syntax, defaults, player numbering and capture moved from controls.cpp to
   `src/common/controlsini.cpp`; the picker reads the controllers with SDL3 (`src/launcher/pads.cpp`) while its
@@ -133,6 +151,9 @@ More in [README.md](README.md), "Build".
 ### To finish
 
 - Raw Thrills games: the Tab menu, seen over Batman only, and the lamps, exported for Super Bikes 2 only.
+- The lamps' names (`LampStart`...): which lamp is which, to read in the test menus of Sonic, K.O. Drive, Initial D
+  6 to 8 and THE ARCADE, Storm Racer G, Mario Kart DX, Wangan Midnight, Battle Gear 4 and Tuned, D1GP Arcade,
+  Wacky Races, Road Fighters 3D and Thrill Drive 4: their number only until then.
 - Global VR games: the cabinet's menu and more than one race per start.
 - Thrill Drive 4: its link.
 
@@ -155,7 +176,7 @@ Bugs:
 
 Not checked:
 
-- Links with more than two real cabinets. Four were only tried on one PC, with SuperCars.
+- Links with more than two real cabinets.
 - `LINK = AUTO` on cabinets, for most games.
 - The real Sega card reader as a whole, and unplugging a reader during a game.
 - Serial passthrough with a real I/O or wheel board.
@@ -224,6 +245,8 @@ To decide:
   - Bug: a user's Fanatec wheel loses the force feedback after about 30 s. Cause unknown.
   - Limit: Test closes the game without opening the test program.
 - **K.O. Drive**
+  - Not checked: its title video on an Intel HD 4600, where the game stopped with an access violation (its copy of
+    the video's colour planes went past their textures; corrected).
   - Limit: the 1080P program keeps its 2D screens in a corner; use the original one.
 - **Initial D 6, 7, 8**
   - Bug: 7: CLEAN STOCKER and CLEAN ROLLER never end; View Change leaves them. It once went to the test menu by
@@ -272,7 +295,8 @@ To decide:
   - Not done: the card reader and the card dispenser.
 - **Valve Limit R**
   - Bug: a crash seen once at the first video, after a lost Direct3D device, which the game does not survive.
-  - Not checked: the strength of its force feedback.
+  - Not checked: the steering's direction in a race since it was turned the right way round; the strength of its
+    force feedback.
 - **Wacky Races**
   - Not checked: the wheel's calibration in the test menu; a coin's credit.
 
@@ -280,6 +304,8 @@ To decide:
 
 - **GTI Club**
   - Bug: a user finds the opponents too fast and going through walls. Nothing found in windowsloader.
+  - Not checked: the lamps since they are read in the game's memory (none was sent before, in LAMP CHECK nor in a
+    race: the game skips them without its board).
   - Not done: the coins. XACT must be registered on the PC.
   - Not checked: `WIDTH` and `HEIGHT`, the wheel's calibration.
 - **Thrill Drive 4**
@@ -300,6 +326,8 @@ To decide:
     confirm on the Intel PC.
   - Not checked: a race of four.
 - **Drift**
+  - Bug: a crash at its start, seen once: `sdaemon.exe+0x637c3`, while it draws its loading screen. Cause not
+    found: the log of that start is missing.
   - Seen in its switch test (3.03 copy, calibrated): no gear at the start, Gear3 / Gear1 give THREE / ONE,
     neutral once released; View1, Button2, Button3 light 1, 2, 3. Gear1..Gear4 also tried with a real
     4-speed H shifter in The Fast and the Furious, Drift and SuperCars. `FIRST_GEAR` (the lever in 1st at each
@@ -321,8 +349,8 @@ To decide:
     WinUSB I/O board and drives the wheel motor without PortTalk; its data files are those of 3.03. A port
     needs the envelope passed at run time, every address found again and the WinUSB board emulated.
 - **Super Bikes**
-  - Bug: a crash seen once while a track loads, `sdaemon.exe+0x74391`, the route object being absent. Not
-    reproduced in 12 starts. Next: Start at different moments of the loading, then without the second Start.
+  - Bug: a crash seen once while a track loads, `sdaemon.exe+0x74391`, the route object being absent. Next:
+    Start at different moments of the loading, then without the second Start.
 - **Super Bikes 2**
   - Not checked: the lamps on a cabinet; two of them never lit in the light test.
 - **SnoCross**
@@ -467,9 +495,12 @@ To decide:
     entered otherwise (a continue straight into the next race is fine, it keeps the choice) gets no effects
     until mode 0.
 - **All**
+  - Not checked: the restart after a reboot asked by the game (Cars: Test in its test menu): the game
+    is now ended with TerminateProcess, ExitProcess having left an access violation and a process that stayed.
   - Not done: the volume buttons are kept to the service menu in five games only (Dirty Drivin', The Fast and the
     Furious, Drift, Super Bikes and Super Bikes 2).
-  - Not checked: the card profiles on a cabinet.
+  - Not checked: the card profiles on a cabinet; `FIRST_GEAR` (The Fast and the Furious, Drift, SuperCars) in a
+    race played by hand.
   - Limit: Drift, SuperCars and Super Bikes 2 run at 47 to 58 frames/s in 1920x1080 on a Core i5-4590.
 
 ### Other makers
@@ -492,7 +523,8 @@ To decide:
   - Not checked: a real handlebar and the lamps.
   - Limit: FREE PLAY is saved only when the test menu is left by GAME MODE.
 - **NASCAR, Need for Speed Underground**
-  - Not checked: the end of a race, the wheel's direction.
+  - Not checked: the end of a NASCAR race, a race finished in time in Need for Speed (its end with the time run out
+    is), the wheel's direction.
   - Not done: the cabinet's menu, its database and its coins; the choice of track and car in Need for Speed.
   - Limit: NASCAR's fantasy tracks are refused by the race started alone.
 

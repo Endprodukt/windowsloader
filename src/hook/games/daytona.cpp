@@ -352,6 +352,7 @@ static void read_options(void)
 // The Model 2 lamps' byte (bits 2 to 7, as MAME names Daytona USA's), sent as it is in RawLamps, as
 // BackForceFeeder reads a Model 2 game's lamps (the latch's byte); lamp k its bit 7 - k, named here in that order
 static const char *g_lampNames[8] = {"Leader", "VR4 (green)", "VR3 (yellow)", "VR2 (blue)", "VR1 (red)", "Start", "-", "-"};
+static const char *const g_lampOutputs[8] = {"LampLeader", "LampView4", "LampView3", "LampView2", "LampView1", "LampStart", NULL, NULL};
 
 // The program's build, by its PE time stamp: the commands are read only from a known one
 static void find_build(void)
@@ -370,6 +371,7 @@ static void find_build(void)
     wl_log("motor: %s build %08lx, the drive board's command at +0x%lx", g_build->name, stamp, g_build->command);
     wl_outputs_declare_drive();
     wl_outputs_name_lamps(WL_N("la borne Model 2 (lampes)"), g_lampNames, 8);
+    wl_outputs_lamp_outputs(g_lampOutputs, 8);
     HANDLE t = CreateThread(NULL, 0, board_thread, NULL, 0, NULL);
     if (t)
         CloseHandle(t);

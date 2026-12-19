@@ -580,49 +580,55 @@ static unsigned char __cdecl motor_force(float f)
 }
 
 // ------------------------------------------------------------------------------
-// The lamps of The Fast and the Furious, its Drift and SuperCars, named as their Lamp Test menus
-// name them, sent to the network outputs (RawLamps: lamp0.. in the menu's order; as values, 0/1
-// or a light's brightness 0-255)
+// The lamps of The Fast and the Furious, its Drift and SuperCars, named in the menu as their Lamp
+// Test menus name them, sent to the outputs: RawLamps and lamp0.. in the menu's order, each lamp's
+// own name beside (LampView1..., NOTES.md "Name the outputs"). SuperCars' lights have a brightness:
+// brightView1... 0-255, their LampView1... 1 from half of it on, as Super Bikes 2's
 // ------------------------------------------------------------------------------
 
 struct RtLamp
 {
-    unsigned bit;      // the game's bit
-    const char *value; // the value's name (MAME's way)
-    const char *name;  // the menu's (WL_N)
+    unsigned bit;       // the game's bit
+    const char *lamp;   // its own output (LampStart)
+    const char *bright; // its brightness's (brightStart), NULL without one
+    const char *name;   // the menu's (WL_N)
 };
 
 static const RtLamp *g_lamps;
-static int g_lampCount, g_lampValue = -1;
+static int g_lampCount, g_lampLit[32], g_lampBright[32];
 static unsigned g_lampsSent = ~0u;
 
-static void lamps_declare(const RtLamp *lamps, int count, const char *board, const char *type)
+static void lamps_declare(const RtLamp *lamps, int count, const char *board)
 {
-    static const char *names[32];
+    static const char *names[32], *own[32];
     g_lamps = lamps;
-    g_lampCount = count;
     for (int i = 0; i < count; i++)
         names[i] = wl_tr(lamps[i].name);
     wl_outputs_name_lamps(board, names, count);
+    // On or off only: the lamp's own name is lamp<n>'s value. With a brightness: values of their own
     for (int i = 0; i < count; i++)
-    {
-        int n = wl_outputs_declare_value(lamps[i].value, type, names[i]);
-        if (!i)
-            g_lampValue = n;
-    }
+        own[i] = lamps[i].bright ? NULL : lamps[i].lamp;
+    wl_outputs_lamp_outputs(own, count);
+    for (int i = 0; i < count; i++)
+        g_lampLit[i] = lamps[i].bright ? wl_outputs_declare_value(lamps[i].lamp, "bit (0/1)", names[i]) : -1;
+    for (int i = 0; i < count; i++)
+        g_lampBright[i] = lamps[i].bright ? wl_outputs_declare_value(lamps[i].bright, wl_tr("intensité (0-255)"), names[i]) : -1;
+    g_lampCount = count; // lamps_set sends them from now on
 }
 
-// The game's lamp bits (mask), each lamp's brightness 0-255 (NULL: on or off, 1 lit)
+// The game's lamp bits (mask), each lamp's brightness 0-255 (NULL: on or off)
 static void lamps_set(unsigned mask, const int *bright)
 {
     unsigned bits = 0;
     for (int i = 0; i < g_lampCount; i++)
     {
-        int level = (mask & g_lamps[i].bit) ? (bright ? bright[i] : 1) : 0;
+        int level = (mask & g_lamps[i].bit) ? (bright ? bright[i] : 255) : 0;
         if (level > 0)
             bits |= 1u << i;
-        if (g_lampValue >= 0)
-            wl_outputs_value(g_lampValue + i, level);
+        if (g_lampBright[i] >= 0)
+            wl_outputs_value(g_lampBright[i], level);
+        if (g_lampLit[i] >= 0)
+            wl_outputs_value(g_lampLit[i], level >= 128);
     }
     if (bits != g_lampsSent)
     {
@@ -632,21 +638,21 @@ static void lamps_set(unsigned mask, const int *bright)
 }
 
 // The Fast and the Furious: its board's lamp byte (+0x86760, cdecl, sent to the JAMMA USB board,
-// absent here). Its Lamp Test: 1 0x80, 2 0x40, 3 0x20, Tunes 0x08, Start 0x10
+// absent here). Its Lamp Test: 1 0x80, 2 0x40, 3 0x20 (the view buttons 1 to 3), Tunes 0x08, Start 0x10
 static const Site FNF_LAMPS = {0x486760, {0x51, 0xa1, 0x28, 0x6b, 0x5b, 0x03, 0x85, 0xc0}, 8};
-static const RtLamp FNF_LAMP_LIST[] = {{0x80, "lamp_1", WL_N("Lampe 1 (1 Lamp)")},
-                                       {0x40, "lamp_2", WL_N("Lampe 2 (2 Lamp)")},
-                                       {0x20, "lamp_3", WL_N("Lampe 3 (3 Lamp)")},
-                                       {0x08, "tunes_lamp", WL_N("Lampe TUNES (Tunes Lamp)")},
-                                       {0x10, "start_lamp", WL_N("Lampe START (Start Lamp)")}};
+static const RtLamp FNF_LAMP_LIST[] = {{0x80, "LampView1", NULL, WL_N("Lampe 1 (1 Lamp)")},
+                                       {0x40, "LampView2", NULL, WL_N("Lampe 2 (2 Lamp)")},
+                                       {0x20, "LampView3", NULL, WL_N("Lampe 3 (3 Lamp)")},
+                                       {0x08, "LampTunes", NULL, WL_N("Lampe TUNES (Tunes Lamp)")},
+                                       {0x10, "LampStart", NULL, WL_N("Lampe START (Start Lamp)")}};
 // Drift: the same (+0xd9d40), the byte kept at 0x45b86be. Its Lamp Test: View1 0x80, View2 0x40,
 // View3 0x20, Start 0x08, Music 0x10
 static const Site DRIFT_LAMPS = {0x4d9d40, {0x8b, 0x0d, 0xb8, 0x86, 0x5b, 0x04, 0x8a, 0x44, 0x24, 0x04}, 10};
-static const RtLamp DRIFT_LAMP_LIST[] = {{0x80, "view1_lamp", WL_N("Lampe VIEW1 (View1 Lamp)")},
-                                         {0x40, "view2_lamp", WL_N("Lampe VIEW2 (View2 Lamp)")},
-                                         {0x20, "view3_lamp", WL_N("Lampe VIEW3 (View3 Lamp)")},
-                                         {0x08, "start_lamp", WL_N("Lampe START (Start Lamp)")},
-                                         {0x10, "music_lamp", WL_N("Lampe MUSIC (Music Lamp)")}};
+static const RtLamp DRIFT_LAMP_LIST[] = {{0x80, "LampView1", NULL, WL_N("Lampe VIEW1 (View1 Lamp)")},
+                                         {0x40, "LampView2", NULL, WL_N("Lampe VIEW2 (View2 Lamp)")},
+                                         {0x20, "LampView3", NULL, WL_N("Lampe VIEW3 (View3 Lamp)")},
+                                         {0x08, "LampStart", NULL, WL_N("Lampe START (Start Lamp)")},
+                                         {0x10, "LampTunes", NULL, WL_N("Lampe MUSIC (Music Lamp)")}};
 
 static void __cdecl jamma_lamps(unsigned char mask)
 {
@@ -666,9 +672,9 @@ static void jamma_lamps_install(void)
     }
     redirect(site->va, (void *)jamma_lamps, "board's lamps (to the outputs)");
     if (drift)
-        lamps_declare(DRIFT_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"), wl_tr("allumée (0 ou 1)"));
+        lamps_declare(DRIFT_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"));
     else
-        lamps_declare(FNF_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"), wl_tr("allumée (0 ou 1)"));
+        lamps_declare(FNF_LAMP_LIST, 5, WL_N("la carte JAMMA USB (lampes)"));
 }
 
 // ------------------------------------------------------------------------------
@@ -1360,14 +1366,22 @@ typedef unsigned(__cdecl *SetControlFn)(unsigned code, unsigned value);
 // Test: Start 0x1, Keypad 0x2, View1 0x4, View2 0x8, View3 0x10, Music 0x20, Top Speaker 0x40, Top
 // 0x80-0x200 (3), Leader 0x400, Seat 0x800, Seatback 0x1000, Pedestal 0x2000-0x8000 (3)
 static const RtLamp SC_LAMP_LIST[] = {
-    {0x4, "view1_lamp", WL_N("Lumière VIEW1 (View1 Light)")},     {0x8, "view2_lamp", WL_N("Lumière VIEW2 (View2 Light)")},
-    {0x10, "view3_lamp", WL_N("Lumière VIEW3 (View3 Light)")},    {0x1, "start_lamp", WL_N("Lumière START (Start Light)")},
-    {0x20, "music_lamp", WL_N("Lumière MUSIC (Music Light)")},    {0x80, "top1", WL_N("Lumière du haut 1 (Top Lights)")},
-    {0x100, "top2", WL_N("Lumière du haut 2 (Top Lights)")},      {0x200, "top3", WL_N("Lumière du haut 3 (Top Lights)")},
-    {0x400, "leader", WL_N("Lumière Leader (Leader Light)")},     {0x800, "seat", WL_N("Lumières du siège (Seat Lights)")},
-    {0x2000, "pedestal1", WL_N("Socle 1 (Pedestal Lights)")},     {0x4000, "pedestal2", WL_N("Socle 2 (Pedestal Lights)")},
-    {0x8000, "pedestal3", WL_N("Socle 3 (Pedestal Lights)")},     {0x40, "top_speaker", WL_N("Haut-parleur du haut (Top Speaker Lights)")},
-    {0x2, "keypad", WL_N("Clavier (Keypad Light)")},              {0x1000, "seatback", WL_N("Dossier (Seatback Lights)")}};
+    {0x4, "LampView1", "brightView1", WL_N("Lumière VIEW1 (View1 Light)")},
+    {0x8, "LampView2", "brightView2", WL_N("Lumière VIEW2 (View2 Light)")},
+    {0x10, "LampView3", "brightView3", WL_N("Lumière VIEW3 (View3 Light)")},
+    {0x1, "LampStart", "brightStart", WL_N("Lumière START (Start Light)")},
+    {0x20, "LampTunes", "brightTunes", WL_N("Lumière MUSIC (Music Light)")},
+    {0x80, "LampTop1", "brightTop1", WL_N("Lumière du haut 1 (Top Lights)")},
+    {0x100, "LampTop2", "brightTop2", WL_N("Lumière du haut 2 (Top Lights)")},
+    {0x200, "LampTop3", "brightTop3", WL_N("Lumière du haut 3 (Top Lights)")},
+    {0x400, "LampLeader", "brightLeader", WL_N("Lumière Leader (Leader Light)")},
+    {0x800, "LampSeat", "brightSeat", WL_N("Lumières du siège (Seat Lights)")},
+    {0x2000, "LampPedestal1", "brightPedestal1", WL_N("Socle 1 (Pedestal Lights)")},
+    {0x4000, "LampPedestal2", "brightPedestal2", WL_N("Socle 2 (Pedestal Lights)")},
+    {0x8000, "LampPedestal3", "brightPedestal3", WL_N("Socle 3 (Pedestal Lights)")},
+    {0x40, "LampTopSpeaker", "brightTopSpeaker", WL_N("Haut-parleur du haut (Top Speaker Lights)")},
+    {0x2, "LampKeypad", "brightKeypad", WL_N("Clavier (Keypad Light)")},
+    {0x1000, "LampSeatback", "brightSeatback", WL_N("Dossier (Seatback Lights)")}};
 static volatile LONG g_scLightMask, g_scBright[16];
 static volatile LONG g_scBrightKnown; // the lights given a brightness
 
@@ -1594,7 +1608,7 @@ static int install_supercars(void)
     redirect(SC_FFB.va, (void *)sc_force, "force board's force");
     sc_resolution();
     if (wl_hook_code(at(SC_SET_CONTROL.va), (void *)sc_set_control, (void **)&oScSet, "SetControl (its lights, to the outputs)"))
-        lamps_declare(SC_LAMP_LIST, 16, WL_N("la carte H2O USB, SetControl (lumières)"), wl_tr("intensité (0-255)"));
+        lamps_declare(SC_LAMP_LIST, 16, WL_N("la carte H2O USB, SetControl (lumières)"));
     CloseHandle(CreateThread(NULL, 0, sc_thread, NULL, 0, NULL));
     wl_inputs_set_table(g_scInputs, SC_COUNT);
     wl_game_set_boards("Controls on Raw Thrills H2O USB board (the game's SetControl called)",
@@ -1828,12 +1842,16 @@ static unsigned char g_sb2Held[256];
 // LedDisplay_Update (+0xee890): that board absent, the game's update stopped for good after its
 // first failure (0x8e2b8c 2, "disconnected"): the update taken here, the lights sent to the network
 // outputs (RawLamps: lamp0..lamp15 the mask's lights lit, lamp16..lamp19 the bars with an LED lit;
-// as values, the lights' brightness and the bars' share of LEDs lit, 0-255)
+// as values, the lights' brightness and the bars' share of LEDs lit, 0-255; LampStart...: a light
+// from half its brightness on, so that a fading one flashes, a bar with an LED lit)
 static volatile LONG g_sb2LightMask, g_sb2Bright[16];
-static int g_sb2Value = -1;
+static int g_sb2Value = -1, g_sb2Lit[16]; // the values' numbers; g_sb2Lit's: the named lights only
 static const char *const g_sb2ValueNames[20] = {"start_lamp", "light1",    "view_lamp", "light3", "plate", "tunes_lamp", "leader",
                                                 "top1",       "top2",      "top3",      "dash1",  "sub1",  "sub2",       "sub3",
                                                 "dash2",      "dash3",     "speedo",    "brake",  "tailpipe1", "tailpipe2"};
+static const char *const g_sb2LampOutputs[20] = {"LampStart", NULL,        "LampView1", NULL,        "LampPlate", "LampTunes",  "LampLeader",
+                                                "LampTop1",  "LampTop2",  "LampTop3",  "LampDash1", "LampSub1",  "LampSub2",   "LampSub3",
+                                                "LampDash2", "LampDash3", "LampSpeedo", "LampBrake", "LampTailpipe1", "LampTailpipe2"};
 static const struct
 {
     unsigned va;
@@ -1859,7 +1877,12 @@ static int __cdecl sb2_led_update(void)
         if (lit)
             bits |= 1u << i;
         if (g_sb2Value >= 0)
-            wl_outputs_value(g_sb2Value + i, lit ? (int)(g_sb2Bright[i] >> 4) : 0);
+        {
+            int bright = lit ? (int)(g_sb2Bright[i] >> 4) : 0;
+            wl_outputs_value(g_sb2Value + i, bright);
+            if (g_sb2LampOutputs[i])
+                wl_outputs_value(g_sb2Lit[i], bright >= 128);
+        }
     }
     for (int i = 0; i < 4; i++)
     {
@@ -1889,6 +1912,13 @@ static void sb2_declare_lights(void)
     for (int i = 0; i < 20; i++)
         names[i] = wl_tr(lamps[i]);
     wl_outputs_name_lamps(WL_N("la carte LED série (LedDisplay)"), names, 20);
+    static const char *bars[20]; // the lights' own names have their own values below
+    for (int i = 16; i < 20; i++)
+        bars[i] = g_sb2LampOutputs[i];
+    wl_outputs_lamp_outputs(bars, 20);
+    for (int i = 0; i < 16; i++)
+        if (g_sb2LampOutputs[i])
+            g_sb2Lit[i] = wl_outputs_declare_value(g_sb2LampOutputs[i], "bit (0/1)", names[i]);
     for (int i = 0; i < 20; i++)
     {
         int n = wl_outputs_declare_value(g_sb2ValueNames[i], i < 16 ? wl_tr("intensité (0-255)") : wl_tr("part des LED allumées (0-255)"), names[i]);
@@ -2925,7 +2955,7 @@ static void __cdecl rt_reboot(void)
 {
     wl_log("rawthrills: %s: the game reboots its cabinet (its reboot removed in this copy); it ends here, the launcher starts it again",
            g_title);
-    ExitProcess(WL_EXIT_REBOOT);
+    wl_system_reboot();
 }
 
 // The games look for a window of theirs already open (EnumWindows, The Fast and the Furious's

@@ -57,10 +57,25 @@ struct WlFfbEffects
 };
 void wl_ffb_get_effects(WlFfbEffects *e, unsigned *serial); // serial may be NULL
 
+// What a change of the agent's journal is about, in linuxloader's names: the constant force, the
+// spring's stiffness ("selfcenter"), the damper, the vibration ("vibrate"), the spring's centre
+enum WlFfbEffect
+{
+    WL_FFB_CONSTANT,
+    WL_FFB_SELFCENTER,
+    WL_FFB_DAMPER,
+    WL_FFB_VIBRATE,
+    WL_FFB_CENTRE,
+    WL_FFB_EFFECTS
+};
+extern const char *const wl_ffb_effect_names[WL_FFB_EFFECTS];
+
 struct WlFfbEvent
 {
     unsigned frame;
-    double force;
+    int effect; // WlFfbEffect
+    double force; // its new value: the constant -1..1 (> 0 pushing left), the stiffness -1..1, the damper
+                  // and the vibration 0..1, the centre -1..1 (> 0 to the left, as the agent's axis)
 };
 
 // The changes since the last call, oldest first (the agent's "ffb")

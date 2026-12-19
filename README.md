@@ -112,6 +112,7 @@ windowsloader [options] <game.exe> [game arguments...]
 | `--write-dir <folder>`, `--seed-dir <folder>` | See [Write folder](#write-folder) |
 | `--log <file>`, `--quiet`, `--debug` | See [When something goes wrong](#when-something-goes-wrong) |
 | `--list-games` | The known games: short name, version, program, CRC32 |
+| `--version` | One line, for example `windowsloader 0.1.0-20261217-1-njz3 FFB Edition (32-bit)` |
 
 `--help` gives the others, for tests and automation. Road Fighters 3D is a DLL: give `jgt.dll` as the game.
 
@@ -266,10 +267,12 @@ never replaced.
 
 `[Outputs] OUTPUTS_NETWORK = true`, or the menu's "Sorties réseau" page, sends the lamps and the drive board's
 commands to BackForceFeeder or MAMEHooker, with MAME's protocol: TCP port 8000 (`OUTPUTS_NETWORK_PORT`),
-announced on UDP 8001 (`OUTPUTS_NETWORK_UDP_PORT`). The menu's page lists the values the running game sends;
+announced on UDP 8001 (`OUTPUTS_NETWORK_UDP_PORT`). The lamps that are known
+have a name (`LampStart`, `LampView1`, `LampBrake`...), sent beside what was sent before: their number
+(`lamp5`) and the whole byte (`RawLamps`), or the game's own value. The menu's page lists the values the running game sends;
 [GAMES.md](GAMES.md) gives them for each game.
 
-`OUTPUTS_MODE = WINDOWS` (the list under the box, in the menu and the picker's settings) sends the same values
+`OUTPUTS_MODE = WINDOWS` (the list under the menu's box) sends the same values
 instead as MAME's Windows version does, for older tools that read only those (MAMEHooker...), as linuxloader's
 Windows version does: a hidden `MAMEOutput` window, `MAMEOutputStart`/`MAMEOutputStop` broadcast, each value by
 `MAMEOutputUpdateState` to the tools registered (`MAMEOutputRegister`), its name by `MAMEOutputGetIDString`

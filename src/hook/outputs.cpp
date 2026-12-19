@@ -20,7 +20,8 @@
 //  - one UDP datagram "mame_start = <game>\rtcp = <port>\r" to 127.0.0.1:OUTPUTS_NETWORK_UDP_PORT
 //    (8001) at start, 0 for none;
 //  - "mame_stop = 1\r" when the game ends.
-// The values: RawLamps (RawLamps1...) and lamp<n>, the JVS general purpose outputs; RawDrive, the
+// The values: RawLamps (RawLamps1...) and lamp<n>, the JVS general purpose outputs, those whose
+// lamp is known with a name of their own too (LampStart, wl_outputs_lamp_outputs); RawDrive, the
 // bytes the game sends to a Sega drive board, in order. The other boards' force (wl_ffb_set) is
 // sent as the Sega servo board's frames, as linuxloader does for Dead Heat's and Gaelco's boards:
 // 80 00 01 (effects on), 81 7F 7F (no cap), 83 7F 00 (full gain) once, then 84 the torque, centred
@@ -72,6 +73,7 @@ static int g_lampOutputs;  // declared: the JVS board's general purpose outputs
 static int g_driveDeclared; // declared: a Sega drive board's own bytes
 static const char *g_lampBoard = WL_N("la carte JVS"); // translated in the menu's list (lang.h)
 static const char *const *g_lampNames;
+static const char *g_lampOwn[OUT_GPO_BYTES * 8]; // their own outputs (wl_outputs_lamp_outputs), by lamp<n>
 static int g_lampNameCount; // the names given: a JVS board may declare more outputs (Sega Racing Classic: 20, 14 names)
 
 // The game's own values (wl_outputs_declare_value)
@@ -147,6 +149,12 @@ static void lamp_name(int byteIndex, int bit, char *name, size_t size)
     snprintf(name, size, "lamp%d", byteIndex * 8 + (7 - bit));
 }
 
+// The same lamp's own output (LampStart), NULL without one
+static const char *lamp_own(int byteIndex, int bit)
+{
+    return g_lampOwn[byteIndex * 8 + (7 - bit)];
+}
+
 // Every known value, for a client that just connected (under g_lock)
 static size_t build_state(char *out, size_t size)
 {
@@ -167,6 +175,10 @@ static size_t build_state(char *out, size_t size)
         {
             lamp_name(i, bit, name, sizeof name);
             n = snprintf(out + used, size - used, "%s = %d\r", name, (g_gpo[i] >> bit) & 1);
+            if (n > 0)
+                used += (size_t)n;
+            const char *own = lamp_own(i, bit);
+            n = own && used < size ? snprintf(out + used, size - used, "%s = %d\r", own, (g_gpo[i] >> bit) & 1) : 0;
             if (n > 0)
                 used += (size_t)n;
         }
@@ -431,6 +443,17 @@ static int win_name_id(const char *name)
     return ++g_winNameCount;
 }
 
+// The clients whose window is gone (a tool that crashed or was killed, never unregistered) dropped
+static void win_drop_gone(void)
+{
+    for (int i = 0; i < g_winClientCount; i++)
+        if (!IsWindow(g_winClients[i].hwnd))
+        {
+            g_winClients[i--] = g_winClients[--g_winClientCount];
+            wl_log("outputs: a Windows client's window is gone: dropped");
+        }
+}
+
 // Lines "name = value\r" as MAMEOutputUpdateState, to one client or (only NULL) to all; mame_start
 // and mame_stop are the window's broadcasts instead
 static void win_send_lines(const char *lines, size_t length, HWND only)
@@ -489,6 +512,7 @@ static LRESULT CALLBACK win_output_proc(HWND hwnd, UINT message, WPARAM wparam, 
     if (message == g_omRegister && message)
     {
         HWND client = (HWND)wparam;
+        win_drop_gone();
         int known = 0;
         for (int i = 0; i < g_winClientCount; i++)
             known |= g_winClients[i].hwnd == client && g_winClients[i].id == lparam;
@@ -499,6 +523,8 @@ static LRESULT CALLBACK win_output_proc(HWND hwnd, UINT message, WPARAM wparam, 
             g_winClientCount++;
             wl_log("outputs: a Windows client registered");
         }
+        else if (!known)
+            wl_log("outputs: %d Windows clients already: one more not registered (given the state only)", OUT_CLIENTS);
         char state[8192];
         EnterCriticalSection(&g_lock);
         size_t length = build_state(state, sizeof state);
@@ -575,6 +601,7 @@ static DWORD WINAPI window_thread(LPVOID)
         }
         int stop;
         size_t length = take_pending(&batch, &batchSize, &stop);
+        win_drop_gone(); // also for the menu's count
         if (length)
             win_send_lines(batch, length, NULL);
         InterlockedExchange(&g_clientCount, g_winClientCount);
@@ -743,6 +770,8 @@ void wl_outputs_gpo(int byteIndex, unsigned char value)
             {
                 lamp_name(byteIndex, bit, name, sizeof name);
                 pending_line(name, (value >> bit) & 1);
+                if (lamp_own(byteIndex, bit))
+                    pending_line(lamp_own(byteIndex, bit), (value >> bit) & 1);
             }
     }
     LeaveCriticalSection(&g_lock);
@@ -832,6 +861,12 @@ void wl_outputs_name_lamps(const char *board, const char *const *names, int coun
     g_lampNames = names;
     g_lampNameCount = names ? count : 0;
     wl_outputs_declare_lamps(count);
+}
+
+void wl_outputs_lamp_outputs(const char *const *names, int count)
+{
+    for (int i = 0; i < count && i < OUT_GPO_BYTES * 8; i++)
+        g_lampOwn[i] = names[i];
 }
 
 void wl_outputs_lamps(unsigned bits, int count)
@@ -924,6 +959,8 @@ int wl_outputs_list(WlOutputInfo *out, int max)
         else
             snprintf(about, sizeof about, wl_tr("Sortie %d de %s (une lampe)"), k + 1, board);
         list_add(out, max, &n, name, "bit (0/1)", about, g_gpoKnown[i], (g_gpo[i] >> bit) & 1);
+        if (lamp_own(i, bit)) // the same lamp's own output, after its number's
+            list_add(out, max, &n, lamp_own(i, bit), "bit (0/1)", about, g_gpoKnown[i], (g_gpo[i] >> bit) & 1);
     }
     // The drive board: the game's own bytes, or the servo board's frames made from the force
     if (g_driveDeclared)

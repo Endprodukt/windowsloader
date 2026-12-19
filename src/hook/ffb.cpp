@@ -31,6 +31,26 @@ static int g_first, g_count;
 // The gains of the four kinds of effect, 1 for 100 %
 static double g_gainConstant = 1, g_gainSpring = 1, g_gainDamper = 1, g_gainSine = 1;
 
+const char *const wl_ffb_effect_names[WL_FFB_EFFECTS] = {"constant", "selfcenter", "damper", "vibrate", "centre"};
+
+// Under g_lock: one change for the agent's journal, the oldest dropped when it is full; a change
+// smaller than 0.0005 from the last one journaled is left out, as linuxloader does
+static void journal(int effect, double value)
+{
+    static double last[WL_FFB_EFFECTS];
+    if (value - last[effect] < 0.0005 && last[effect] - value < 0.0005)
+        return;
+    last[effect] = value;
+    WlFfbEvent *e = &g_events[(g_first + g_count) % FFB_EVENTS];
+    e->frame = wl_d3d9_frames();
+    e->effect = effect;
+    e->force = value;
+    if (g_count < FFB_EVENTS)
+        g_count++;
+    else
+        g_first = (g_first + 1) % FFB_EVENTS;
+}
+
 static double read_gain(const char *key)
 {
     int v = wl_settings_get_int("ForceFeedback", key, 100);
@@ -70,13 +90,7 @@ static void set_force(double force)
     {
         g_force = force;
         g_serial++;
-        WlFfbEvent *e = &g_events[(g_first + g_count) % FFB_EVENTS];
-        e->frame = wl_d3d9_frames();
-        e->force = force;
-        if (g_count < FFB_EVENTS)
-            g_count++;
-        else
-            g_first = (g_first + 1) % FFB_EVENTS;
+        journal(WL_FFB_CONSTANT, force);
     }
     ReleaseSRWLockExclusive(&g_lock);
     wl_outputs_force(force); // as the servo board's frames, for BackForceFeeder ([Outputs] OUTPUTS_NETWORK)
@@ -105,6 +119,14 @@ static void effects_changed(const WlFfbEffects *e)
 {
     if (memcmp(e, &g_effects, sizeof *e))
     {
+        if (e->spring != g_effects.spring)
+            journal(WL_FFB_SELFCENTER, e->spring);
+        if (e->damper != g_effects.damper)
+            journal(WL_FFB_DAMPER, e->damper);
+        if (e->vibration != g_effects.vibration)
+            journal(WL_FFB_VIBRATE, e->vibration);
+        if (e->springCentre != g_effects.springCentre)
+            journal(WL_FFB_CENTRE, e->springCentre);
         g_effects = *e;
         g_effectsSerial++;
         static int logged;

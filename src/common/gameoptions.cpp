@@ -467,6 +467,7 @@ static const WlGameOption g_ssasrOptions[] = {
     {"FREE_PLAY", WL_N("Jeu gratuit"),
      WL_N("Décoché : une partie par pièce. Le menu de test du jeu n'a pas ce réglage (c'est celui du système de la borne qui l'a)."),
      WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},
+    WL_SERVOBOARD_OPTIONS("100"),
     {"CABINET", WL_N("Numéro de la borne (link)"),
      WL_N("Sa place dans le link, chaque borne la sienne ; 0 : trouvée par l'adresse du PC dans LINK (la liste des adresses des bornes, "
           "dans le fichier). Le CABINET ID du menu de test du jeu doit être le même."),
@@ -491,6 +492,7 @@ static const WlGameOption g_srcOptions[] = {
      WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},
 };
 static const WlGameOption g_kodriveOptions[] = {
+    WL_SERVOBOARD_OPTIONS("100"),
     {"CABINET", WL_N("Numéro de la borne (link)"),
      WL_N("Sa place dans le link, chaque borne la sienne ; 0 : trouvée par l'adresse du PC dans LINK (la liste des adresses des bornes, "
           "dans le fichier). La borne 1 mène la course."),
@@ -550,6 +552,12 @@ static const WlGameOption g_srgOptions[] = {
 // told as it is, they filled 71% of the picture in a corner (1360/1920). Always 1360x768
 static const WlGameOption g_crazyspeedOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
+    {"FFB_CENTERING", WL_N("Ressort de centrage (%)"),
+     WL_N("Un ressort joué par le volant lui-même, qui le ramène au centre ; le jeu n'en a pas. 0 : aucun."), WL_OPTION_INT, NULL, 0, 100,
+     "50", 0, NULL},
+    {"FFB_DAMPER", WL_N("Amortisseur du volant (%)"),
+     WL_N("Un amortisseur joué par le volant lui-même, contre sa vitesse : à monter si le ressort fait osciller le volant. 0 : aucun."),
+     WL_OPTION_INT, NULL, 0, 100, "0", 0, NULL},
     LINK_OPTION(8),
 };
 static const WlGameOption g_crazyrideOptions[] = {

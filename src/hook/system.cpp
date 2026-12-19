@@ -553,6 +553,7 @@ static BOOL WINAPI hShellExecuteExW(SHELLEXECUTEINFOW *info)
 
 // Shutdown, restart, sleep: never from a game running on someone's PC. A game that reboots its
 // cabinet to take its new settings (wl_system_reboot_restarts) ends, and the launcher starts it again
+// (wl_system_reboot)
 static int g_rebootRestarts;
 static volatile LONG g_exitCode;
 
@@ -566,13 +567,21 @@ void wl_system_exit_code(unsigned code)
     InterlockedExchange(&g_exitCode, (LONG)code);
 }
 
+// Ended as the cabinet's Windows does at its forced reboot, at once: ExitProcess ran the game's and its
+// DLLs' end, which it never goes through there (Cars: an access violation in ntdll.dll while they
+// were unloaded, the process left standing behind Windows' error box, never started again)
+void wl_system_reboot(void)
+{
+    TerminateProcess(GetCurrentProcess(), WL_EXIT_REBOOT); // hTerminateProcess: the wheel's effects and the outputs stopped
+}
+
 static BOOL(WINAPI *oExitWindowsEx)(UINT, DWORD);
 static BOOL WINAPI hExitWindowsEx(UINT flags, DWORD reason)
 {
     if (g_rebootRestarts && (flags & EWX_REBOOT))
     {
         wl_log("ExitWindowsEx(0x%x): the game reboots its cabinet; it ends here, the launcher starts it again", flags);
-        ExitProcess(WL_EXIT_REBOOT);
+        wl_system_reboot();
     }
     wl_log("ExitWindowsEx(0x%x) refused", flags);
     return TRUE;

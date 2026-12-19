@@ -194,9 +194,11 @@ enum
     OUT_SELECT_LAMP,
     OUT_VIBRATION,
     OUT_MOTOR,
+    OUT_LAMP_START,  // the same as start_lamp and select_lamp, under the names the other games' lamps have
+    OUT_LAMP_SELECT,
     OUT_COUNT
 };
-static int g_out[OUT_COUNT] = {-1, -1, -1, -1, -1};
+static int g_out[OUT_COUNT] = {-1, -1, -1, -1, -1, -1, -1};
 
 static void out(int which, int value)
 {
@@ -236,6 +238,7 @@ static void(__fastcall *ostartLamp)(void *, void *, int);
 static void __fastcall hstartLamp(void *self, void *, int on)
 {
     out(OUT_START_LAMP, on ? 1 : 0);
+    out(OUT_LAMP_START, on ? 1 : 0);
     ostartLamp(self, NULL, on);
 }
 
@@ -243,6 +246,7 @@ static void(__fastcall *oselectLamp)(void *, void *, int);
 static void __fastcall hselectLamp(void *self, void *, int on)
 {
     out(OUT_SELECT_LAMP, on ? 1 : 0);
+    out(OUT_LAMP_SELECT, on ? 1 : 0);
     oselectLamp(self, NULL, on);
 }
 
@@ -277,6 +281,8 @@ int wl_game_uniana(const wchar_t *exePath, const char **name, const char **title
                                                     wl_tr("Vibration du guidon (3 : au repos, la valeur de la bibliothèque)"));
     g_out[OUT_MOTOR] = wl_outputs_declare_value("handlebar_motor", wl_tr("nombre (0, 10-23)"),
                                                 wl_tr("Moteur du guidon : 0 aucun, impair guidon à droite, pair à gauche, plus fort en montant"));
+    g_out[OUT_LAMP_START] = wl_outputs_declare_value("LampStart", "bit (0/1)", wl_tr("Lumière du bouton Start"));
+    g_out[OUT_LAMP_SELECT] = wl_outputs_declare_value("LampSelect", "bit (0/1)", wl_tr("Lumières des boutons de choix (gauche, droite)"));
     wl_hooks_add(g_xioHooks, sizeof g_xioHooks / sizeof g_xioHooks[0]);
     MEMORY_BASIC_INFORMATION mi;
     if (VirtualQuery((const void *)FE_CALIBRATE, &mi, sizeof mi) && mi.State == MEM_COMMIT && !(mi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) &&

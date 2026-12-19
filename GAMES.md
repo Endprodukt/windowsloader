@@ -22,6 +22,10 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
   says otherwise.
 - **Link settings**, for all games: the same `LINK = address,address` line on every PC, cabinet 1 first,
   or `LINK = AUTO` where the sheet allows it. `OFF` or empty: alone.
+- **Lamps and outputs**: the names sent on the network (README.md). A lamp that is known has a name, the same
+  from game to game: `LampStart`, `LampView1` (the only view button's too) to `LampView4`, `LampLeader`,
+  `LampBrake`, `LampBoost`... 0 or 1. It comes beside its number, `lamp<n>`, and the whole byte, `RawLamps`,
+  or beside the game's own value (such as `start_lamp`): nothing to change in a setup that reads those. A lamp not known yet has its number only.
 - **Server**: what a server on the Internet or on the local network brings. No server address is set by
   default.
 
@@ -209,8 +213,9 @@ known `d1a.exe`.
   link starts: start them together. Raced with two real cabinets, their test menus set by hand at the time.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the drive board); `RawLamps` VR4, VR2, Leader, VR3, VR1, Start;
-`RawLamps1` the rear and woofer LEDs (blue, green, red each).
+**Lamps and outputs**: `RawDrive` (the drive board); `RawLamps`, with `LampView4`, `LampView2`, `LampLeader`,
+`LampView3`, `LampView1`, `LampStart` (`lamp0` to `lamp5`); `RawLamps1`, with `LampRearBlue`, `LampRearGreen`,
+`LampRearRed`, `LampWooferBlue`, `LampWooferGreen`, `LampWooferRed` (`lamp10` to `lamp15`).
 
 **Known limits**
 - Motor, lamps and automatic link assignments: the known `d1a.exe` only.
@@ -278,8 +283,9 @@ program of another build, only `PORT` works.
 
 Online: none.
 
-**Lamps and outputs**: `RawLamps`, the Model 2 lamp byte as the game makes it, with `lamp0` Leader, `lamp1`
-VR4, `lamp2` VR3, `lamp3` VR2, `lamp4` VR1, `lamp5` Start; `RawDrive`, the drive board.
+**Lamps and outputs**: `RawLamps`, the Model 2 lamp byte as the game makes it, with `LampLeader`,
+`LampView4`, `LampView3`, `LampView2`, `LampView1`, `LampStart` (`lamp0` to `lamp5`); `RawDrive`, the drive
+board.
 
 **Known limits**:
 
@@ -488,6 +494,8 @@ Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x72
 | Option | Values (default) | What it does |
 |---|---|---|
 | `FREE_PLAY` | true, false (true) | Free play; false: one game a coin |
+| `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
+| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
 | `CABINET` | 0 to 8 (0) | Number in the link; 0: from the PC's address in `LINK` |
 | `VIRTUAL_DISPLAY` | `AUTO`, `<width>x<height>`, `OFF` (`AUTO`) | Screen size told to the game; `AUTO`: 1280x720 when the real screen is smaller |
 | `LINK` | empty, `AUTO`, addresses (empty) | The linked PCs, cabinet 1 first; in the file, not in the menu's table |
@@ -508,7 +516,8 @@ Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x72
 Read from an emulated JVS board through the `mxjvs` driver (COM4 for `gametest.exe`). No key section of its
 own.
 
-**Force feedback**: computed by the game, for a Sega servoboard, emulated. No option of its own: the general settings apply.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
+strength.
 
 **Link**
 - Local: up to 8 cabinets, UDP 47616, 47872 (broadcast) and 48879 (presence), on the game's network
@@ -535,6 +544,8 @@ Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B05
 
 | Option | Values (default) | What it does |
 |---|---|---|
+| `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
+| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
 | `CABINET` | 0 to 6 (0) | Number in the link; 0: from the PC's address in `LINK`. Cabinet 1 leads the race |
 | `LINK` | empty, `AUTO`, addresses (empty) | The linked PCs, cabinet 1 first; in the file, not in the menu's table |
 
@@ -553,7 +564,8 @@ Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B05
 Read from an emulated JVS board through the `mxjvs` driver (COM4 for `TestMode.exe`). No key section of its
 own.
 
-**Force feedback**: computed by the game, for a Sega servoboard, emulated. No option of its own: the general settings apply.
+**Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
+strength.
 
 **Link**
 - Local: 2 to 6 cabinets, UDP 11882, on the game's network 192.168.99.k translated to the PCs of `LINK` (the
@@ -605,8 +617,9 @@ own.
 
 **Link**: None. The game is for two players on one cabinet. Online: none.
 
-**Lamps and outputs**: the JVS board's outputs as `RawLamps`: the lamps of the course, firework, horn, wiper
-and view buttons, and the coin blocker.
+**Lamps and outputs**: the JVS board's outputs as `RawLamps` and `RawLamps1`: `vibration` (`lamp5`),
+`LampCourse1` to `LampCourse4`, `LampFirework`, `LampHorn`, `LampWiper`, `LampView1` (`lamp6` to `lamp13`);
+`lamp0` is the coin blocker.
 
 **Known limits**
 - A game played on a real cabinet, with its wheel, is not recorded.
@@ -648,12 +661,22 @@ its end. The player's card was checked on a PC.
 | Test | `Test` | button | Test menu (a press is made at least 2.5 s long) |
 | Coin | `P1_Coin` | button | Coin |
 | ViewChange | `ViewChange` | button | Changes the view |
-| ShiftUp, ShiftDown | `GearUp`, `GearDown` | buttons | Shift lever pushed up, down |
-| ShiftLeft, ShiftRight | `ShiftLeft`, `ShiftRight` | buttons | Shift lever pushed left, right |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
+| GearUp, GearDown | `GearUp`, `GearDown` | buttons | The shift lever pushed up (gear up) or pulled down (gear down) while held |
+| LeverUp, LeverDown | `LeverUp`, `LeverDown` | buttons | The same, for a real lever on an encoder; none by default |
+| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | An H shifter, held: the game's manual gearbox engages that gear |
+| Card | `P1_Card` | button | The emulated card in and out (Insert by default) |
 
 Read from an emulated JVS board (837-14572: COM4 for 6 AA, the `mxjvs` driver for 7 AAX and 8 Infinity). The
-emulated card goes in with the Insert key, which is fixed: it is not a `controls.ini` action. No key section
-of their own.
+lever is sequential: the games read only its up and down switches, on player 2's bits 13 and 12 (their test
+menu's GEAR POSITION shows UP, DOWN or N); the menus' buttons are player 1's bits 13 to 10. A held `Gear1`
+to `Gear6` is written into the car's gear by the game's manual gearbox itself (6 AA +0x16e91c, 7 AAX +0x180a7b,
+8 Infinity +0x6dbf60), up to the car's top gear (6th is 5th on a 5-speed), each frame it is held: the car is in
+the lever's gear whatever gear the race started in (story races start rolling, in 4th or 5th). Let go
+(neutral), the car keeps its gear: the games' MT has no neutral. Only in MT: in AT the game shifts itself.
+Where that code is not found (another build, Initial D 6's packed program), windowsloader counts the gear from
+1st and sends as many pushes or pulls as there are gears to the one chosen. The games' own DirectInput reading of the PC's wheels, pads and
+keyboard is hidden: each control reaches them once, through the JVS board. No key section of their own.
 
 **Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
 strength.
@@ -719,13 +742,15 @@ guest on a PC and start without a server on real cabinets; 2.30's in-store battl
 | Service | `P1_Service` | button | Service button; next line in the test menu |
 | Start | `P1_Start` | button | Start |
 | ViewChange | `ViewChange` | button | Changes the view |
-| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight` | buttons | Move in the menus |
-| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
+| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter, held: all let go, neutral |
 | GearUp, GearDown | `GearUp`, `GearDown` | buttons | Sequential shift, turned into the H shifter's gears (0 to 6) |
+| Card | `P1_Card` | button | The emulated card held on the reader (Insert by default) |
 
 Read by amdaemon from an emulated JVS board (837-14572, `mxjvs` driver); the inputs go from the game's process
-to it. The emulated card is held on the reader with the Insert key, which is fixed: `P1_Card` is not read
-here. No key section of its own.
+to it. The gear is kept between two presses of GearUp / GearDown, goes through neutral for 80 ms from one gear
+to another, and goes back to 1st (or to the H shifter's gear) at each race's start, read from the game's trace.
+No key section of its own.
 
 **Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
 strength. The direction was checked with the game's FORCE FEEDBACK TEST.
@@ -794,12 +819,13 @@ it "to try".
 | Service | `P1_Service` | button | Service button |
 | Start | `P1_Start` | button | Start |
 | ViewChange | `ViewChange` | button | Changes the view |
-| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight` | buttons | Move in the menus |
-| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter |
+| Up, Down, Left, Right | `SelectUp`, `SelectDown`, `SelectLeft`, `SelectRight`; `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | buttons | The menus' buttons (UP, DOWN, LEFT, RIGHT SW): `Select*` (keyboard) or `Menu*` (the d-pad by default) |
+| Gear1 to Gear6 | `Gear1` to `Gear6` | buttons | 6-speed H shifter, held: all let go, neutral |
 | GearUp, GearDown | `GearUp`, `GearDown` | buttons | Sequential shift, turned into the H shifter's gears (0 to 6) |
+| Card | `P1_Card` | button | The emulated card held on the reader (Insert by default) |
 
-Read by amdaemon from an emulated USB HID board (837-15257 "IO4"). The emulated card is held on the reader
-with the Insert key, which is fixed: `P1_Card` is not read here. No key section of its own.
+Read by amdaemon from an emulated USB HID board (837-15257 "IO4"). The shifter works as Initial D Zero's (the
+same code), but no race start is read here: the gear is not set back to 1st. No key section of its own.
 
 **Force feedback**: computed by the game, for a Sega motor board, emulated. Its four options weigh each part.
 
@@ -875,7 +901,7 @@ strength.
   and profiles. Without it ALL.Net, Aime and the title server are played on the PC and the game runs as a
   guest. The matching server is a local stand-in that finds no opponent: no online race.
 
-**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps` (`lamp0` Start). Full cabinet: `speed`,
+**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps` (`lamp0` is `LampStart`, it seems). Full cabinet: `speed`,
 `gear`, `rpm`, `dash_lamp0` to `dash_lamp7`, `led0_r` to `led8_b` (0 to 255), `fet0` to `fet2`. `RawDrive`:
 the servoboard.
 
@@ -1299,8 +1325,9 @@ result is kept in `rtc.dat`. The steering's calibration at each start is skipped
   1 first: without an answer, the other one hosts by itself. Checked with two cabinets, a duel.
 - Online: none.
 
-**Lamps and outputs**: `start_lamp`, `pato_lamp_r` and `analog1`, `analog2`, `analog4`, `analog5` (0 to 255);
-PATO LIGHT 1 to 6 are `lamp11`, `lamp5`, `lamp6`, `lamp8`, `lamp12`, `lamp7`. `lamp2` to `lamp4`, `lamp9`
+**Lamps and outputs**: `LampStart`, `LampBoost` (the PATO-NITRO button; 0 or 1), and `LampPato1` to `LampPato6`, the PATO LIGHT.
+As brightness, `start_lamp`, `pato_lamp_r` and `analog1`, `analog2`, `analog4`, `analog5` (0 to 255);
+`LampPato1` to `LampPato6` are `lamp11`, `lamp5`, `lamp6`, `lamp8`, `lamp12`, `lamp7`. `lamp2` to `lamp4`, `lamp9`
 and `lamp10` are the motor's bits.
 
 **Known limits**
@@ -1401,7 +1428,9 @@ general gain.
   not known to have been tried again since DirectPlay runs without its NAT helper.
 - Online: none supported.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: the JVS board's outputs, with `LampRev`, `LampStart`, `LampView1`, `LampBoost` (`lamp2` to
+`lamp5`) and `LampPanel` (`lamp8`), as its I/O CHECK names them (NITRO for
+`LampBoost`). What `lamp9` and `lamp10` are is not known.
 
 **Known limits**
 
@@ -1505,8 +1534,11 @@ from the game. No keys of its own.
   in-store matching (STORE) on each. No start order known to be needed. Checked with two cabinets.
 - Online: none (the maker's network is not emulated).
 
-**Lamps and outputs**: the board's 8 lamps, `lamp0` to `lamp7`, and their brightness, `bright0` to `bright7`
-(0 to 31).
+**Lamps and outputs**: `LampUp`, `LampDown`, `LampLeft`, `LampRight`, `LampStart`, `LampAction` (1 from half the
+brightness on), and their brightness, `brightUp` to `brightAction` (0 to 255). As the board numbers them: `lamp2` to
+`lamp7` (1 as soon as lit; they stay 0 with the game's own board, which is given the brightness only) and `bright2` to
+`bright7` (0 to 31). `lamp0` and `lamp1` (`bright0`, `bright1`) are not used.
+Not checked in the game yet.
 
 **Known limits**
 
@@ -1727,7 +1759,7 @@ DIP switches (1 to 3 and 8), set from `CABINET`. Raced with two cabinets; with f
 players see each other, but a four-player race was not obtained. Online: ArcServer, for the card profiles
 only.
 
-**Lamps and outputs**: its JAMMA USB board's lamps, named as its Lamp Test names them: `lamp0` to `lamp4` are 1 Lamp, 2 Lamp, 3 Lamp, Tunes Lamp and Start Lamp, also sent as 0/1 values `lamp_1`, `lamp_2`, `lamp_3`, `tunes_lamp`, `start_lamp`. Checked on a PC only (attract mode and coin-up).
+**Lamps and outputs**: its JAMMA USB board's lamps, named in the menu as its Lamp Test names them: `lamp0` to `lamp4` are 1 Lamp, 2 Lamp, 3 Lamp (the view buttons 1 to 3), Tunes Lamp and Start Lamp, also sent as `LampView1`, `LampView2`, `LampView3`, `LampTunes`, `LampStart` (0 or 1). Checked on a PC only (attract mode and coin-up).
 
 **Known limits**
 
@@ -1806,7 +1838,7 @@ Drift 3.09 (CRC 0xCD0B374B) reads its car elsewhere: no physics force feedback.
 are the JAMMA board's DIP switches, set from `CABINET`; windowsloader puts back their reading, removed in the
 known copy. Raced with two cabinets. Online: ArcServer, for the card profiles only.
 
-**Lamps and outputs**: its JAMMA USB board's lamps, named as its Lamp Test names them: `lamp0` to `lamp4` are View1, View2, View3, Start and Music Lamp, also sent as 0/1 values `view1_lamp`, `view2_lamp`, `view3_lamp`, `start_lamp`, `music_lamp`. Its LED Test (speedometer, brake, tailpipe) drives nothing the game reads: no LEDs exported. Checked on a PC only.
+**Lamps and outputs**: its JAMMA USB board's lamps, named in the menu as its Lamp Test names them: `lamp0` to `lamp4` are View1, View2, View3, Start and Music Lamp, also sent as `LampView1`, `LampView2`, `LampView3`, `LampStart`, `LampTunes` (0 or 1). Its LED Test (speedometer, brake, tailpipe) drives nothing the game reads: no LEDs exported. Checked on a PC only.
 
 **Known limits**
 
@@ -1913,7 +1945,9 @@ Online: none.
 **Lamps and outputs**: its serial LED board is emulated. `lamp0` to `lamp15` are the lights, also sent as
 0-255 values: `start_lamp`, `light1`, `view_lamp`, `light3`, `plate`, `tunes_lamp`, `leader`, `top1` to
 `top3`, `dash1`, `sub1` to `sub3`, `dash2`, `dash3`. `lamp16` to `lamp19` are the LED bars, with their share
-of LEDs lit (0-255): `speedo` (48 LEDs), `brake` (32), `tailpipe1` and `tailpipe2` (16 each).
+of LEDs lit (0-255): `speedo` (48 LEDs), `brake` (32), `tailpipe1` and `tailpipe2` (16 each). Lit or not, the
+lights from half their brightness on, the bars as soon as one LED is lit: `LampStart`, `LampView1`, `LampPlate`, `LampTunes`, `LampLeader`, `LampTop1` to `LampTop3`, `LampDash1` to
+`LampDash3`, `LampSub1` to `LampSub3`, `LampSpeedo`, `LampBrake`, `LampTailpipe1`, `LampTailpipe2`.
 
 **Known limits**
 
@@ -1991,7 +2025,7 @@ logged), not yet on a wheel.
 file are read as `CABINET` gives them, the file left as it is. One cabinet starts, the others join on "JOIN IN
 NOW!". Raced with two cabinets, and with four on one PC. Online: ArcServer, for the card profiles only.
 
-**Lamps and outputs**: its lights, given to the H2O board through `SetControl` (a mask and each light's brightness), named as its Lamp Test names them: `lamp0` to `lamp15` are View1, View2, View3, Start, Music, Top Lights 1-3, Leader, Seat, Pedestal 1-3, Top Speaker, Keypad and Seatback, also sent as 0-255 values (`view1_lamp` … `seatback`, their brightness). Its tachometer and speedometer LEDs (the serial LED display) are not exported yet. Checked on a PC only.
+**Lamps and outputs**: its lights, given to the H2O board through `SetControl` (a mask and each light's brightness), named in the menu as its Lamp Test names them: `lamp0` to `lamp15` are View1, View2, View3, Start, Music, Top Lights 1-3, Leader, Seat, Pedestal 1-3, Top Speaker, Keypad and Seatback. Each is also sent as `LampView1`, `LampView2`, `LampView3`, `LampStart`, `LampTunes`, `LampTop1` to `LampTop3`, `LampLeader`, `LampSeat`, `LampPedestal1` to `LampPedestal3`, `LampTopSpeaker`, `LampKeypad`, `LampSeatback` (0 or 1: 1 from half its brightness on, as Super Bikes 2's), and its brightness as `brightView1` … `brightSeatback` (0 to 255). Its tachometer and speedometer LEDs (the serial LED display) are not exported yet. Checked on a PC only.
 
 **Known limits**
 
@@ -2357,7 +2391,7 @@ them. The seat shaker is not played.
 
 **Lamps and outputs**: `BoxLight_r`, `_g`, `_b`, `EdgeLight_...`, `SideLight_...`, `MachineSideLight_...` (0
 or 1, the order of the colours is supposed), `SpeedLight`, `StopLight`, `BrakeLight` (0 to 3),
-`GameStateLight` and `StartLight`.
+`GameStateLight` and `StartLight`. Lit or not: `LampSpeed`, `LampStop`, `LampBrake`, `LampStart`.
 
 **Known limits**
 
@@ -2379,6 +2413,8 @@ dongle, licence and network are made only for that program; another build is lef
 | Option | Values (default) | What it does |
 |---|---|---|
 | `VIRTUAL_DISPLAY` | a size, `AUTO`, `OFF` (`1360x768`) | The screen told to the game, whose 2D screens are drawn for 1360x768 only |
+| `FFB_CENTERING` | 0 to 100 % (`50`) | A spring the wheel plays by itself, pulling it to its centre; 0: none. Taken at once |
+| `FFB_DAMPER` | 0 to 100 % (`0`) | A damper the wheel plays against its own speed: raise it if the spring swings the wheel. Taken at once |
 | `CABINET` | 0 to 8 (`0`) | The cabinet's number in the link; 0: found from the PC's address in `LINK` |
 | `LINK` | addresses, `AUTO`, `OFF` (empty) | Read from the settings file, not shown in the menu: the cabinets' PCs, cabinet 1 first |
 
@@ -2401,8 +2437,9 @@ Read through UNIS's "game232" board, emulated on COM1 (19200 bauds, frames `AA A
 CRC-16/Modbus). The PC's controllers are hidden from the game's DirectInput. The board's operator button,
 which quits the game, is not given.
 
-**Force feedback**: a force and a vibration computed by the game, adjusted by `FFB_GAIN_CONSTANT` and
-`FFB_GAIN_SINE`.
+**Force feedback**: the car's shocks and vibrations, computed by the game, adjusted by `FFB_GAIN_CONSTANT` and
+`FFB_GAIN_SINE`. The game has no centring: `FFB_CENTERING` adds it, under
+`FFB_GAIN_SPRING`.
 
 **Link**
 
@@ -2421,8 +2458,8 @@ which quits the game, is not given.
 **Known limits**
 
 - The camera during the race was reported wrong; not understood yet.
-- The direction of the force was not confirmed by hand on a cabinet. A pull to one side was reported; the
-  force left on after the last frame was corrected since, and the result is not known.
+- The shocks' direction was wrong up to 20261216-3; corrected from the game's program, not felt on a wheel since.
+- The centring spring brings a real wheel back to its centre; its best strength has still to be set.
 - 48 to 58 frames/s in a race on an older PC (Core i5-4590), limited by the game itself; 60 in the menus.
 - A white rectangle in the race display comes from a picture missing in the game's data.
 - No test menu.
@@ -2521,8 +2558,8 @@ game does not run without a mouse: a still one is given when the PC has none. No
   tried again since DirectPlay runs without its NAT helper.
 - Online: none.
 
-**Lamps and outputs**: `lamp0` to `lamp15`, named after the cabinet's `Inputs.xml` (such as BOOST, CAMERA,
-CHEAT1, BRAKES).
+**Lamps and outputs**: `lamp0` to `lamp15`, those named in the cabinet's `Inputs.xml` with that
+name too: `LampBoost`, `LampView1` (CAMERA), `LampCheat1`, `LampActiveBoost`, `LampBrake` on a known cabinet.
 
 **Known limits**
 
@@ -2567,7 +2604,8 @@ No option of its own: the general settings apply.
 
 **Link**: None: no program or library of the game uses the network.
 
-**Lamps and outputs**: `lamp` (pattern 1, 2, 4, 8), `start_lamp`, `select_lamp` (0 or 1), `vibration` (3 at
+**Lamps and outputs**: `lamp` (pattern 1, 2, 4, 8), `LampStart`, `LampSelect` (0 or 1, also sent as
+`start_lamp` and `select_lamp`), `vibration` (3 at
 rest), `handlebar_motor` (0, 10 to 23); `RawDrive` gives the force.
 
 **Known limits**:
@@ -2638,8 +2676,10 @@ None. Team Racing's network library (`gvrNetComm.dll`) is left as it is; version
 ### Need for Speed Underground (`nfsu`)
 
 Global VR PC, 2005, 32 bits, Direct3D 9, `UndergroundGVR.exe` (1.1), 800x600, 60 frames/s.
-Marked in progress: the race alone plays, one race for each start, without the cabinet's own menus. It needs
-Windows' .NET Framework 3.5 feature. Checked on a cabinet: the picture, the frame rate and the effects sent;
+Marked in progress: the race alone plays, without the cabinet's own menus. After the results, "Retry?" offers
+another race, in free play: hold the wheel to the left for YES, then Start or the accelerator. With NO, or after
+10 seconds, the game closes. It needs Windows' .NET Framework 3.5 feature. Checked on a cabinet: the picture,
+the frame rate and the effects sent;
 the force feedback was not judged on a wheel.
 
 **Native resolution**: 800x600.
@@ -2681,4 +2721,4 @@ None.
 
 - The cabinet's menus, its database and its player accounts are not played; the track and the car are the
   race's own defaults.
-- What happens after the finish has not been checked.
+- The end was checked with the time run out only, not with a race finished.
