@@ -363,7 +363,9 @@ enum
 };
 static const char *const g_rgbLights[LIGHT_RGB_COUNT] = {"BoxLight", "EdgeLight", "SideLight", "MachineSideLight"};
 static const char *const g_oneLights[LIGHT_ONE_COUNT] = {"SpeedLight", "StopLight", "BrakeLight", "GameStateLight"};
-// SpeedLight, StopLight, BrakeLight and StartLight lit or not, under the names the other games' lamps have
+// SpeedLight, StopLight, BrakeLight and StartLight lit or not, under the names the other games' lamps have.
+// The Start button's lamp is SpeedLight in the game's Light Test, and StartLight was never seen lit:
+// LampStart is either of them
 static const char *const g_lampOutputs[4] = {"LampSpeed", "LampStop", "LampBrake", "LampStart"};
 static int (*oRgbLight[LIGHT_RGB_COUNT])(int, int, int);
 static int (*oOneLight[LIGHT_ONE_COUNT])(int);
@@ -382,12 +384,22 @@ static int rgb_light(int which, int r, int g, int b)
     return oRgbLight[which] ? oRgbLight[which](r, g, b) : 1;
 }
 
+static void start_lamp(int source, int on) // 0 SpeedLight, 1 StartLight
+{
+    static volatile LONG lit[2];
+    InterlockedExchange(&lit[source], on);
+    if (g_lampValue >= 0)
+        wl_outputs_value(g_lampValue + 3, lit[0] || lit[1]);
+}
+
 static int one_light(int which, int value)
 {
     if (g_lightValue >= 0)
         wl_outputs_value(g_lightValue + LIGHT_RGB_COUNT * 3 + which, value);
     if (g_lampValue >= 0 && which <= LIGHT_BRAKE)
         wl_outputs_value(g_lampValue + which, value != 0);
+    if (which == LIGHT_SPEED)
+        start_lamp(0, value != 0);
     return oOneLight[which] ? oOneLight[which](value) : 1;
 }
 
@@ -435,8 +447,7 @@ static bool BIND_SetStartLightState(bool on)
 {
     if (g_lightValue >= 0)
         wl_outputs_value(g_lightValue + LIGHT_RGB_COUNT * 3 + LIGHT_ONE_COUNT, on);
-    if (g_lampValue >= 0)
-        wl_outputs_value(g_lampValue + 3, on);
+    start_lamp(1, on);
     return oStartLight ? oStartLight(on) : true;
 }
 
@@ -461,7 +472,7 @@ static void lights_declare(void)
     wl_outputs_declare_value("StartLight", "bit (0/1)", wl_tr("SetStartLightState, la lampe de Start (UsbPluginsDll_R.dll)"));
     for (int i = 0; i < 4; i++)
     {
-        snprintf(about, sizeof about, wl_tr("%s allumé ou non"), i < 3 ? g_oneLights[i] : "StartLight");
+        snprintf(about, sizeof about, wl_tr("%s allumé ou non"), i < 3 ? g_oneLights[i] : "SpeedLight / StartLight");
         int v = wl_outputs_declare_value(g_lampOutputs[i], "bit (0/1)", about);
         if (!i)
             g_lampValue = v;

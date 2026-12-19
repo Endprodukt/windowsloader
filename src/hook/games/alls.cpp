@@ -353,12 +353,17 @@ struct SharedInputs
 // The game's table of inputs: SWDC's (g_inputs) or Initial D Zero's (g_idzInputs)
 static WlInput *g_table;
 static int g_tableCount;
+static int g_lampBytes = 2; // the board's general outputs, 8 a byte: the IO4's 14, Initial D Zero's JVS board's 20
 
 // The 14 general outputs ("GOUT=14"), as a JVS board's: lamp n is bit 7 - n % 8 of byte n / 8.
 // In the attract mode the game lights lamp 0 and puts it out as Start is pressed: Start's, it seems
 #define IO4_LAMPS 14
 static const char *const g_io4LampNames[IO4_LAMPS] = {WL_N("Start (semble-t-il)")};
-static const char *const g_swdcLampOutputs[1] = {"LampStart"}; // Sega World Drivers Championship's: seen in that game only
+// Sega World Drivers Championship's, as its OUTPUT TEST lights them one by one (seen)
+static const char *const g_swdcLampNames[IO4_LAMPS] = {"START BUTTON", "VIEW CHANGE", NULL, NULL, NULL, NULL, "UP BUTTON",
+                                                       "DOWN BUTTON", "LEFT BUTTON", "RIGHT BUTTON"};
+static const char *const g_swdcLampOutputs[IO4_LAMPS] = {"LampStart", "LampView1", NULL, NULL, NULL, NULL, "LampUp",
+                                                         "LampDown", "LampLeft", "LampRight"};
 
 static SharedInputs *g_shared;
 
@@ -385,7 +390,7 @@ static DWORD WINAPI inputs_writer(void *unused)
         for (int i = 0; i < g_tableCount; i++)
             InterlockedExchange(&s->raw[i], (LONG)wl_input_get(&g_table[i]));
         unsigned lamps = (unsigned)s->lamps;
-        for (int i = 0; i * 8 < IO4_LAMPS; i++)
+        for (int i = 0; i < g_lampBytes; i++)
             wl_outputs_gpo(i, (unsigned char)(lamps >> 8 * i)); // for BackForceFeeder ([Outputs] OUTPUTS_NETWORK)
         Sleep(2);
     }
@@ -708,7 +713,25 @@ static void idac_io4_input(unsigned char *r)
     r[33] = (unsigned char)g_io4Status;
 }
 
-static WlJvsBoard g_idzJvs = {"\\\\.\\mxjvs", "SEGA ENTERPRISES,LTD.;I/O BD JVS;837-14572;Ver1.00;2005/10", 2, 2, 2, 8, 10, 20, idz_jvs_state, NULL};
+// The board's general outputs, from amdaemon to the game's process (inputs_writer), which sends them to
+// the network outputs; each change logged, the first 60, to find which lamp is which
+#define IDZ_LAMPS 20
+static void idz_jvs_output(const unsigned char *data, int length)
+{
+    unsigned lamps = 0;
+    for (int i = 0; i < length && i < 4; i++)
+        lamps |= (unsigned)data[i] << 8 * i;
+    SharedInputs *s = g_shared ? g_shared : shared_inputs();
+    if (s)
+        InterlockedExchange(&s->lamps, (LONG)lamps);
+    static unsigned last;
+    static int logged;
+    if (lamps != last && logged++ < 60)
+        wl_log("idz: general outputs %02x %02x %02x", lamps & 0xFF, lamps >> 8 & 0xFF, lamps >> 16 & 0xFF);
+    last = lamps;
+}
+
+static WlJvsBoard g_idzJvs = {"\\\\.\\mxjvs", "SEGA ENTERPRISES,LTD.;I/O BD JVS;837-14572;Ver1.00;2005/10", 2, 2, 2, 8, 10, IDZ_LAMPS, idz_jvs_state, idz_jvs_output};
 
 // ------------------------------------------------------------------------------
 // Sega Nu's AMEX board (segatools' amex/sram.c, eeprom.c, ds.c and gpio.c), found by its device
@@ -1399,7 +1422,9 @@ static void led_answer(int cmd, const unsigned char *data, int n)
 // The lamps, sent to the network outputs as each update (3C) shows them: led0_r to led8_b, the 9 RGB
 // LEDs SWDC lights (0-255), and fet0 to fet2 its 3 power outputs (39). The colours: 31 one LED
 // (index, R, G, B), 32 flashing and 33 fading ones (first, count, step, R, G, B, speed), the
-// flashing and the fading not played: their colour shown as it is set
+// flashing and the fading not played: their colour shown as it is set. Its OUTPUT TEST (seen): LEFT UP
+// LED 0, LEFT CENTER 1 to 3, LEFT DOWN 4 to 6, RIGHT UP 7 and 8; RIGHT CENTER, RIGHT DOWN and the two
+// SEAT LEDs light none of these: each LED lit past the ninth is logged once, to find them
 #define LED_BOARD_LEDS 32
 #define LED_SWDC_LEDS 9
 static unsigned char g_ledColour[LED_BOARD_LEDS][3], g_ledFet[3];
@@ -1413,7 +1438,7 @@ static void led_declare(void)
         {
             char name[32], about[128];
             snprintf(name, sizeof name, "led%d_%s", led, colour[c]);
-            snprintf(about, sizeof about, wl_tr("Carte LED 837-15070 (mode Cabinet) : LED %d, %s, 0 éteinte à 255"), led + 1, wl_tr(label[c]));
+            snprintf(about, sizeof about, wl_tr("Carte LED 837-15070 : LED %d, %s, 0 éteinte à 255"), led + 1, wl_tr(label[c]));
             int i = wl_outputs_declare_value(name, wl_tr("intensité (0-255)"), about);
             if (!led && !c)
                 g_ledValue = i;
@@ -1422,13 +1447,17 @@ static void led_declare(void)
     {
         char name[32], about[128];
         snprintf(name, sizeof name, "fet%d", f);
-        snprintf(about, sizeof about, wl_tr("Carte LED 837-15070 (mode Cabinet) : sortie de puissance %d (commande 39), 0 à 255"), f + 1);
+        snprintf(about, sizeof about, wl_tr("Carte LED 837-15070 : sortie de puissance %d (commande 39), 0 à 255"), f + 1);
         wl_outputs_declare_value(name, wl_tr("intensité (0-255)"), about);
     }
 }
 
 static void led_lamps(int cmd, const unsigned char *p, int n)
 {
+    static unsigned logged;
+    static int outside;
+    if (cmd >= 0x31 && cmd <= 0x33 && n >= 1 && p[0] >= LED_BOARD_LEDS && !outside++)
+        wl_log("led: command %02x for LED %d, past the %d kept", cmd, p[0], LED_BOARD_LEDS);
     if (cmd == 0x31 && n >= 4 && p[0] < LED_BOARD_LEDS)
         memcpy(g_ledColour[p[0]], p + 1, 3);
     else if ((cmd == 0x32 || cmd == 0x33) && n >= 6)
@@ -1439,7 +1468,13 @@ static void led_lamps(int cmd, const unsigned char *p, int n)
     }
     else if (cmd == 0x39 && n >= 3)
         memcpy(g_ledFet, p, 3);
-    else if (cmd == 0x3C && g_ledValue >= 0)
+    for (int i = LED_SWDC_LEDS; i < LED_BOARD_LEDS; i++)
+        if (!(logged >> i & 1) && (g_ledColour[i][0] || g_ledColour[i][1] || g_ledColour[i][2]))
+        {
+            logged |= 1u << i;
+            wl_log("led: LED %d lit (%d, %d, %d), not sent", i, g_ledColour[i][0], g_ledColour[i][1], g_ledColour[i][2]);
+        }
+    if (cmd == 0x3C && g_ledValue >= 0)
     {
         for (int i = 0; i < LED_SWDC_LEDS * 3; i++)
             wl_outputs_value(g_ledValue + i, g_ledColour[i / 3][i % 3]);
@@ -3099,12 +3134,19 @@ static void nu_setup(int daemon, int box)
     wl_system_loopback_broadcast(1);
     g_nuBox = box;
     wl_game_on_settings(nu_link_settings);
+    // Both open the PC's DirectInput game controllers (exclusively, asked again at each frame) and its
+    // keyboard, next to the JVS board, as Initial D 6 to 8 do (ringedge.cpp): a button counted twice,
+    // the wheel taken. The controls are the JVS board's
+    wl_dinput_hide_controllers();
+    wl_dinput_quiet_keyboard();
     if (box)
     {
         wl_display_hidden(); // its window, a view of the shop's server, is not the cabinet's
         return;
     }
     idz_trace_hook();
+    wl_outputs_name_lamps(WL_N("la carte JVS 837-14572, via amdaemon"), NULL, IDZ_LAMPS);
+    g_lampBytes = (IDZ_LAMPS + 7) / 8;
     CloseHandle(CreateThread(NULL, 0, inputs_writer, NULL, 0, NULL));
     // A board of the 837-15070 family on COM11 (the game opens \\.\COM11 at its start): the same
     // frames as SWDC's LED board, its address 11
@@ -3112,6 +3154,7 @@ static void nu_setup(int daemon, int box)
     g_led.name = "COM11";
     wl_vdev_register(&g_led);
     wl_vdev_label("COM11", WL_N("Carte des lampes (837-15070)"));
+    led_declare();
     // The wheel's motor on COM1, opened at the game's start: Sega's servoboard, as Initial D 6 to 8's
     wl_servoboard_register("COM1");
 }
@@ -3298,11 +3341,8 @@ int wl_game_alls(const wchar_t *exePath, const char **name, const char **title)
         wl_registry_add_key("HARDWARE\\DEVICEMAP", NULL, 0);
         wl_registry_add_key("HARDWARE\\DEVICEMAP\\SERIALCOMM", ports, 3);
         wl_inputs_set_table(g_inputs, IN_COUNT);
-        static const char *lampNames[IO4_LAMPS]; // in the language shown
-        for (int i = 0; i < IO4_LAMPS; i++)
-            lampNames[i] = g_io4LampNames[i] ? wl_tr(g_io4LampNames[i]) : NULL;
-        wl_outputs_name_lamps(WL_N("la carte d'E/S IO4 837-15257, via amdaemon"), lampNames, IO4_LAMPS);
-        wl_outputs_lamp_outputs(g_swdcLampOutputs, 1);
+        wl_outputs_name_lamps(WL_N("la carte d'E/S IO4 837-15257, via amdaemon"), g_swdcLampNames, IO4_LAMPS);
+        wl_outputs_lamp_outputs(g_swdcLampOutputs, IO4_LAMPS);
         // The cabinet the game plays, as its command line says (the launcher's -launch= from the
         // option CABINET, or one given by hand): the full cabinet's dashboard and LED board send
         // their own outputs too

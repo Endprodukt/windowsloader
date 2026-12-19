@@ -134,9 +134,31 @@ More in [README.md](README.md), "Build".
 ### To finish
 
 - Raw Thrills games: the Tab menu, seen over Batman only, and the lamps, exported for Super Bikes 2 only.
-- The lamps' names (`LampStart`...): which lamp is which, to read in the test menus of Sonic, K.O. Drive, Initial D
-  6 to 8 and THE ARCADE, Storm Racer G, Mario Kart DX, Wangan Midnight, Battle Gear 4 and Tuned, D1GP Arcade,
-  Wacky Races, Road Fighters 3D and Thrill Drive 4: their number only until then.
+- The lamps' names (`LampStart`...): which lamp is which, to read in the test menus of Initial D THE
+  ARCADE, Storm Racer G (two round lamps at the panel's left) and Battle Gear 4 (its HAZARD and START): their number only until
+  then. Thrill Drive 4's test menu names no other lamp than START.
+- A controller refused as the game starts (another program holds it) is not asked for again: no wheel until a
+  controller is plugged in or out, or the game is started again.
+- No wheel and no buttons for a whole game, seen once: Let's Go Safari, started 5 s after a game of it, with another
+  program feeding vJoy. windowsloader's opening of vJoy never came back; the game itself opens no controller. Cause not
+  known. Since, the log says where every thread waits when this happens.
+- Initial D 6: a setting given by `--set` is lost when the game starts its test mode's program again.
+- Winter X Games SnoCross: no force in its menu's Wheel Test ("Turning Wheel Left"); the race's is right.
+- After Initial D Zero (1.31 and 2.30), the next game may have no wheel and no buttons (Windows 10 17763, vJoy, seen again
+  and again): DirectInput refuses vJoy (`Acquire` 0x80070005) to it and to any 32-bit program tried, with nothing of
+  Initial D Zero left open, until a 64-bit program takes it in exclusive mode and gives it back. No other program holds
+  it: two may have it at once when all is well. The game and its server box no longer open the PC's controllers (hidden
+  since): to check that the next game has its wheel. If not: the 64-bit take and release done by windowsloader.
+- Initial D Zero: the game may crash as Test opens its menu, 4 times in 12: 2.30 at +0xec48cd (from +0xe6a40b, a working
+  thread; 3 times, from the demo race and from the title screen), 1.31 at `MSVCR110.dll+0x3c3b9` (from +0xd8a101; once).
+  Cause not known. 2.30's ranking job (`cRankingUpdater: ALLNet-TenBest`) has started less than 0.15 s before, in an opening
+  that works too.
+- Initial D Zero: a press of Test, up or down counted twice in the test menu (OUTPUT TEST closed as it opened): the game
+  read the PC's keyboard and controllers next to the JVS board; with Test on a key it does not read, each press counts
+  once. Both hidden from it and from its server box since, as from Initial D 6 to 8: to check in the game.
+- Initial D 8: its OUTPUT TEST's LED (colours) is not sent.
+- Initial D Zero: no lamp came out: amdaemon's JVS board kept them, and the LED board's were not declared. Sent since: to
+  check, and to name from the OUTPUT TEST (START, VIEW CHANGE, UP, DOWN, RIGHT, LEFT, and its LEDs).
 - Global VR games: the cabinet's menu and more than one race per start.
 - Thrill Drive 4: its link.
 
@@ -170,7 +192,7 @@ Not checked:
 - `VIRTUAL_DISPLAY` with GRID and Showdown; BORDERLESS with a game that has a menu bar.
 - Sound at 192 kHz. XAudio2 2.8 and 2.9 are not handled.
 - The write folder with a game that copies, hides or removes files there.
-- The order of the LEDs' colours for Mario Kart DX and Crazy Ride.
+- The order of the LEDs' colours for Crazy Ride.
 
 Not done:
 
@@ -226,8 +248,10 @@ To decide:
   - Limit: no service menu, it needs the shell's dongle.
 - **Sonic & Sega All-Stars Racing**
   - Bug: a user's Fanatec wheel loses the force feedback after about 30 s. Cause unknown.
+  - Not checked: the force with `FFB_FULL` and `FFB_GAIN`; weak in the test program without them.
   - Limit: Test closes the game without opening the test program.
 - **K.O. Drive**
+  - Not checked: the force with `FFB_FULL` and `FFB_GAIN`; weak in the test program without them.
   - Not checked: its title video on an Intel HD 4600, where the game stopped with an access violation (its copy of
     the video's colour planes went past their textures; corrected).
   - Limit: the 1080P program keeps its 2D screens in a corner; use the original one.
@@ -238,23 +262,27 @@ To decide:
   - Not done: battles between pairs and tag battles need a fuller server box than ArcServer's.
 - **Initial D Zero**
   - Bug: 1.31 with a server shows "ERROR 8008" (the ALL.Net router), then goes on. Not without a server.
-  - Bug: 1.31: Test does not validate in GAME TEST MODE.
+  - Test validates a line of GAME TEST MODE with a short press (250 ms seen), in both versions.
   - Bug: 1.31: "ERROR 8304" may show once when an earlier save is there; the game starts again by itself.
   - Not checked: 1.31's in-store battle.
 - **Initial D THE ARCADE**
   - Not checked: on a cabinet, and linked.
 - **Sega World Drivers Championship**
-  - Bug: the service menu's force feedback test stays on "CHECKING..." (to confirm).
+  - Not done: the OUTPUT TEST's RIGHT CENTER, RIGHT DOWN, SEAT LEFT and SEAT RIGHT LEDs, which light none of the
+    nine LEDs sent (the log says which LED past them is lit).
   - Not done: the matching server, so no network race; the LEDs' blinking and fading.
   - Limit: the wheel's buttons do nothing with `CABINET = MINI`.
 - **Storm Racer G**
-  - Not checked: the wheel's calibration, the service menu, the lamps, the force at a wheel.
+  - Not checked: the service menu's titles: Motion Testing opens the steering's page (its calibration pushes the wheel
+    by steps), Auto Play Testing the pedals'. The game's doing or windowsloader's: not known.
+  - Not checked: the wheel's calibration, the force at a wheel.
   - Limit: black videos without the `wmv9vcm` codec.
 
 ### Namco
 
 - **Mario Kart DX**
   - Bug: 1.10: "E05-11 ERROR DEVICE" in the test menu, without effect. 1.18: an error box seen once at 640x480.
+  - Not checked: the sign's and the under lamp's LEDs of 1.06 on a cabinet (sent since; right on a PC in 1.06.35).
   - Not checked: 1.06 (USA) at all; the link, the real camera and the card reader of 1.05 and 1.06; `TEXTURES` on
     1.05, 1.10 and AMD; what 1.18 does online.
   - Not done: hiding 1.18's red banner about the network.
@@ -270,7 +298,8 @@ To decide:
 - **Battle Gear 4, Tuned, Pro**
   - Bug: a 404 answer from the NESYS server crashes the game (to confirm). A user could not choose the manual
     gearbox with NESYS on.
-  - Not checked: the real NESYS server; the clutch with a real pedal; Pro's second board and lever sensors.
+  - Not checked: the real NESYS server; the clutch with a real pedal; Pro's lever in a race (its MOTOR TEST, which
+    drives the lever's gate and not the wheel, works).
   - Limit: the first start after a change of `CABINET` closes the game once. Tuned and the first edition do not
     link together.
 - **D1GP Arcade**
@@ -281,7 +310,7 @@ To decide:
   - Not checked: the steering's direction in a race since it was turned the right way round; the strength of its
     force feedback.
 - **Wacky Races**
-  - Not checked: the wheel's calibration in the test menu; a coin's credit.
+  - Not checked: the wheel's calibration in the test menu; a coin's credit; what the OUTPUT CHECK's SEAT 1 to 6 send.
 
 ### Konami
 
@@ -298,6 +327,8 @@ To decide:
   - Not done: the link; the export version (F04:E:A:A).
 - **Road Fighters 3D**
   - Not checked: the Tab menu, the whole service menu.
+  - Not checked: a black screen at the start, once in two on a cabinet with vJoy: the game opened vJoy exclusively while
+    windowsloader opened it, each waiting for the other inside DirectInput. The PC's controllers are hidden from the game since.
 
 ### Raw Thrills
 
@@ -340,19 +371,24 @@ To decide:
 
 - **Crazy Ride**
   - To fix: the picture of its attract mode.
-  - Not checked: the meaning of its motor commands, guessed; its lamps.
+  - Not checked: the meaning of its motor commands, guessed.
   - Not done: the players' camera ("Camera Error").
 - **Crazy Speed Arcade**
   - Bug: the camera during the race is wrong; what is wrong has still to be described.
   - Bug: a crash before the first picture, seen once.
   - Limit: 48 to 58 frames/s in 1920x1080 on a Core i5-4590.
 - **Storm Rider**
+  - Not checked: a real handlebar in a race since the board's empty memory gets a calibration (right on a PC, and on
+    a cabinet with the same values written by hand and vJoy: left, right, straight on and the top speed).
   - Bug: with `PRESENT = GDI` the loading of a race hangs; use `DIRECT`.
   - Limit: no force feedback.
 - **Wasteland Racers 2071**
   - Not checked: the lamps.
   - Limit: the calibration in the maintenance menu is refused and closes the game.
 - **Frenzy Express**
+  - Not checked: on an Intel HD 4600, whose driver no longer has GL_EXT_vertex_array's functions: the game called them
+    unchecked and crashed 31 s after its start. Given in their place since (the same crash with them taken away on a PC,
+    then the same pictures as with the driver's).
   - Not checked: a real handlebar and the lamps.
   - Limit: FREE PLAY is saved only when the test menu is left by GAME MODE.
 - **NASCAR, Need for Speed Underground**

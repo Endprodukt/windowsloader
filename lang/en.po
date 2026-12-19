@@ -33,7 +33,7 @@ msgstr "Auto (the PC's camera, else the still picture)"
 msgid "Image fixe"
 msgstr "Still picture"
 
-#: src/common/gameoptions.cpp:46 src/hook/games/namco.cpp:3797 src/hook/games/namco.cpp:3822 src/hook/games/namco.cpp:3833
+#: src/common/gameoptions.cpp:46 src/hook/games/namco.cpp:3826 src/hook/games/namco.cpp:3851 src/hook/games/namco.cpp:3862
 msgid "Lecteur de cartes"
 msgstr "Card reader"
 
@@ -728,7 +728,7 @@ msgstr "Automatic (%s)"
 msgid "Automatique (langue de Windows)"
 msgstr "Automatic (Windows language)"
 
-#: src/hook/controls.cpp:781
+#: src/hook/controls.cpp:783
 #, c-format
 msgid "%s (ouverture refusée)"
 msgstr "%s (could not be opened)"
@@ -1902,82 +1902,86 @@ msgstr "JVS board"
 msgid "Carte série"
 msgstr "Serial board"
 
-#: src/hook/games/alls.cpp:360
+#: src/hook/games/alls.cpp:361
 msgid "Start (semble-t-il)"
 msgstr "Start (it seems)"
 
-#: src/hook/games/alls.cpp:1410 src/hook/games/namco.cpp:184 src/hook/games/unis.cpp:445
+#: src/hook/games/alls.cpp:1435 src/hook/games/namco.cpp:192 src/hook/games/unis.cpp:456
 msgid "rouge"
 msgstr "red"
 
-#: src/hook/games/alls.cpp:1410 src/hook/games/namco.cpp:184 src/hook/games/unis.cpp:445
+#: src/hook/games/alls.cpp:1435 src/hook/games/namco.cpp:192 src/hook/games/unis.cpp:456
 msgid "vert"
 msgstr "green"
 
-#: src/hook/games/alls.cpp:1410 src/hook/games/namco.cpp:184 src/hook/games/unis.cpp:445
+#: src/hook/games/alls.cpp:1435 src/hook/games/namco.cpp:192 src/hook/games/unis.cpp:456
 msgid "bleu"
 msgstr "blue"
 
-#: src/hook/games/alls.cpp:1416
+#: src/hook/games/alls.cpp:1441
 #, c-format
-msgid "Carte LED 837-15070 (mode Cabinet) : LED %d, %s, 0 éteinte à 255"
-msgstr "LED board 837-15070 (Cabinet mode): LED %d, %s, 0 off to 255"
+msgid "Carte LED 837-15070 : LED %d, %s, 0 éteinte à 255"
+msgstr "LED board 837-15070: LED %d, %s, 0 off to 255"
 
-#: src/hook/games/alls.cpp:1417 src/hook/games/alls.cpp:1426 src/hook/games/konami.cpp:357 src/hook/games/rawthrills.cpp:1661 src/hook/games/stormracer.cpp:656 src/hook/games/taito.cpp:270
+#: src/hook/games/alls.cpp:1442 src/hook/games/alls.cpp:1451 src/hook/games/konami.cpp:357 src/hook/games/rawthrills.cpp:1661 src/hook/games/roadfighters3d.cpp:281 src/hook/games/stormracer.cpp:660 src/hook/games/taito.cpp:270 src/hook/games/taito.cpp:335
 msgid "intensité (0-255)"
 msgstr "intensity (0-255)"
 
-#: src/hook/games/alls.cpp:1425
+#: src/hook/games/alls.cpp:1450
 #, c-format
-msgid "Carte LED 837-15070 (mode Cabinet) : sortie de puissance %d (commande 39), 0 à 255"
-msgstr "LED board 837-15070 (Cabinet mode): power output %d (command 39), 0 to 255"
+msgid "Carte LED 837-15070 : sortie de puissance %d (commande 39), 0 à 255"
+msgstr "LED board 837-15070: power output %d (command 39), 0 to 255"
 
-#: src/hook/games/alls.cpp:1582
+#: src/hook/games/alls.cpp:1617
 msgid "nombre (0-999)"
 msgstr "number (0-999)"
 
-#: src/hook/games/alls.cpp:1582
+#: src/hook/games/alls.cpp:1617
 msgid "Tableau de bord (mode Cabinet) : la vitesse affichée, km/h"
 msgstr "Dashboard (Cabinet mode): the speed shown, km/h"
 
-#: src/hook/games/alls.cpp:1583 src/hook/games/alls.cpp:1584 src/hook/games/uniana.cpp:280 src/hook/games/unis.cpp:459
+#: src/hook/games/alls.cpp:1618 src/hook/games/alls.cpp:1619 src/hook/games/uniana.cpp:280 src/hook/games/unis.cpp:470
 msgid "nombre"
 msgstr "number"
 
-#: src/hook/games/alls.cpp:1583
+#: src/hook/games/alls.cpp:1618
 msgid "Tableau de bord (mode Cabinet) : le rapport affiché"
 msgstr "Dashboard (Cabinet mode): the gear shown"
 
-#: src/hook/games/alls.cpp:1584
+#: src/hook/games/alls.cpp:1619
 msgid "Tableau de bord (mode Cabinet) : le régime affiché (vide en course : 0)"
 msgstr "Dashboard (Cabinet mode): the rpm shown (none in a race: 0)"
 
-#: src/hook/games/alls.cpp:1590
+#: src/hook/games/alls.cpp:1625
 #, c-format
 msgid "Tableau de bord (mode Cabinet) : lampe %d de la barre (allumée de gauche à droite avec le régime, semble-t-il)"
 msgstr "Dashboard (Cabinet mode): lamp %d of the bar (lit from left to right with the rpm, it seems)"
 
-#: src/hook/games/alls.cpp:2975 src/hook/games/alls.cpp:3093 src/hook/games/alls.cpp:3280
+#: src/hook/games/alls.cpp:3010 src/hook/games/alls.cpp:3128 src/hook/games/alls.cpp:3323
 msgid "Lecteur de cartes Aime"
 msgstr "Aime card reader"
 
-#: src/hook/games/alls.cpp:2980
+#: src/hook/games/alls.cpp:3015
 msgid "Carte moteur du volant (838-15069)"
 msgstr "Wheel motor board (838-15069)"
 
-#: src/hook/games/alls.cpp:2983 src/hook/games/alls.cpp:3114 src/hook/games/alls.cpp:3289
+#: src/hook/games/alls.cpp:3018 src/hook/games/alls.cpp:3156 src/hook/games/alls.cpp:3332
 msgid "Carte des lampes (837-15070)"
 msgstr "Lamp board (837-15070)"
 
-#: src/hook/games/alls.cpp:2995 src/hook/games/alls.cpp:3304
+#: src/hook/games/alls.cpp:3030 src/hook/games/alls.cpp:3344
 msgid "la carte d'E/S IO4 837-15257, via amdaemon"
 msgstr "the IO4 I/O board 837-15257, through amdaemon"
 
-#: src/hook/games/alls.cpp:3277
+#: src/hook/games/alls.cpp:3148
+msgid "la carte JVS 837-14572, via amdaemon"
+msgstr "the JVS board 837-14572, through amdaemon"
+
+#: src/hook/games/alls.cpp:3320
 msgid "Afficheur du lecteur de paiement (VFD)"
 msgstr "Payment reader's display (VFD)"
 
-#: src/hook/games/alls.cpp:3292
+#: src/hook/games/alls.cpp:3335
 msgid "Tableau de bord (838-15415)"
 msgstr "Dashboard (838-15415)"
 
@@ -1993,7 +1997,7 @@ msgstr "Choose the track"
 msgid "Volant ou levier : choisir     Start : valider"
 msgstr "Wheel or lever: choose     Start: confirm"
 
-#: src/hook/games/konami.cpp:336 src/hook/games/roadfighters3d.cpp:1083
+#: src/hook/games/konami.cpp:336
 msgid "la carte HBHI, ac_io_hbhi_control_lamp_on et _off (libacio.dll)"
 msgstr "the HBHI board, ac_io_hbhi_control_lamp_on and _off (libacio.dll)"
 
@@ -2006,16 +2010,16 @@ msgstr "Brightness of lamp %d, ac_io_hbhi_control_lamp_bright (libacio.dll), 0 t
 msgid "intensité (0-31)"
 msgstr "intensity (0-31)"
 
-#: src/hook/games/namco.cpp:190
+#: src/hook/games/namco.cpp:198
 #, c-format
-msgid "LED %d (commande JVS %02X, la %de), %s (ordre supposé), 0 éteint à 15"
-msgstr "LED %d (JVS command %02X, number %d), %s (order assumed), 0 off to 15"
+msgid "LED %d (commande JVS %02X, la %de), %s, 0 éteint à 15"
+msgstr "LED %d (JVS command %02X, number %d), %s, 0 off to 15"
 
-#: src/hook/games/namco.cpp:192
+#: src/hook/games/namco.cpp:200
 msgid "intensité (0-15)"
 msgstr "intensity (0-15)"
 
-#: src/hook/games/namco.cpp:3622 src/hook/games/namco.cpp:3708
+#: src/hook/games/namco.cpp:3649 src/hook/games/namco.cpp:3737
 msgid "Carte du moteur du volant"
 msgstr "Wheel's motor board"
 
@@ -2107,11 +2111,15 @@ msgstr "the serial LED board (LedDisplay)"
 msgid "part des LED allumées (0-255)"
 msgstr "share of LEDs lit (0-255)"
 
-#: src/hook/games/stormracer.cpp:650
+#: src/hook/games/roadfighters3d.cpp:271
+msgid "la carte HBHI (libacio.dll)"
+msgstr "the HBHI board (libacio.dll)"
+
+#: src/hook/games/stormracer.cpp:653
 msgid "la carte USB d'E/S, UsbIO_SetLedLightStatu (usb_io.dll)"
 msgstr "the USB I/O board, UsbIO_SetLedLightStatu (usb_io.dll)"
 
-#: src/hook/games/stormracer.cpp:655
+#: src/hook/games/stormracer.cpp:659
 #, c-format
 msgid "Lumière PWM %d de la carte USB d'E/S, UsbIO_SetPWMLightStatu (usb_io.dll), 0 éteinte à 255"
 msgstr "PWM light %d of the USB I/O board, UsbIO_SetPWMLightStatu (usb_io.dll), 0 off to 255"
@@ -2121,8 +2129,8 @@ msgid "Lampe du bouton START, 0 éteinte à 255"
 msgstr "The START button's lamp, 0 off to 255"
 
 #: src/hook/games/taito.cpp:265
-msgid "Sortie analogique JVS 1"
-msgstr "JVS analog output 1"
+msgid "Lampe du bouton PATO (bleu), 0 éteinte à 255"
+msgstr "The PATO button's lamp (blue), 0 off to 255"
 
 #: src/hook/games/taito.cpp:266
 msgid "Sortie analogique JVS 2"
@@ -2168,19 +2176,19 @@ msgstr "PATO LIGHT 6"
 msgid "Toujours allumée"
 msgstr "Always lit"
 
-#: src/hook/games/taito.cpp:286
+#: src/hook/games/taito.cpp:286 src/hook/games/taito.cpp:2366
 msgid "Moteur du volant"
 msgstr "Steering motor"
 
 #: src/hook/games/taito.cpp:290
-msgid "Lampe du bouton PATO (rouge)"
-msgstr "PATO button's lamp (red)"
+msgid "Lampe du bouton PATO (rouge ou bleu)"
+msgstr "PATO button's lamp (red or blue)"
 
-#: src/hook/games/taito.cpp:2306 src/hook/games/taito.cpp:2345
+#: src/hook/games/taito.cpp:2377 src/hook/games/taito.cpp:2417
 msgid "Carte du volant"
 msgstr "Wheel's board"
 
-#: src/hook/games/thrilldrive4.cpp:737
+#: src/hook/games/thrilldrive4.cpp:740
 msgid "la carte PJEI, ac_io_pjei_control_lamp_on et _off (libacio.dll)"
 msgstr "the PJEI board, ac_io_pjei_control_lamp_on and _off (libacio.dll)"
 
@@ -2216,29 +2224,29 @@ msgstr "number (0, 10-23)"
 msgid "Moteur du guidon : 0 aucun, impair guidon à droite, pair à gauche, plus fort en montant"
 msgstr "Handlebar's motor: 0 none, odd handlebar to the right, even to the left, stronger as it goes up"
 
-#: src/hook/games/unis.cpp:451
+#: src/hook/games/unis.cpp:462
 #, c-format
 msgid "Set%s, %s (ordre supposé), allumé ou non (UsbPluginsDll_R.dll)"
 msgstr "Set%s, %s (order assumed), on or off (UsbPluginsDll_R.dll)"
 
-#: src/hook/games/unis.cpp:458
+#: src/hook/games/unis.cpp:469
 msgid ", deux bits"
 msgstr ", two bits"
 
-#: src/hook/games/unis.cpp:459
+#: src/hook/games/unis.cpp:470
 msgid "0 à 3"
 msgstr "0 to 3"
 
-#: src/hook/games/unis.cpp:461
+#: src/hook/games/unis.cpp:472
 msgid "SetStartLightState, la lampe de Start (UsbPluginsDll_R.dll)"
 msgstr "SetStartLightState, the Start lamp (UsbPluginsDll_R.dll)"
 
-#: src/hook/games/unis.cpp:464
+#: src/hook/games/unis.cpp:475
 #, c-format
 msgid "%s allumé ou non"
 msgstr "%s lit or not"
 
-#: src/hook/games/unis.cpp:1001
+#: src/hook/games/unis.cpp:1012
 msgid "Carte d'E/S"
 msgstr "I/O board"
 
@@ -2639,6 +2647,15 @@ msgstr "windowsloader %s %s — game selection"
 #: src/launcher/picker.cpp:1109
 msgid "Impossible d'ouvrir la fenêtre de choix du jeu (Direct3D 11)."
 msgstr "Cannot open the game selection window (Direct3D 11)."
+
+#~ msgid "LED %d (commande JVS %02X, la %de), %s (ordre supposé), 0 éteint à 15"
+#~ msgstr "LED %d (JVS command %02X, number %d), %s (order assumed), 0 off to 15"
+
+#~ msgid "Sortie analogique JVS 1"
+#~ msgstr "JVS analog output 1"
+
+#~ msgid "Lampe du bouton PATO (rouge)"
+#~ msgstr "PATO button's lamp (red)"
 
 #~ msgid "Levier à gauche"
 #~ msgstr "Lever left"

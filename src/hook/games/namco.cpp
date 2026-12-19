@@ -170,14 +170,22 @@ static void jvs_output(const unsigned char *data, int length)
 //   01, a count, the bytes; "70 15 00 FF", the first after 0x16, wants a count of 0). Nothing is on
 //   it here: count 0;
 // - 0x78, 0x79, 0x7A, 14 bytes each: the cabinet's LEDs (below), 0x7F alone: report only;
-// - 0x7D, 0x7E, 14 bytes each (v1.06, all lit in its attract mode, Nono's patch): report only.
+// - 0x7D, 0x7E, 14 bytes each (v1.06, all lit in its attract mode, Nono's patch): LEDs as well.
 //
 // The LEDs (Mario Kart Arcade GP DX's, seen in its attract mode): 9 RGB LEDs a command, 4 bits a
 // colour, 27 nibbles from the first byte's high one, then 4 bits of padding (all lit: FF... F0);
 // the strip is symmetrical (LED 0 as LED 8), 0x78 and 0x79 the same. Sent to the network outputs
-// as led<n>_r, _g and _b (0-15), n 0 to 26 (0x78 LEDs 0 to 8...), the colours' order supposed
-#define NAMCO_LEDS 27
+// as led<n>_r, _g and _b (0-15), n 0 to 26 (0x78 LEDs 0 to 8...), red, green, blue (its LAMP TEST).
+// Their LAMP TEST: v1.18 lights the sign with 0x78, the monitor's sides with 0x79, the under lamp with
+// 0x7A; v1.06 the monitor's sides with 0x78, the under lamp with 0x7D (LEDs 27 to 35), the sign with
+// 0x7E (LEDs 36 to 44)
+#define NAMCO_LEDS 45
 static int g_ledValue = -1; // led0_r's number in the network outputs, -1 when the game has none
+
+static int namco_led_command(int group)
+{
+    return group < 3 ? 0x78 + group : 0x7D + group - 3;
+}
 
 static void namco_leds_declare(void)
 {
@@ -187,7 +195,7 @@ static void namco_leds_declare(void)
         {
             char name[32], about[128];
             snprintf(name, sizeof name, "led%d_%s", led, colour[c]);
-            snprintf(about, sizeof about, wl_tr("LED %d (commande JVS %02X, la %de), %s (ordre supposé), 0 éteint à 15"), led, 0x78 + led / 9,
+            snprintf(about, sizeof about, wl_tr("LED %d (commande JVS %02X, la %de), %s, 0 éteint à 15"), led, namco_led_command(led / 9),
                      led % 9 + 1, wl_tr(label[c]));
             int i = wl_outputs_declare_value(name, wl_tr("intensité (0-15)"), about);
             if (!led && !c)
@@ -195,11 +203,15 @@ static void namco_leds_declare(void)
         }
 }
 
+// Its two buttons' lamps, as the LAMP TEST names them
+static const char *const g_mkLampNames[16] = {NULL, NULL, NULL, NULL, "MARIO BUTTON", "ITEM BUTTON"};
+static const char *const g_mkLampOutputs[16] = {NULL, NULL, NULL, NULL, "LampMario", "LampItem"};
+
 static void namco_leds(const unsigned char *p)
 {
     if (g_ledValue < 0)
         return;
-    int first = (p[0] - 0x78) * 9 * 3;
+    int first = (p[0] >= 0x7D ? p[0] - 0x7D + 3 : p[0] - 0x78) * 9 * 3;
     for (int k = 0; k < 27; k++)
         wl_outputs_value(g_ledValue + first + k, k % 2 ? p[1 + k / 2] & 0x0F : p[1 + k / 2] >> 4);
 }
@@ -229,8 +241,12 @@ static int namco_vendor(const unsigned char *p, int n, unsigned char *r, int *k)
         if (n >= 15)
             namco_leds(p);
     }
-    else if (p[0] == 0x7D || p[0] == 0x7E)
-        used = 15; // unknown, they would make the whole poll's reply an error
+    else if (p[0] == 0x7D || p[0] == 0x7E) // v1.06's: without an answer the whole poll's reply is an error
+    {
+        used = 15;
+        if (n >= 15)
+            namco_leds(p);
+    }
     else if (p[0] == 0x7F)
         used = 1;
     if (!used || used > n)
@@ -395,6 +411,15 @@ static void wmmt5_settings(void)
 
 static void wmmt5_output(const unsigned char *data, int length);
 static WlJvsBoard g_jvsWmmt5 = {"COM3", "namco ltd.;NA-JV;Ver6.01;JPN,Multipurpose.", 1, 2, 2, 8, 10, 16, wmmt5_state, wmmt5_output, 1, NULL, namco_vendor};
+
+// Wangan Midnight 5, 5 DX+ and 6: their lamps, as the LAMP TEST names them. SIGN, SEAT BACK and GROUND
+// EFFECT are one line there, which lights the three outputs together: which is which is not known
+#define WMMT5_LAMPS 16
+static const char *const g_wmmt5LampNames[WMMT5_LAMPS] = {NULL, NULL, NULL, NULL, "VIEW CHANGE", "INTRUDE CHANGE", NULL, NULL,
+                                                           "SIGN / SEAT BACK / GROUND EFFECT", "SIGN / SEAT BACK / GROUND EFFECT",
+                                                           "SIGN / SEAT BACK / GROUND EFFECT", "MONITOR SIDE"};
+static const char *const g_wmmt5LampOutputs[WMMT5_LAMPS] = {NULL, NULL, NULL, NULL, "LampView1", "LampIntrude", NULL, NULL,
+                                                             "LampCabinet1", "LampCabinet2", "LampCabinet3", "LampMonitorSide"};
 
 // The steering the motor board's spring is measured against: the game's own table's
 static WlInput *g_steering = &g_inputs[IN_STEERING];
@@ -3613,6 +3638,8 @@ int wl_game_namco(const wchar_t *exePath, const char **name, const char **title)
         g_wmmt5Probe = GetEnvironmentVariableA("WL_WMMT5_PROBE", probe, sizeof probe) != 0;
         wl_inputs_set_table(g_wmmt5Inputs, g_wmmt5Probe ? W_COUNT : W_PROBE);
         g_steering = &g_wmmt5Inputs[W_STEERING];
+        wl_outputs_name_lamps(NULL, g_wmmt5LampNames, WMMT5_LAMPS);
+        wl_outputs_lamp_outputs(g_wmmt5LampOutputs, WMMT5_LAMPS);
         wl_jvs_register(&g_jvsWmmt5);
         wl_game_use_options(wmmt6 ? "wmmt6" : "wmmt5"); // 6: its Banapass card and reader too
         wl_game_option_hooks("HOLD_GEAR", hold_gear_apply, NULL);
@@ -3703,6 +3730,8 @@ int wl_game_namco(const wchar_t *exePath, const char **name, const char **title)
     wl_vdinput_register(&g_wheel);
     wl_jvs_register(&g_jvs);
     namco_leds_declare();
+    wl_outputs_name_lamps(NULL, g_mkLampNames, 16);
+    wl_outputs_lamp_outputs(g_mkLampOutputs, 16);
     InitializeCriticalSection(&g_motorLock);
     wl_vdev_register(&g_com1);
     wl_vdev_label("COM1", WL_N("Carte du moteur du volant"));

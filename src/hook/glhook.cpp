@@ -465,9 +465,86 @@ static const struct
     {"glDrawBuffersARB", (void **)&g_gameDrawBuffersArb, (void *)game_DrawBuffersARB},
 };
 
+// GL_EXT_vertex_array's functions (1995), in OpenGL itself since 1.1: some drivers (Intel's HD 4600)
+// no longer have them, and an old game calls them without a check, at address 0. Given here in their
+// place to the game that asked for it (wl_gl_old_vertex_arrays); the count they take is not needed.
+static void APIENTRY old_ArrayElement(GLint i)
+{
+    glArrayElement(i);
+}
+static void APIENTRY old_DrawArrays(GLenum mode, GLint first, GLsizei count)
+{
+    glDrawArrays(mode, first, count);
+}
+static void APIENTRY old_GetPointerv(GLenum name, GLvoid **pointer)
+{
+    glGetPointerv(name, pointer);
+}
+static void APIENTRY old_VertexPointer(GLint size, GLenum type, GLsizei stride, GLsizei, const GLvoid *pointer)
+{
+    glVertexPointer(size, type, stride, pointer);
+}
+static void APIENTRY old_ColorPointer(GLint size, GLenum type, GLsizei stride, GLsizei, const GLvoid *pointer)
+{
+    glColorPointer(size, type, stride, pointer);
+}
+static void APIENTRY old_TexCoordPointer(GLint size, GLenum type, GLsizei stride, GLsizei, const GLvoid *pointer)
+{
+    glTexCoordPointer(size, type, stride, pointer);
+}
+static void APIENTRY old_NormalPointer(GLenum type, GLsizei stride, GLsizei, const GLvoid *pointer)
+{
+    glNormalPointer(type, stride, pointer);
+}
+static void APIENTRY old_IndexPointer(GLenum type, GLsizei stride, GLsizei, const GLvoid *pointer)
+{
+    glIndexPointer(type, stride, pointer);
+}
+static void APIENTRY old_EdgeFlagPointer(GLsizei stride, GLsizei, const GLboolean *pointer)
+{
+    glEdgeFlagPointer(stride, pointer);
+}
+
+static const struct
+{
+    const char *name;
+    void *function;
+} g_oldArrays[] = {
+    {"glArrayElementEXT", (void *)old_ArrayElement},       {"glDrawArraysEXT", (void *)old_DrawArrays},
+    {"glGetPointervEXT", (void *)old_GetPointerv},         {"glVertexPointerEXT", (void *)old_VertexPointer},
+    {"glColorPointerEXT", (void *)old_ColorPointer},       {"glTexCoordPointerEXT", (void *)old_TexCoordPointer},
+    {"glNormalPointerEXT", (void *)old_NormalPointer},     {"glIndexPointerEXT", (void *)old_IndexPointer},
+    {"glEdgeFlagPointerEXT", (void *)old_EdgeFlagPointer},
+};
+static int g_giveOldArrays;
+
+void wl_gl_old_vertex_arrays(void)
+{
+    g_giveOldArrays = 1;
+}
+
+// What the driver lacks: its older vertex array functions, the point parameters under their later
+// names (OpenGL 1.4, ARB)
+static PROC old_function(LPCSTR name)
+{
+    for (int i = 0; i < (int)(sizeof g_oldArrays / sizeof g_oldArrays[0]); i++)
+        if (!strcmp(name, g_oldArrays[i].name))
+            return (PROC)g_oldArrays[i].function;
+    if (!strcmp(name, "glPointParameterfEXT"))
+        return driver_proc("glPointParameterf", "glPointParameterfARB");
+    if (!strcmp(name, "glPointParameterfvEXT"))
+        return driver_proc("glPointParameterfv", "glPointParameterfvARB");
+    return NULL;
+}
+
 static PROC WINAPI hwglGetProcAddress(LPCSTR name)
 {
     PROC p = owglGetProcAddress(name);
+    if (g_giveOldArrays && !p && name && ((UINT_PTR)name >> 16) != 0 && !wl_busy())
+    {
+        p = old_function(name);
+        wl_log("OpenGL: the driver has no %s: %s", name, p ? "given in its place" : "nothing to give in its place");
+    }
     if (!p || (INT_PTR)p <= 3 || p == (PROC)-1 || !name || ((UINT_PTR)name >> 16) == 0 || wl_busy())
         return p;
     for (int i = 0; i < (int)(sizeof g_wrapped / sizeof g_wrapped[0]); i++)

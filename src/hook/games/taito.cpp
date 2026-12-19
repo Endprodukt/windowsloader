@@ -251,18 +251,18 @@ static void jvs_state(WlJvsState *s)
     s->analog[2] = (unsigned short)(wl_input_get(&g_inputs[IN_STEERING]) << 8);
 }
 
-// Chase H.Q. 2's analog outputs (its I/O test): 0 the START button's lamp, 3 the PATO button's
-// lamp (red), dimmed through 0..255 (the high byte); 4 lit during its attract; sent as values to the
+// Chase H.Q. 2's analog outputs (its I/O test): 0 the START button's lamp, 3 and 1 the PATO button's
+// red and blue, dimmed through 0..255 (the high byte); 4 lit during its attract; sent as values to the
 // network outputs. Its general outputs (RawLamps, RawLamps1) hold the six PATO LIGHT (1 to 6:
 // lamp11, lamp5, lamp6, lamp8, lamp12, lamp7), the motor (lamp2 to lamp4, lamp9, lamp10) and lamp1,
 // always lit
 static int g_chq2Analog = -1;
-static int g_chq2Lamp = -1; // LampStart's number, then LampBoost's: lit from half on
+static int g_chq2Lamp = -1; // LampStart's number, then LampBoost's (the button's red or blue): lit from half on
 
 static void chq2_declare_outputs(void)
 {
     static const char *const names[6] = {"start_lamp", "analog1", "analog2", "pato_lamp_r", "analog4", "analog5"};
-    static const char *const about[6] = {WL_N("Lampe du bouton START, 0 éteinte à 255"), WL_N("Sortie analogique JVS 1"),
+    static const char *const about[6] = {WL_N("Lampe du bouton START, 0 éteinte à 255"), WL_N("Lampe du bouton PATO (bleu), 0 éteinte à 255"),
                                          WL_N("Sortie analogique JVS 2"), WL_N("Lampe du bouton PATO (rouge), 0 éteinte à 255"),
                                          WL_N("Sortie analogique JVS 4 (allumée pendant l'attente)"), WL_N("Sortie analogique JVS 5")};
     for (int i = 0; i < 6; i++)
@@ -287,7 +287,7 @@ static void chq2_declare_outputs(void)
     wl_outputs_name_lamps(NULL, lamps, 16);
     wl_outputs_lamp_outputs(own, 16);
     g_chq2Lamp = wl_outputs_declare_value("LampStart", "bit (0/1)", wl_tr("Lampe du bouton START"));
-    wl_outputs_declare_value("LampBoost", "bit (0/1)", wl_tr("Lampe du bouton PATO (rouge)"));
+    wl_outputs_declare_value("LampBoost", "bit (0/1)", wl_tr("Lampe du bouton PATO (rouge ou bleu)"));
 }
 
 // Valve Limit R's lamps, as its test menu's I/O CHECK lights and names them; 9 and 10 change in the
@@ -295,8 +295,64 @@ static void chq2_declare_outputs(void)
 static const char *const g_vlimitrLampNames[9] = {NULL, NULL, "REV LAMP", "START LAMP", "VIEW LAMP", "NITRO LAMP", NULL, NULL, "PANEL LAMP"};
 static const char *const g_vlimitrLampOutputs[9] = {NULL, NULL, "LampRev", "LampStart", "LampView1", "LampBoost", NULL, NULL, "LampPanel"};
 
-// The outputs logged on change, to work out Chase H.Q. 2's steering motor (I/O test: "STEERING
-// MOTOR", both nitro buttons held)
+// Wacky Races' lamps, as its test menu's OUTPUT CHECK lights and names them (seen); its SEAT 1 to 6 light
+// none. lamp2 to lamp4, lamp9 and lamp10 are the motor's, as Chase H.Q. 2's (jvs_output)
+static const char *g_wackyLampNames[13] = {NULL, "SEAT 7", NULL, NULL, NULL, "SLOT1, SEAT CENTER1", "SLOT3",
+                                                 "VIEW", "START", NULL, NULL, "SLOT2, SEAT CENTER2", "PANEL"};
+static const char *const g_wackyLampOutputs[13] = {NULL, "LampSeat7", NULL, NULL, NULL, "LampSlot1", "LampSlot3",
+                                                   "LampView1", "LampStart", NULL, NULL, "LampSlot2", "LampPanel"};
+
+// Battle Gear 4 Tuned's lamps, as its I/O TEST's LAMP TEST lights and names them (+0x10ad60): lamp2 and
+// lamp3 in the general outputs, the others in the analog ones, channels 1 to 7, 0 to 32 times 0x400
+// (+0x1f42b, Pro +0x1f160), so 0x8000 at most. What RED, GREEN and BLUE light is not known. The first edition's test
+// has VIEW, HAZARD, START and OVERREV: VIEW (channel 1) and OVERREV (lamp3) seen, the two others' channels not
+static const char *const g_bg4LampNames[4] = {NULL, NULL, "ONLINE", "OVERREV"};
+static const char *const g_bg4LampOutputs[4] = {NULL, NULL, "LampOnline", "LampRev"};
+static const char *const g_bg4AnalogLamps[8][2] = {{NULL, NULL}, {"View1", "VIEW"}, {"Hazard", "HAZARD"}, {"Key", "KEY"},
+                                                   {"Start", "START"}, {"Red", "RED"}, {"Green", "GREEN"}, {"Blue", "BLUE"}};
+
+// D1GP Arcade's, as its I/O TEST's LAMP-TEST lights them (seen): START-BUTTON lamp8, the others analog, 0 or
+// 0xFFFF
+static const char *const g_d1gpLampNames[9] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, "START-BUTTON"};
+static const char *const g_d1gpLampOutputs[9] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, "LampStart"};
+static const char *const g_d1gpAnalogLamps[6][2] = {{"View1", "VIEW-CHANGE"}, {NULL, NULL}, {NULL, NULL}, {"Red", "LED R"}, {"Green", "LED G"}, {"Blue", "LED B"}};
+
+// The analog outputs that are lamps: the values' numbers by channel, -1 for the others; a lamp's full
+// brightness there
+static int g_analogLit[8], g_analogBright[8], g_analogLamps, g_analogFull;
+
+static void analog_lamps_declare(const char *const (*lamps)[2], int count, int full)
+{
+    for (int ch = 0; ch < count; ch++)
+    {
+        g_analogLit[ch] = g_analogBright[ch] = -1;
+        if (!lamps[ch][0])
+            continue;
+        char name[32];
+        snprintf(name, sizeof name, "Lamp%s", lamps[ch][0]);
+        g_analogLit[ch] = wl_outputs_declare_value(name, "bit (0/1)", lamps[ch][1]);
+        snprintf(name, sizeof name, "bright%s", lamps[ch][0]);
+        g_analogBright[ch] = wl_outputs_declare_value(name, wl_tr("intensité (0-255)"), lamps[ch][1]);
+    }
+    g_analogFull = full;
+    g_analogLamps = count;
+}
+
+static void bg4_declare_outputs(int tuned)
+{
+    static const char *names[4], *own[4];
+    for (int i = tuned ? 2 : 3; i < 4; i++)
+    {
+        names[i] = g_bg4LampNames[i];
+        own[i] = g_bg4LampOutputs[i];
+    }
+    wl_outputs_name_lamps(NULL, names, 4);
+    wl_outputs_lamp_outputs(own, 4);
+    analog_lamps_declare(g_bg4AnalogLamps, tuned ? 8 : 2, 0x8000);
+}
+
+// Logged when a channel starts or stops being lit, to find which lamp it is (a fading lamp's every
+// step filled the log before the test menu)
 static void jvs_analog_output(const unsigned short *values, int channels)
 {
     for (int ch = 0; g_chq2Analog >= 0 && ch < channels && ch < 6; ch++)
@@ -304,11 +360,20 @@ static void jvs_analog_output(const unsigned short *values, int channels)
     if (g_chq2Lamp >= 0 && channels > 3)
     {
         wl_outputs_value(g_chq2Lamp, values[0] >> 15);
-        wl_outputs_value(g_chq2Lamp + 1, values[3] >> 15);
+        wl_outputs_value(g_chq2Lamp + 1, (values[3] | values[1]) >> 15);
     }
-    static unsigned short last[16];
+    for (int ch = 0; ch < channels && ch < g_analogLamps; ch++)
+    {
+        int value = values[ch] < g_analogFull ? values[ch] : g_analogFull;
+        wl_outputs_value(g_analogBright[ch], value * 255 / g_analogFull); // nothing for -1
+        wl_outputs_value(g_analogLit[ch], value >= (g_analogFull + 1) / 2); // from half on
+    }
+    static unsigned last;
     static int logged;
-    if (memcmp(last, values, channels * sizeof values[0]) && logged++ < 400)
+    unsigned lit = 0;
+    for (int ch = 0; ch < channels; ch++)
+        lit |= (values[ch] ? 1u : 0u) << ch;
+    if (lit != last && logged++ < 400)
     {
         char line[160];
         int n = 0;
@@ -316,7 +381,7 @@ static void jvs_analog_output(const unsigned short *values, int channels)
             n += snprintf(line + n, sizeof line - n, " %04x", values[ch]);
         wl_log("jvs: analog outputs%s", line);
     }
-    memcpy(last, values, channels * sizeof values[0]);
+    last = lit;
 }
 
 // [Game.chasehq2] FFB_STRENGTH: the motor's torque scaled (100: 15 is the wheel's full force).
@@ -2261,6 +2326,9 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
         wl_game_use_options("link2");
         wl_game_on_settings(d1gp_settings);
         g_d1gp = 1;
+        wl_outputs_name_lamps(NULL, g_d1gpLampNames, 9);
+        wl_outputs_lamp_outputs(g_d1gpLampOutputs, 9);
+        analog_lamps_declare(g_d1gpAnalogLamps, 6, 0xFFFF);
         return 1;
     }
     if (wacky)
@@ -2295,6 +2363,9 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
         wl_game_use_options("wacky");
         wl_game_on_settings(wacky_settings);
         g_wacky = 1;
+        g_wackyLampNames[2] = g_wackyLampNames[3] = g_wackyLampNames[4] = g_wackyLampNames[9] = g_wackyLampNames[10] = wl_tr("Moteur du volant");
+        wl_outputs_name_lamps(NULL, g_wackyLampNames, 13);
+        wl_outputs_lamp_outputs(g_wackyLampOutputs, 13);
         wacky_fit_2d();
         return 1;
     }
@@ -2315,6 +2386,7 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
     // No menu bar on the window (its LoadMenu, Tuned +0x1f21b0, the first edition +0x1b8030,
     // returns at once: OpenParrot's "windowed off", TypeX2Generic.cpp, GPL v3)
     int tuned = bg4 == BG4_TUNED;
+    bg4_declare_outputs(tuned);
     static const unsigned char menuWas[3] = {0x0F, 0xB7, 0x44}, ret4[3] = {0xC2, 0x04, 0x00};
     wl_patch_code((void *)(ULONG_PTR)(tuned ? 0x5F21B0 : 0x5B8030), menuWas, ret4, 3, "no menu bar");
     // The intro, black and stuck without it: a field the game leaves unset is set to 1.0 where it

@@ -689,6 +689,8 @@ static void close_devices(void)
 
 static void open_devices(void);
 
+static const char *volatile g_stage = "starting SDL"; // what the controls thread does, for the watch
+
 static void assign_devices(void)
 {
     AcquireSRWLockExclusive(&g_devicesLock);
@@ -780,6 +782,7 @@ static void open_devices(void)
         // The menu says it too
         snprintf(g_playerNames[p], sizeof g_playerNames[p], d->joy ? "%s" : wl_tr("%s (ouverture refusée)"), SDL_GetJoystickNameForID(d->id));
     }
+    g_stage = "opening the force feedback device";
     open_haptic();
 }
 
@@ -1447,7 +1450,6 @@ static void system_xinput(void)
 }
 
 static volatile LONG g_aliveTick;                         // GetTickCount at the controls loop's last turn
-static const char *volatile g_stage = "starting SDL"; // what the controls thread does, for the watch
 static void controls_alive(void);
 
 static DWORD WINAPI controls_thread(LPVOID)
@@ -1579,6 +1581,12 @@ static DWORD WINAPI controls_watch(LPVOID)
             wl_log("controls: the controls thread has not run for %lu s (%s): a device's driver not answering? No "
                    "control is read meanwhile; ExitGame's keys still are",
                    since / 1000, g_stage);
+            static int told; // what it waits for: the first times
+            if (told++ < 2)
+            {
+                wl_log("controls: the threads:");
+                wl_crash_log_threads();
+            }
         }
         int down = exit_keys_pressed();
         if (down && !was && !wl_menu_is_open())

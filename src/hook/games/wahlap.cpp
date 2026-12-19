@@ -245,6 +245,29 @@ static unsigned char g_memory[BOARD_MEMORY];
 static wchar_t g_memoryFile[MAX_PATH * 2];
 static CRITICAL_SECTION g_memoryLock;
 
+// The handlebar's and the throttle's calibration, in moto_coins.dll's settings (0x20, 40 bytes):
+// four 16-bit values from 0x28 on, the first and last value of channel 0, then of channel 1. The
+// game reads them at its start (+0x4c5765) and, in a race, turns GetADData(n) into 0..1 between the
+// two (+0x416c90), 0 when they are equal: with an empty memory the motorbike always turned left,
+// wherever the handlebar was, and its throttle was never full. The test menu shows GetADData's
+// value as it is, so nothing was seen there; the assets\control0N.cfg files its CONTROL SETTING
+// writes are read but never used. Equal ones are given the whole range, as GetADData returns it
+#define CALIBRATION 0x28
+static void calibration_default(void)
+{
+    static const char *const names[2] = {"handlebar", "throttle"};
+    for (int i = 0; i < 2; i++)
+    {
+        unsigned char *m = g_memory + CALIBRATION + 4 * i;
+        if (m[0] != m[2] || m[1] != m[3])
+            continue;
+        m[0] = m[1] = 0;
+        m[2] = 0xFF;
+        m[3] = 0x03;
+        wl_log("motobikeio: the %s has no calibration in the board's memory: 0 to 0x3FF", names[i]);
+    }
+}
+
 static void memory_load(const wchar_t *dir)
 {
     InitializeCriticalSection(&g_memoryLock);
@@ -263,6 +286,7 @@ static void memory_load(const wchar_t *dir)
         CloseHandle(f);
     }
     wl_busy_leave();
+    calibration_default();
 }
 
 static void memory_save(void)

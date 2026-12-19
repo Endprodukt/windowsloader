@@ -1278,6 +1278,29 @@ static void jvs_state(WlJvsState *s)
     s->analog[2] = (unsigned short)(wl_input_get(&in[IN_BRAKE]) << 8);
 }
 
+// Initial D 6's, 7's and 8's lamps, as their OUTPUT TEST names them, one lit at a time
+#define ID_LAMPS 20
+static const char *const g_idLampNames[ID_LAMPS] = {"START BUTTON", "VIEW CHANGE", NULL, NULL, NULL, NULL, "UP BUTTON",
+                                                     "DOWN BUTTON", "LEFT BUTTON", "RIGHT BUTTON"};
+static const char *const g_idLampOutputs[ID_LAMPS] = {"LampStart", "LampView1", NULL, NULL, NULL, NULL, "LampUp",
+                                                       "LampDown", "LampLeft", "LampRight"};
+
+// Sonic & SEGA All-Stars Racing's, as gametest.exe's OUTPUT TEST names them, one lit at a time
+static const char *const g_ssrLampNames[ID_LAMPS] = {"START", "RACE LEADER", "ITEM GREEN", NULL, "ITEM RED", "ITEM BLUE", "SIDE RED",
+                                                      "SIDE GREEN", "SIDE BLUE", "SUBWOOF RED", "SUBWOOF GREEN", "SUBWOOF BLUE",
+                                                      "SEAT RED", "SEAT GREEN", "SEAT BLUE"};
+static const char *const g_ssrLampOutputs[ID_LAMPS] = {"LampStart", "LampLeader", "LampItemGreen", NULL, "LampItemRed", "LampItemBlue",
+                                                        "LampSideRed", "LampSideGreen", "LampSideBlue", "LampWooferRed", "LampWooferGreen",
+                                                        "LampWooferBlue", "LampSeatRed", "LampSeatGreen", "LampSeatBlue"};
+
+// K.O. Drive's, as TestMode.exe's OUTPUT TEST names them, white being the three colours lit
+static const char *const g_koLampNames[ID_LAMPS] = {NULL, "BILLBOARD", "START/WEAPON GREEN", NULL, "START/WEAPON RED", "START/WEAPON BLUE",
+                                                     "LEFT SIDE RED", "LEFT SIDE GREEN", "LEFT SIDE BLUE",
+                                                     "RIGHT SIDE RED", "RIGHT SIDE GREEN", "RIGHT SIDE BLUE"};
+static const char *const g_koLampOutputs[ID_LAMPS] = {NULL, "LampMarquee", "LampStartGreen", NULL, "LampStartRed", "LampStartBlue",
+                                                       "LampSideLRed", "LampSideLGreen", "LampSideLBlue",
+                                                       "LampSideRRed", "LampSideRGreen", "LampSideRBlue"};
+
 static WlJvsBoard g_jvs = {NULL, "SEGA ENTERPRISES,LTD.;I/O BD JVS;837-14572;Ver1.00;2005/10", 2, 2, 2, 8, 10, 20, jvs_state, NULL};
 
 // ------------------------------------------------------------------------------
@@ -3553,6 +3576,21 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
         g_jvs.output = lgs_output;
         wl_outputs_name_lamps(NULL, g_lgsLampNames, LGS_LAMPS);
         wl_outputs_lamp_outputs(g_lgsLampOutputs, LGS_LAMPS);
+    }
+    if (id6 || id7 || !strcmp(g_game->name, "initiald8"))
+    {
+        wl_outputs_name_lamps(NULL, g_idLampNames, ID_LAMPS);
+        wl_outputs_lamp_outputs(g_idLampOutputs, ID_LAMPS);
+    }
+    else if (!strcmp(g_game->name, "ssasr"))
+    {
+        wl_outputs_name_lamps(NULL, g_ssrLampNames, ID_LAMPS);
+        wl_outputs_lamp_outputs(g_ssrLampOutputs, ID_LAMPS);
+    }
+    else if (!strcmp(g_game->name, "kodrive"))
+    {
+        wl_outputs_name_lamps(NULL, g_koLampNames, ID_LAMPS);
+        wl_outputs_lamp_outputs(g_koLampOutputs, ID_LAMPS);
     }
     wl_jvs_register(&g_jvs);
     if (g_game->jvsPort2)

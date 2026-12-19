@@ -299,5 +299,7 @@ void wl_gl_picture(int width, int height); // from a game's module: its OpenGL p
 // The settings menu (menu.cpp) over an OpenGL game drawing in windowsloader's framebuffer: 1 when
 // the current context does; wl_gl_present then draws the game's last picture in the window
 int wl_gl_redirected(void);
+void wl_gl_old_vertex_arrays(void); // from a game's module: GL_EXT_vertex_array's functions given when the driver lacks them
 int wl_gl_present(void);
 void wl_crash_init(void);
+void wl_crash_log_threads(void); // where each of the process's threads is, to the log

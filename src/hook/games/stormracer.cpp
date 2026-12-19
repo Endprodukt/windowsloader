@@ -304,6 +304,9 @@ static void __cdecl io_SetRoadType(int type)
 }
 
 #define SR_LAMPS 6
+// As its Light Testing page lights them, on a picture of the cabinet (no names there): lamp4 and lamp3 are
+// two round ones side by side at the panel's left, the left one first, lamp5 is hidden in the picture; pwm1 the large chevrons, pwm3 the small ones
+static const char *const g_lampOutputs[SR_LAMPS] = {"LampTop", NULL, "LampPanel"};
 static int g_pwmValue = -1; // pwm0's number in the network outputs
 
 static void __cdecl io_SetLedLightStatu(void *data)
@@ -648,6 +651,7 @@ int wl_game_stormracer(const wchar_t *exePath, const char **name, const char **t
     wl_game_set_boards("Controls on USB I/O board (through usb_io.dll)", "Motor board: the same board (position servo: strength and window)");
     wl_inputs_set_table(g_inputs, IN_COUNT);
     wl_outputs_name_lamps(WL_N("la carte USB d'E/S, UsbIO_SetLedLightStatu (usb_io.dll)"), NULL, SR_LAMPS);
+    wl_outputs_lamp_outputs(g_lampOutputs, SR_LAMPS);
     for (int i = 0; i < SR_LAMPS; i++)
     {
         char value[16], about[128];

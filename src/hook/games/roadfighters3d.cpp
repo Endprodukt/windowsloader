@@ -252,25 +252,69 @@ static int __cdecl hbhi_get_softwareid(char *out)
     return wl_acio_plug_id(out, id);
 }
 
-// The lamps (8, a bit each; on and off kept only out of the brightness mode, mode 1), for the
-// network outputs ([Outputs] OUTPUTS_NETWORK)
+// The lamps (8, a bit each), for the network outputs ([Outputs] OUTPUTS_NETWORK). The game puts the
+// board in its brightness mode (ac_io_hbhi_control_lamp_mode 1, +0x18c83f), where libacio keeps on
+// no more, only _bright's levels, 0..31 (more counts as 0), and off, a level of 0: each frame it sends six of them
+// (+0x947194), in this order the view button's (lamp 6), the 3D/2D button's (7), the front LED's red,
+// green and blue (0 to 2) and a last one its LAMP CHECK does not name (4). lamp<n> is lit at any
+// level, the named one (LampView1) from half of it on, beside its brightness (brightView1, 0..255)
 #define RF3D_LAMPS 8
+static const char *const g_lampNames[RF3D_LAMPS] = {"FRONT LED RED", "FRONT LED GREEN", "FRONT LED BLUE", NULL, NULL, NULL,
+                                                    "VIEW BUTTON", "3D/2D BUTTON"};
+static const char *const g_lampUse[RF3D_LAMPS] = {"FrontRed", "FrontGreen", "FrontBlue", NULL, NULL, NULL, "View1", "3D"};
+static int g_litNamed[RF3D_LAMPS], g_brightNamed[RF3D_LAMPS]; // the values' numbers
 static volatile LONG g_lampMask;
 static int g_lampBrightMode;
+
+static void lamps_declare(void)
+{
+    wl_outputs_name_lamps(WL_N("la carte HBHI (libacio.dll)"), g_lampNames, RF3D_LAMPS);
+    for (int i = 0; i < RF3D_LAMPS; i++)
+    {
+        char value[32];
+        g_litNamed[i] = g_brightNamed[i] = -1;
+        if (!g_lampUse[i])
+            continue;
+        snprintf(value, sizeof value, "Lamp%s", g_lampUse[i]);
+        g_litNamed[i] = wl_outputs_declare_value(value, "bit (0/1)", g_lampNames[i]);
+        snprintf(value, sizeof value, "bright%s", g_lampUse[i]);
+        g_brightNamed[i] = wl_outputs_declare_value(value, wl_tr("intensité (0-255)"), g_lampNames[i]);
+    }
+}
+
+static void lamps_set(int mask, int level)
+{
+    mask &= 0xFF;
+    if (level)
+        InterlockedOr(&g_lampMask, mask);
+    else
+        InterlockedAnd(&g_lampMask, ~mask);
+    wl_outputs_lamps((unsigned)g_lampMask, RF3D_LAMPS);
+    int scaled = (level * 255 + 15) / 31;
+    for (int i = 0; i < RF3D_LAMPS; i++)
+        if (mask >> i & 1)
+        {
+            wl_outputs_value(g_litNamed[i], scaled >= 128);
+            wl_outputs_value(g_brightNamed[i], scaled);
+        }
+}
 
 static int __cdecl hbhi_control_lamp_on(int mask)
 {
     if (!g_lampBrightMode)
-        InterlockedOr(&g_lampMask, mask & 0xFF);
-    wl_outputs_lamps((unsigned)g_lampMask, RF3D_LAMPS);
+        lamps_set(mask, 31);
     return 1;
 }
 
 static int __cdecl hbhi_control_lamp_off(int mask)
 {
-    if (!g_lampBrightMode)
-        InterlockedAnd(&g_lampMask, ~mask & 0xFF);
-    wl_outputs_lamps((unsigned)g_lampMask, RF3D_LAMPS);
+    lamps_set(mask, 0);
+    return 1;
+}
+
+static int __cdecl hbhi_control_lamp_bright(int mask, int level)
+{
+    lamps_set(mask, (unsigned char)level > 31 ? 0 : (unsigned char)level);
     return 1;
 }
 
@@ -536,7 +580,7 @@ static const WlVirtualDllFunction g_acio[] = {
     FN(ac_io_hbhi_control_lamp_mode, hbhi_control_lamp_mode),
     FN(ac_io_hbhi_control_lamp_on, hbhi_control_lamp_on),
     FN(ac_io_hbhi_control_lamp_off, hbhi_control_lamp_off),
-    FN(ac_io_hbhi_control_lamp_bright, wl_acio_true),
+    FN(ac_io_hbhi_control_lamp_bright, hbhi_control_lamp_bright),
     FN(ac_io_hbhi_get_softwareid, hbhi_get_softwareid),
     FN(ac_io_hbhi_get_systemid, wl_acio_get_systemid),
     FN(ac_io_hbhi_get_watchdog_status, wl_acio_true),
@@ -582,7 +626,7 @@ static const WlVirtualDllFunction g_acioEx[] = {
     FN(ac_io_hbhi_control_lamp_mode, hbhi_control_lamp_mode),
     FN(ac_io_hbhi_control_lamp_on, hbhi_control_lamp_on),
     FN(ac_io_hbhi_control_lamp_off, hbhi_control_lamp_off),
-    FN(ac_io_hbhi_control_lamp_bright, wl_acio_true),
+    FN(ac_io_hbhi_control_lamp_bright, hbhi_control_lamp_bright),
     FN(ac_io_hbhi_control_parallel_on, wl_acio_true),
     FN(ac_io_hbhi_control_parallel_off, wl_acio_true),
     FN(ac_io_hbhi_control_reset, wl_acio_true),
@@ -1080,9 +1124,13 @@ int wl_game_roadfighters3d(const wchar_t *exePath, const char **name, const char
     if (timeBeginPeriod(1) == TIMERR_NOERROR)
         wl_log("road fighters 3d: Windows' timer at 1 ms (timeBeginPeriod)");
     wl_game_on_settings(rf_settings);
-    wl_outputs_name_lamps(WL_N("la carte HBHI, ac_io_hbhi_control_lamp_on et _off (libacio.dll)"), NULL, RF3D_LAMPS);
+    lamps_declare();
     wl_system_virtual_dll("libacioEx.dll", g_acioEx, (int)(sizeof g_acioEx / sizeof g_acioEx[0]));
     wl_dinput_quiet_keyboard();
+    // It also opens the PC's first DirectInput game controller, exclusively, as GTI Club 3 does: with
+    // vJoy, as windowsloader opened it too, both waited for its driver without end (a black screen at
+    // the start, now and then). Its controls are the boards': the PC's controllers hidden from it
+    wl_dinput_hide_controllers();
     g_hooks[0].module = g_dllName;
     wl_hooks_add(g_hooks, (int)(sizeof g_hooks / sizeof g_hooks[0]));
     return 1;

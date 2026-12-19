@@ -291,5 +291,7 @@ int wl_game_uniana(const wchar_t *exePath, const char **name, const char **title
     else
         wl_log("uniana: another xwin.exe (no handlebar calibration at +0x25c00): the calibration left alone");
     wl_gl_picture(640, 480);
+    // frontier3d.dll asks for them (+0x7346) and calls them unchecked as the first 3D picture is drawn
+    wl_gl_old_vertex_arrays();
     return 1;
 }

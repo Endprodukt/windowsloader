@@ -225,7 +225,9 @@ static int answer(int b, const unsigned char *p, int n, unsigned char *r)
             int bytes = p[i++];
             if (board->output)
                 board->output(p + i, bytes);
-            if (!wl_outputs_lamps_by_module())
+            if (b > 0)
+                ; // a second board's (Battle Gear 4 Pro's gate motor): not over the first one's lamps
+            else if (!wl_outputs_lamps_by_module())
                 for (int o = 0; o < bytes; o++)
                     wl_outputs_gpo(o, p[i + o]); // the lamps, for BackForceFeeder ([Outputs] OUTPUTS_NETWORK)
             else
@@ -513,6 +515,5 @@ void wl_jvs_add_node(const WlJvsBoard *board)
     if (g_nodes < 1 || g_nodes >= JVS_NODES)
         return;
     g_boards[g_nodes++] = board;
-    wl_outputs_declare_lamps(board->outputs); // its outputs are sent as the first board's
     wl_log("emulated JVS board, node %d on the same bus: %s", g_nodes, board->id);
 }

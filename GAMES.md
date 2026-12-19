@@ -525,11 +525,14 @@ strength.
   each cabinet to join the race. Raced with two real cabinets.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps`, not named.
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps` and `RawLamps1`, with the
+names of `gametest.exe`'s OUTPUT TEST: `LampStart`, `LampLeader` (`lamp0`, `lamp1`), `LampItemRed`, `LampItemGreen`,
+`LampItemBlue` (`lamp4`, `lamp2`, `lamp5`), `LampSideRed`... (`lamp6` to `lamp8`), `LampWooferRed`... (`lamp9` to
+`lamp11`), `LampSeatRed`... (`lamp12` to `lamp14`), red, green, blue.
 
 **Known limits**
 - The Test button closes the game without opening `gametest.exe`.
-- The force's direction at a real wheel is not recorded as confirmed.
+- The force's direction is right in the test menu (a simulated wheel); at a real wheel it is not recorded as confirmed.
 - More than two cabinets never checked.
 
 ### K.O. Drive (`kodrive`)
@@ -573,12 +576,15 @@ strength.
   Cabinet 1 leads. Raced with two real cabinets.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps`, not named.
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps` and `RawLamps1`, with the
+names of `TestMode.exe`'s OUTPUT TEST: `LampMarquee` (BILLBOARD, `lamp1`), `LampStartRed`, `LampStartGreen`,
+`LampStartBlue` (START/WEAPON: `lamp4`, `lamp2`, `lamp5`), `LampSideLRed`... (the left side: `lamp6` to `lamp8`) and
+`LampSideRRed`... (the right one: `lamp9` to `lamp11`), red, green, blue.
 
 **Known limits**
 - The "1080P" program (CRC32 `9B1CC57C`) draws its 2D screens in the top left corner only; the original one
   draws at 1024x600.
-- The force's direction at a real wheel is not recorded as confirmed.
+- The force's direction is right in the test menu (a simulated wheel); at a real wheel it is not recorded as confirmed.
 - More than two cabinets never checked.
 
 ### Let's Go Safari (`lgs`)
@@ -693,12 +699,14 @@ strength.
   the events and the matching (51783, 51784), the shop's server box (UDP 51457) and billing (8443). Without it
   the games run offline, as a guest or with the card's file kept in the write folder (`cards\<number>.bin`).
 
-**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as
-`RawLamps`, not named.
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps` and `lamp<n>`, named
+from the OUTPUT TEST: `LampStart`, `LampView1` (`lamp0`, `lamp1`), `LampUp`, `LampDown`, `LampLeft`, `LampRight`
+(`lamp6` to `lamp9`). 8 Infinity's colour LED is not sent.
 
 **Known limits**
 - No linked race played to its end; no complete race checked without a server.
-- The force's direction at a real wheel is not recorded as confirmed for these three games.
+- The force's direction is right in the test menu's FORCE FEEDBACK of 6 AA and 7 AAX (a simulated wheel); not recorded
+  as checked in 8 Infinity, nor at a real wheel for the three.
 - 7 AAX: CLEAN STOCKER and CLEAN ROLLER of the card unit never end; ViewChange leaves them. The effect of
   `FREE_PLAY` is not recorded as checked in this game.
 - 8 Infinity's `..._dumped_.exe` does not start: it lacks the Visual C++ 2008 manifest.
@@ -764,15 +772,15 @@ strength. The direction was checked with the game's FORCE FEEDBACK TEST.
   database (10000). It brings the cards and the players' profiles. Without it ALL.Net and Aime are played on
   the PC and the game runs as a guest.
 
-**Lamps and outputs**: `RawDrive` (the servoboard). The LED board (837-15070, COM11) is answered, its
-colours are not exported.
+**Lamps and outputs**: the JVS board's outputs as `RawLamps` (`lamp<n>`, which is which is not known yet), the LED board's
+(837-15070, COM11) first nine LEDs, `led0_r` to `led8_b`, and `fet0` to `fet2` (0 to 255). `RawDrive`: the servoboard.
 
 **Known limits**
 - 1.31 with a server: "ERROR 8008" (the ALL.Net router) shows, then the game goes on to its attract mode; not
   without a server. Cause not known.
 - Cards and profiles need a server.
-- 1.31: the Test button did not confirm a line in GAME TEST MODE. A passing "ERROR 8304" may show when the
-  save of an earlier run is there; the game starts again by itself.
+- The game may crash as Test opens GAME TEST MODE: start it again.
+- 1.31: a passing "ERROR 8304" may show when the save of an earlier run is there; the game starts again by itself.
 - SYSTEM TEST MODE quits the game: the Nu's system menu is not in the copies. `FREE_PLAY` sets what it would.
 
 ### Initial D THE ARCADE (`idac`)
@@ -900,14 +908,17 @@ strength.
   and profiles. Without it ALL.Net, Aime and the title server are played on the PC and the game runs as a
   guest. The matching server is a local stand-in that finds no opponent: no online race.
 
-**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps` (`lamp0` is `LampStart`, it seems). Full cabinet: `speed`,
-`gear`, `rpm`, `dash_lamp0` to `dash_lamp7`, `led0_r` to `led8_b` (0 to 255), `fet0` to `fet2`. `RawDrive`:
+**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps`, with `LampStart`, `LampView1` (`lamp0`, `lamp1`),
+`LampUp`, `LampDown`, `LampLeft`, `LampRight` (`lamp6` to `lamp9`). Full cabinet: `speed`, `gear`, `rpm`, `dash_lamp0` to
+`dash_lamp7`; `led0_r` to `led8_b` (0 to 255), which the OUTPUT TEST names LEFT UP (0), LEFT CENTER (1 to 3), LEFT DOWN
+(4 to 6) and RIGHT UP (7, 8); `fet0` to `fet2`. Its RIGHT CENTER, RIGHT DOWN and SEAT LEDs are not sent yet. `RawDrive`:
 the servoboard.
 
 **Known limits**
 - No network race: the matching answers one player only.
 - The wheel's buttons and paddles do nothing with `CABINET = MINI`.
-- The service menu's force feedback test stays on "CHECKING...".
+- The service menu's force feedback test shows "CHECKING..." for up to 20 seconds before it opens.
+- As a guest, "Continue?" starts on No: the left paddle goes to Yes, Start confirms.
 - STEER ADJUSTMENTS appears about two minutes after the first start of an empty write folder: hold Start.
 - The LED board's blinking and fading are not played, the colour is sent as it is.
 
@@ -965,7 +976,9 @@ Online: the game kept its records (tracks, incomes, selections) on Wahlap's serv
 No server replaces them: every request is answered offline, and the game plays without them.
 
 **Lamps and outputs**: `RawLamps` with `lamp0` to `lamp5`, the USB board's six lamps; `pwm0` to `pwm5` (0 to
-255), its PWM lights. What each one lights is not known. `RawDrive` gives the force.
+255), its PWM lights. From the picture of its Light Testing page: `LampTop` (the round lamps at the top, `lamp0`),
+`LampPanel` (the panel's buttons, `lamp2`), two round ones side by side at the panel's left (`lamp4`, then `lamp3`), the
+large and the small chevrons (`pwm1`, `pwm3`). What `lamp5` lights is not seen there. `RawDrive` gives the force.
 
 **Known limits**:
 
@@ -1064,9 +1077,15 @@ Reaction force (French 1.10), STEERING WHEEL REACTION (1.05 and 1.06, turned ON 
 - Without a server the game stays offline, shows its offline banner and plays normally: its 36-hour offline
   limit is taken as not reached in 1.10 and 1.18 (no such change is made for 1.05 and 1.06).
 
-**Lamps and outputs**: the JVS board's outputs as `RawLamps`, `RawLamps1` and `lamp0` to `lamp15`; the
-cabinet's 27 RGB LEDs as `led0_r`, `led0_g`, `led0_b` to `led26_b` (0 to 15, the order of the colours is
-supposed).
+**Lamps and outputs**: the JVS board's outputs as `RawLamps`, `RawLamps1` and `lamp0` to `lamp15`, with
+`LampMario` (`lamp4`) and `LampItem` (`lamp5`); the cabinet's RGB LEDs, nine a group, as `led0_r`, `led0_g`, `led0_b`
+to `led44_b` (0 to 15). As the LAMP TEST lights them:
+
+| | 1.18 | 1.06 |
+|---|---|---|
+| SIGN | `led0` to `led8` | `led36` to `led44` |
+| MONITOR SIDE | `led9` to `led17` | `led0` to `led8` |
+| UNDER LAMP | `led18` to `led26` | `led27` to `led35` |
 
 **Known limits**
 
@@ -1154,8 +1173,10 @@ test menu: ステアリング反力の使用 in ゲーム設定 (5), STEERING PO
 - Without a server, the three games play offline as a guest. 6's server checks and its 36-hour offline limit
   are passed.
 
-**Lamps and outputs**: the JVS board's outputs as `RawLamps`, `RawLamps1` and `lamp0` to `lamp15`. `lamp0`
-is the steering motor's power, not a lamp; what the others are is not known.
+**Lamps and outputs**: the JVS board's outputs as `RawLamps`, `RawLamps1` and `lamp0` to `lamp15`, with, from the
+LAMP TEST: `LampView1`, `LampIntrude` (`lamp4`, `lamp5`), `LampCabinet1` to `LampCabinet3` (`lamp8` to `lamp10`: SIGN,
+SEAT BACK and GROUND EFFECT, which it lights together) and `LampMonitorSide` (`lamp11`). `lamp0` is the steering
+motor's power, not a lamp; what the others are is not known.
 
 **Known limits**
 
@@ -1207,7 +1228,9 @@ keys of its own.
   Tuned.
 - Online: none supported.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: `LampView1` (1 from half the brightness on) with its brightness, `brightView1` (0 to 255), and
+`LampRev` (`lamp3`, OVERREV), as the I/O TEST's LAMP TEST names them. Its HAZARD and START lamps are not sent yet. The
+JVS board's other outputs are sent raw (`lamp<n>`).
 
 **Known limits**
 
@@ -1272,7 +1295,11 @@ Buttons and pedals are read on an emulated JVS board (COM2); steering on the emu
   sends its results; play with the real server has not been checked here. Without it the game plays, with a
   network error shown at the start.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: `LampView1`, `LampHazard`, `LampKey` (the entry key's), `LampStart`, `LampRed`, `LampGreen`,
+`LampBlue` (1 from half the brightness on), and their brightness, `brightView1` to `brightBlue` (0 to 255), as the
+I/O TEST's LAMP TEST names them; what the three colours light is not known. `LampOnline` (`lamp2`) and `LampRev`
+(`lamp3`, OVERREV). The JVS board's other outputs are sent raw: `lamp4`, `lamp6` and `lamp7` stay lit, for what is not
+known. Pro's second board only drives the shifter's gate: not sent. Seen in the LAMP TEST on a PC, not on a cabinet yet.
 
 **Known limits**
 
@@ -1325,7 +1352,8 @@ result is kept in `rtc.dat`. The steering's calibration at each start is skipped
 - Online: none.
 
 **Lamps and outputs**: `LampStart`, `LampBoost` (the PATO-NITRO button; 0 or 1), and `LampPato1` to `LampPato6`, the PATO LIGHT.
-As brightness, `start_lamp`, `pato_lamp_r` and `analog1`, `analog2`, `analog4`, `analog5` (0 to 255);
+As brightness (0 to 255), `start_lamp`, the PATO-NITRO button's red `pato_lamp_r` and blue `analog1`, and `analog2`, `analog4`,
+`analog5`, not known;
 `LampPato1` to `LampPato6` are `lamp11`, `lamp5`, `lamp6`, `lamp8`, `lamp12`, `lamp7`. `lamp2` to `lamp4`, `lamp9`
 and `lamp10` are the motor's bits.
 
@@ -1375,7 +1403,9 @@ The game does not run without a mouse: a still one is given when the PC has none
   known to be needed. Raced with two cabinets.
 - Online: none supported.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: `LampStart` (`lamp8`); `LampView1`, `LampRed`, `LampGreen`, `LampBlue` (1 from half the brightness on)
+and their brightness, `brightView1` to `brightBlue` (0 to 255), as the I/O TEST's LAMP-TEST names them. The JVS board's
+other outputs are sent raw (`lamp<n>`).
 
 **Known limits**
 
@@ -1483,7 +1513,9 @@ the reader on the car's choice opens the password's entry and fills it in.
   cars, also straight after a game played alone.
 - Online: none. `ARCSERVER` only keeps the cards' passwords.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: the JVS board's outputs raw (`lamp<n>`), with `LampStart`, `LampView1`, `LampPanel` (`lamp8`, `lamp7`,
+`lamp12`), `LampSlot1` to `LampSlot3` (`lamp5`, `lamp11`, `lamp6`; the first two are also SEAT CENTER 1 and 2) and `LampSeat7`
+(`lamp1`). The test menu's SEAT 1 to 6 light none. `lamp2` to `lamp4`, `lamp9` and `lamp10` are the motor's bits.
 
 **Known limits**
 
@@ -1588,8 +1620,10 @@ ICCA card reader, whose keypad is the PC's numeric keypad. No keys of its own.
   cabinets.
 - Online: none. e-Amusement stays offline: its start error 5-2002 is read as no error and the game starts.
 
-**Lamps and outputs**: the HBHI board's 8 lamps, `lamp0` to `lamp7`, on or off. The LED board (HDXS) is
-absent.
+**Lamps and outputs**: the HBHI board's, as its LAMP CHECK names them: `LampView1` (`lamp6`), `Lamp3D` (the 3D/2D
+button, `lamp7`), `LampFrontRed`, `LampFrontGreen`, `LampFrontBlue` (`lamp0` to `lamp2`), 1 from half the
+brightness on, and their brightness, `brightView1` to `brightFrontBlue` (0 to 255). `lamp<n>` is 1 at any
+brightness; `lamp4` lights with ALL only, for what is not known. The LED board (HDXS) is absent.
 
 **Known limits**
 
@@ -1630,7 +1664,7 @@ start (about 40 s). No option of its own: the general settings apply.
 
 None supported. The game has its own network code, not examined.
 
-**Lamps and outputs**: the PJEI board's 8 lamps, `lamp0` to `lamp7`; the game uses 0, 1, 3 and 4.
+**Lamps and outputs**: the PJEI board's 8 lamps, `lamp0` to `lamp7`, with `LampStart` (`lamp2`); the attract mode lights 0, 1, 3 and 4.
 
 **Known limits**
 
@@ -2175,6 +2209,8 @@ none.
 
 **Known limits**
 
+- The test menu's Steering Wheel Test is only felt as a short kick: the page sets its force once, and the game's own
+  centring force replaces it within 10 ms. The race's force is not concerned.
 - Without gas at the start of a race, the game drives by itself until the pedal is pressed again: its own
   behaviour. The force comes only while the player drives.
 - The direction of the force on a real wheel is not known.
@@ -2336,7 +2372,10 @@ them. The seat shaker is not played.
 
 **Lamps and outputs**: `BoxLight_r`, `_g`, `_b`, `EdgeLight_...`, `SideLight_...`, `MachineSideLight_...` (0
 or 1, the order of the colours is supposed), `SpeedLight`, `StopLight`, `BrakeLight` (0 to 3),
-`GameStateLight` and `StartLight`. Lit or not: `LampSpeed`, `LampStop`, `LampBrake`, `LampStart`.
+`GameStateLight` and `StartLight`. Lit or not: `LampSpeed`, `LampStop`, `LampBrake`, `LampStart`. In its Light
+Test: Monitor Inner is `EdgeLight`, Monitor Outer `SideLight`, Marquee `BoxLight`, Cabinet Side
+`MachineSideLight`, Brake `BrakeLight`, Start Button `SpeedLight`, which `LampStart` follows; Stop Button should be
+`StopLight`. `StartLight` was never seen lit.
 
 **Known limits**
 
@@ -2443,8 +2482,10 @@ windowsloader (`Lock.dll`).
 | Down | `SelectDown` | button | Nothing: no bit of the board is known for it |
 
 Read from Wahlap's board through `motobikeio.dll`, whose functions windowsloader replaces; the board is
-never opened. Its memory (coins per credit, free play, bookkeeping) is kept in `wl_motobikeio.bin`, in the
-write folder when there is one, else beside the game.
+never opened. Its memory (coins per credit, free play, bookkeeping, the handlebar's and the throttle's
+calibration) is kept in `wl_motobikeio.bin`, in the write folder when there is one, else beside the game. A
+memory with no calibration gets the full range at each start: no CONTROL SETTING to do. Without one the
+motorbike always turned left in a race and its throttle was never full (up to 20261219-1).
 
 **Force feedback**: none.
 

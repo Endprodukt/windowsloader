@@ -21,7 +21,8 @@
 // time stamp 460B97C6, a TeknoParrot dump with the files at its root): its addresses are
 // windowsarcadeloader's, each code change made only where the bytes are the ones it found
 // (wl_patch_code), the game's data read only when all of them are. Its lamps: masks 0x01, 0x02, 0x08
-// and 0x10, set on and off by ac_io_pjei_control_lamp_on and _off (blinking together in the attract).
+// and 0x10, set on and off by ac_io_pjei_control_lamp_on and _off (blinking together in the attract),
+// and 0x04, START's, the only one its test menu's LAMP CHECK lights.
 //
 // Here the cabinet's libraries stay, and the game's calls are answered:
 // - libacio.dll, the first ACIO bus (imported by td4.exe): the PJEI I/O board (switches, coin mech,
@@ -409,6 +410,8 @@ static int __cdecl pjei_get_softwareid(char *out)
 
 // The lamps (8, a bit each), for the network outputs ([Outputs] OUTPUTS_NETWORK)
 #define TD4_LAMPS 8
+static const char *const g_lampNames[TD4_LAMPS] = {NULL, NULL, "START"};
+static const char *const g_lampOutputs[TD4_LAMPS] = {NULL, NULL, "LampStart"};
 static volatile LONG g_lamps;
 
 // The lamp calls, each kind with its arguments, the first 60
@@ -734,7 +737,8 @@ int wl_game_thrilldrive4(const wchar_t *exePath, const char **name, const char *
         wl_log("thrill drive 4: GetLogicalDriveStringsA not imported");
     wl_files_set_ini_override(ini_override);
     wl_system_virtual_dll("libtd4io.dll", g_td4io, (int)(sizeof g_td4io / sizeof g_td4io[0]));
-    wl_outputs_name_lamps(WL_N("la carte PJEI, ac_io_pjei_control_lamp_on et _off (libacio.dll)"), NULL, TD4_LAMPS);
+    wl_outputs_name_lamps(WL_N("la carte PJEI, ac_io_pjei_control_lamp_on et _off (libacio.dll)"), g_lampNames, TD4_LAMPS);
+    wl_outputs_lamp_outputs(g_lampOutputs, TD4_LAMPS);
     wl_dinput_quiet_keyboard();
     return 1;
 }
