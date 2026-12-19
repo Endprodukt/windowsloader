@@ -33,7 +33,7 @@ msgstr "Auto (the PC's camera, else the still picture)"
 msgid "Image fixe"
 msgstr "Still picture"
 
-#: src/common/gameoptions.cpp:46 src/hook/games/namco.cpp:3824 src/hook/games/namco.cpp:3849 src/hook/games/namco.cpp:3860
+#: src/common/gameoptions.cpp:46 src/hook/games/namco.cpp:3818 src/hook/games/namco.cpp:3843 src/hook/games/namco.cpp:3854
 msgid "Lecteur de cartes"
 msgstr "Card reader"
 
@@ -1855,50 +1855,50 @@ msgstr "Network outputs"
 msgid "À propos"
 msgstr "About"
 
-#: src/hook/outputs.cpp:74
+#: src/hook/outputs.cpp:72
 msgid "la carte JVS"
 msgstr "the JVS board"
 
-#: src/hook/outputs.cpp:955
+#: src/hook/outputs.cpp:952
 msgid "texte"
 msgstr "text"
 
-#: src/hook/outputs.cpp:955
+#: src/hook/outputs.cpp:952
 msgid "Au début du jeu, et à chaque client qui se connecte : le nom court du jeu"
 msgstr "At the game's start, and to each client that connects: the game's short name"
 
-#: src/hook/outputs.cpp:963
+#: src/hook/outputs.cpp:960
 #, c-format
 msgid "Lampes %d à %d de %s, la première sur le bit 7"
 msgstr "Lamps %d to %d of %s, the first one on bit 7"
 
-#: src/hook/outputs.cpp:964
+#: src/hook/outputs.cpp:961
 msgid "octet (0-255)"
 msgstr "byte (0-255)"
 
-#: src/hook/outputs.cpp:971
+#: src/hook/outputs.cpp:968
 #, c-format
 msgid "%s : sortie %d de %s"
 msgstr "%s: output %d of %s"
 
-#: src/hook/outputs.cpp:973
+#: src/hook/outputs.cpp:970
 #, c-format
 msgid "Sortie %d de %s (une lampe)"
 msgstr "Output %d of %s (a lamp)"
 
-#: src/hook/outputs.cpp:980 src/hook/outputs.cpp:983
+#: src/hook/outputs.cpp:977 src/hook/outputs.cpp:980
 msgid "octets (0-255), un par ligne"
 msgstr "bytes (0-255), one per line"
 
-#: src/hook/outputs.cpp:981
+#: src/hook/outputs.cpp:978
 msgid "Ce que le jeu envoie à la carte moteur Sega, tel quel (mode Raw, pour une servoboard)"
 msgstr "What the game sends to the Sega drive board, as it is (Raw mode, for a servoboard)"
 
-#: src/hook/outputs.cpp:984
-msgid "Trames de servoboard Sega faites de la force du jeu : 80, 81, 83 une fois, puis 84 et le couple"
-msgstr "Sega servoboard frames made from the game's force: 80, 81, 83 once, then 84 and the torque"
+#: src/hook/outputs.cpp:981
+msgid "Trames de servoboard Sega faites de la force du jeu"
+msgstr "Sega servoboard frames made from the game's force"
 
-#: src/hook/outputs.cpp:988
+#: src/hook/outputs.cpp:985
 msgid "Quand le jeu se termine"
 msgstr "When the game ends"
 
@@ -1993,7 +1993,7 @@ msgstr "Payment reader's display (VFD)"
 msgid "Tableau de bord (838-15415)"
 msgstr "Dashboard (838-15415)"
 
-#: src/hook/games/daytona.cpp:373 src/hook/games/ringedge.cpp:1190
+#: src/hook/games/daytona.cpp:373 src/hook/games/ringedge.cpp:1187
 msgid "la borne Model 2 (lampes)"
 msgstr "the Model 2 cabinet (lamps)"
 
@@ -2027,7 +2027,7 @@ msgstr "LED %d (JVS command %02X, number %d), %s, 0 off to 15"
 msgid "intensité (0-15)"
 msgstr "intensity (0-15)"
 
-#: src/hook/games/namco.cpp:3649 src/hook/games/namco.cpp:3735
+#: src/hook/games/namco.cpp:3643 src/hook/games/namco.cpp:3729
 msgid "Carte du moteur du volant"
 msgstr "Wheel's motor board"
 
@@ -2184,7 +2184,7 @@ msgstr "PATO LIGHT 6"
 msgid "Toujours allumée"
 msgstr "Always lit"
 
-#: src/hook/games/taito.cpp:287 src/hook/games/taito.cpp:2378
+#: src/hook/games/taito.cpp:287 src/hook/games/taito.cpp:2368
 msgid "Moteur du volant"
 msgstr "Steering motor"
 
@@ -2192,7 +2192,7 @@ msgstr "Steering motor"
 msgid "Lampe du bouton PATO (rouge ou bleu)"
 msgstr "PATO button's lamp (red or blue)"
 
-#: src/hook/games/taito.cpp:2389 src/hook/games/taito.cpp:2430
+#: src/hook/games/taito.cpp:2379 src/hook/games/taito.cpp:2420
 msgid "Carte du volant"
 msgstr "Wheel's board"
 

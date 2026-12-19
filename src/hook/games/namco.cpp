@@ -426,16 +426,13 @@ static const char *const g_wmmt5LampOutputs[WMMT5_LAMPS] = {NULL, NULL, NULL, NU
 static WlInput *g_steering = &g_inputs[IN_STEERING];
 
 // The steering motor's board on COM1 at 19200 bauds (class clWaJvIo's Pimpl, its thread +0x1f57d0).
-// The board speaks in 3 characters, read 3 at a time (+0x1f5d00): "C01" its motor ready (the game
-// builds its commands only then, +0x1f64e5), "C06" stopped, "E00".."E20" its errors. Once the game
-// is up (+0x202ec4) it sends every 8 ms 10 bytes (+0x1f5c80, built at +0x1f6630): FF FF, a target
-// position (low byte, then 6 bits) in the steering's own unit, 0x200 the middle (0x1FF with the
-// wheel at rest), a spring's stiffness 0..127, 0, a damper 0..127, 0, a vibration -128..127, 0.
-// Played here as a spring towards the target plus the vibration.
+// The game builds its commands only once the board has said its motor ready (+0x1f64e5), then sends
+// them every 8 ms (+0x1f5c80, built at +0x1f6630). Played here as a spring towards the position asked,
+// plus the vibration.
 static CRITICAL_SECTION g_motorLock;
-static int g_motorReady; // the board's first word given ("C01", Wangan Midnight's "E00")
+static int g_motorReady; // the board's first word given
 
-// A command of 10 bytes, FF FF first, played; 0 for another
+// A command played; 0 for an unknown one
 static int motor_command(const unsigned char *b, DWORD size)
 {
     if (size < 10 || b[0] != 0xFF || b[1] != 0xFF)
@@ -491,14 +488,11 @@ static DWORD com1_waiting(void)
 static WlVirtualDevice g_com1 = {"COM1", NULL, com1_read, com1_write, com1_modem, com1_waiting};
 
 // Wangan Midnight Maximum Tune 5's steering board ("STR3", class device::FFBIo) on COM1 at 115200
-// bauds, a boost::asio serial port. Its answers are 3 characters (+0x723e20): "E00" ready after a
-// reset (the wait after the start, +0x727020, then the motor's centre 0x1ff), "C01" the motor on,
-// "C06" off, "E02".."E20" its errors. The motor's power is the JVS board's output 0x80 of the first
-// byte (m_JvioGOUT's cMOTOR_BIT): cut after E00 (State_PowerOff, +0x725fe0, then C06 awaited), given
-// for the game (State_PowerOn, +0x726e70, then C01 awaited); 60 s without, E2212 "STR PCB Link error".
-// The motor on, the game sends Mario Kart's commands of 10 bytes (+0x726a30), each answered by "H"
-// and the wheel's position on 10 bits, high byte first, 0x1ff the middle (+0x72426a): without, E20
-// and E2212 again 3 s later (+0x7260d0)
+// bauds, a boost::asio serial port, its answers read at +0x723e20. The motor's power comes from the JVS
+// board (m_JvioGOUT's cMOTOR_BIT): the game cuts it at the start (State_PowerOff, +0x725fe0), gives it
+// back (State_PowerOn, +0x726e70) and waits each time for the board to say so; 60 s without, E2212
+// "STR PCB Link error". Its commands are Mario Kart's (+0x726a30), but each one wants the wheel's
+// position in answer (+0x72426a): without, E2212 again 3 s later (+0x7260d0)
 static unsigned char g_strReply[64];
 static int g_strReplyLength;
 static int g_strMotor = -1; // the motor's power as the board last told it, -1 not yet

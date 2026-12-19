@@ -22,16 +22,8 @@
 // Supermodel averages it over a frame (Model2DriveBoard.cpp), with the cabinet's panel spring. The
 // games made again from Model 2 programs that still send its commands: Daytona Championship USA
 // (daytona.cpp), Sega Racing Classic (ringedge.cpp).
-//   0x        the forces on (0x0A, or the low three bits 5 or more) or off
-//   1x        nothing; 20-27 hold: a brake against the wheel's movement; 28-2F nothing
-//   30-37     centring: dead within 2 steps of the board's 128 a side, full at 0x15
-//   38-3F     the same, dead within 7, full at 0x18
-//   40-47     uncentring: away from the centre; 50-57 to the left; 60-67 to the right
-//   7x        a boost of 2 to 9; 8x to Fx the board's own requests (no force)
-// The board's power follows its target by 1 an interrupt (976.5625 a second), at most 63. At its
-// start it calibrates (its DIP switch 4 off, as Supermodel sets it): it drives the wheel one way
-// then the other with a power rising by one a second until the wheel moves, its breakaway the mean
-// of the two less one, added to every force.
+// At its start the board calibrates (its DIP switch 4 off, as Supermodel sets it): it drives the wheel one
+// way then the other, harder and harder until it moves, to add what a heavy wheel needs to every force.
 
 struct WlM2Program
 {
@@ -63,7 +55,7 @@ void wl_m2_board_init(WlM2Board *b);
 
 // One step, ms milliseconds after the last: the command, the wheel (deflection -32767..32767, > 0
 // to the right), the race mirrored (the wheel the game reads turned over), the board's switches
-// (DRIVE_DIP 0..7: each adds 4 to every power; Supermodel's ForceFeedbackStrength is DRIVE_DIP + 1)
+// (DRIVE_DIP 0..7; Supermodel's ForceFeedbackStrength is DRIVE_DIP + 1)
 // and the panel's spring (PANEL_SPRING, percent of Sega Rally's strongest torque). The forces to
 // play, -1..1, > 0 pushing left (wl_ffb_set_parts')
 void wl_m2_board_play(WlM2Board *b, unsigned char command, double deflection, int mirrored, double ms, int dip, int panel, double *torque,

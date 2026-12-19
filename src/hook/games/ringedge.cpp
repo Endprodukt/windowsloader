@@ -1058,18 +1058,16 @@ static unsigned short src_shifter(void)
 // Sega Racing Classic's drive board and lamps: Daytona USA's Model 2 drive board, not Sega Rally's
 // (their commands have nothing in common). The game's I/O layer keeps a Model 2 cabinet's output word
 // for each player at 0x834C18 + 4 * player (+0x416c70 writes it each frame; FFBArcadePlugin's
-// SegaRacingClassic.cpp reads its byte at 0x834C19), never sent out here. Player 1's byte 0 and byte 2
-// the lamps, byte 1 the drive board's port, each line inverted: the
-// command is that byte's complement. Its test menu's DRIVE BD TEST sends CLUTCH 20-27, CENTERING
-// 38-3F, UNCENTERING 40-47, ROLL LEFT 50-57, ROLL RIGHT 60-67 (its table at 0x6ed5bc), the race asks
-// 83 each frame: Daytona USA's board's commands, played as model2drive.h plays them (the cabinet's
+// SegaRacingClassic.cpp reads its byte at 0x834C19), never sent out here. Player 1's bytes 0 and 2
+// are the lamps, byte 1 the drive board's port. Its commands, those of its test menu's DRIVE BD TEST
+// included, are Daytona USA's board's, played as model2drive.h plays them (the cabinet's
 // panel spring, DRIVE_DIP and PANEL_SPRING as for Daytona Championship USA). The command and the
 // lamps also go to the network outputs (RawDrive, RawLamps). The board answers its requests on the
 // JVS board's switches, as the cabinet wires it (src_board_answer).
 #define SRC_OUTPUTS 0x834C18
 
 static volatile LONG g_srcSteering = 128;            // the wheel as the JVS board gives it, 0..255
-// [Game.src] DRIVE_DIP (0..7, 4 by default: Supermodel's ForceFeedbackStrength 5, +16 to every power),
+// [Game.src] DRIVE_DIP (0..7, 4 by default: Supermodel's ForceFeedbackStrength 5),
 // PANEL_SPRING (percent)
 static volatile LONG g_srcDip = 4, g_srcPanel = 20;
 static volatile LONG g_srcKnown;                     // the known build: its outputs read
@@ -1091,10 +1089,9 @@ static unsigned char src_command(void)
 
 // The board's answer on player 1's and 2's switches (+0x435116 reads it): bit 0 player 1's switch 7
 // (JVS button 1), bit 1 player 2's, bits 2 and 3 the players' button 2, 4 and 5 button 3, 6 and 7
-// button 4, a closed switch a 0. To 83 the wheel's position (the race takes the wheel's centre from
-// the JVS board once the board reads 7D to 83 there, +0x4c42fc; the test menu's STEERING VOL), to
-// the others FF, all switches open (the game uses no other answer; the test menu's DIP
-// switches then read OFF)
+// button 4, a closed switch a 0. Only the wheel's position is answered (the race takes the wheel's
+// centre from it, +0x4c42fc; the test menu's STEERING VOL): the game uses no other answer, and the test
+// menu's DIP switches then read OFF
 static void src_board_answer(WlJvsState *s, int steering)
 {
     if (!g_srcKnown)

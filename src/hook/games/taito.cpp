@@ -1083,16 +1083,9 @@ static WlHook g_chq2Hooks[] = {
 };
 
 // ------------------------------------------------------------------------------
-// Battle Gear 4's steering board on COM1 (as OpenParrot's TypeX2Generic.cpp gives it, GPL v3):
-// 2-byte commands, each answered by 2 bytes. 0x20 (reset) → A0 00, and the position is no longer
-// reported; 0x11 → the position, reported from then on for every command; 0x1F (motor off) → 1F 00
-// while it is not reported; any other command → 8C A0 while it is not. The position: the steering
-// 0..255 (left to right) as 1024..2044, big-endian (the car turns the way the wheel does);
-// Valve Limit R wants it the other way: its steering is (0x200 - the position's ten bits) * 64
-// (+0x1c3db), positive to the right as its keyboard's and its joystick's (+0x1b590). Its constant
-// torque (01) goes against that steering: above 0x80, to the left, when it is to the right.
-// 0x0D is the motor's torque, 0x80 none, above it pushing left (in a race, a centering spring against
-// the wheel turned right); the others set it up (logged).
+// Battle Gear 4's steering board on COM1 (as OpenParrot's TypeX2Generic.cpp gives it, GPL v3).
+// Valve Limit R reads the position the other way round from Battle Gear 4: its steering (+0x1c3db) is
+// positive to the right as its keyboard's and its joystick's (+0x1b590).
 // ------------------------------------------------------------------------------
 
 static CRITICAL_SECTION g_wheelLock;
@@ -1107,12 +1100,9 @@ static void wheel_answer(unsigned char a, unsigned char b)
     g_wheelOut[g_wheelCount++] = b;
 }
 
-// Valve Limit R drives the board as Battle Gear 3 does, the board making the forces from their
-// parameters (BackForceFeeder's DRIVEBOARD.md, Taito board): 01 a constant torque (0x80 none,
-// above to the left), 03 a spring, 05 and 06 a vibration's frequency (Hz) and amplitude; 02 and 04,
-// friction and damper, are left out (the wheel's speed is not known). Played at each command (the
-// game polls about 30 times a second). The spring's and the vibration's scales are guesses.
-// Battle Gear 4 streams its own torque (0x0D) instead.
+// Valve Limit R drives the board as Battle Gear 3 does, the board making the forces; Battle Gear 4
+// streams its own torque. Friction and damper are left out (the wheel's speed is not known here). The
+// spring's and the vibration's scales are guesses.
 static void vlr_effects(unsigned char cmd, unsigned char arg)
 {
     static int constant = 0x80, spring, sineHz, sineAmp;
@@ -1138,7 +1128,7 @@ static void wheel_command(unsigned char cmd, unsigned char arg)
         wl_log("steering board: command %02x %02x (steering %d)", cmd, arg, wl_input_get(&g_inputs[IN_STEERING]));
     seen[cmd] = 1;
     last[cmd] = arg;
-    if (cmd == 0x0D) // the motor's torque, 0x80 none
+    if (cmd == 0x0D)
         wl_ffb_set((arg - 0x80) / 127.0);
     if (g_vlimitr)
         vlr_effects(cmd, arg);

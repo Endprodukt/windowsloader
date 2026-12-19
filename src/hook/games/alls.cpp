@@ -3012,7 +3012,7 @@ static void idac_setup(int daemon)
         wl_vdev_label("COM3", WL_N("Lecteur de cartes Aime"));
         return;
     }
-    // The game's boards: the motor (838-15069, its own reading of 85 and 86) on COM1, the LEDs on COM2
+    // The game's boards: the motor (838-15069) on COM1, the LEDs on COM2
     wl_servoboard_register("COM1");
     wl_vdev_label("COM1", WL_N("Carte moteur du volant (838-15069)"));
     InitializeCriticalSection(&g_ledLock);
@@ -3329,8 +3329,8 @@ int wl_game_alls(const wchar_t *exePath, const char **name, const char **title)
     }
     else
     {
-        // The game's own boards: the wheel's motor on COM1, Sega's servoboard protocol (80 on,
-        // 84 torque, 85 rumble, 86 damper; segatools' board/ffb.c); the LEDs' on COM2
+        // The game's own boards: the wheel's motor on COM1, Sega's servoboard protocol
+        // (segatools' board/ffb.c); the LEDs' on COM2
         wl_servoboard_register("COM1");
         InitializeCriticalSection(&g_ledLock);
         wl_vdev_register(&g_led);

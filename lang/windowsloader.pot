@@ -34,7 +34,7 @@ msgstr ""
 msgid "Image fixe"
 msgstr ""
 
-#: src/common/gameoptions.cpp:46 src/hook/games/namco.cpp:3824 src/hook/games/namco.cpp:3849 src/hook/games/namco.cpp:3860
+#: src/common/gameoptions.cpp:46 src/hook/games/namco.cpp:3818 src/hook/games/namco.cpp:3843 src/hook/games/namco.cpp:3854
 msgid "Lecteur de cartes"
 msgstr ""
 
@@ -1854,50 +1854,50 @@ msgstr ""
 msgid "À propos"
 msgstr ""
 
-#: src/hook/outputs.cpp:74
+#: src/hook/outputs.cpp:72
 msgid "la carte JVS"
 msgstr ""
 
-#: src/hook/outputs.cpp:955
+#: src/hook/outputs.cpp:952
 msgid "texte"
 msgstr ""
 
-#: src/hook/outputs.cpp:955
+#: src/hook/outputs.cpp:952
 msgid "Au début du jeu, et à chaque client qui se connecte : le nom court du jeu"
 msgstr ""
 
-#: src/hook/outputs.cpp:963
+#: src/hook/outputs.cpp:960
 #, c-format
 msgid "Lampes %d à %d de %s, la première sur le bit 7"
 msgstr ""
 
-#: src/hook/outputs.cpp:964
+#: src/hook/outputs.cpp:961
 msgid "octet (0-255)"
 msgstr ""
 
-#: src/hook/outputs.cpp:971
+#: src/hook/outputs.cpp:968
 #, c-format
 msgid "%s : sortie %d de %s"
 msgstr ""
 
-#: src/hook/outputs.cpp:973
+#: src/hook/outputs.cpp:970
 #, c-format
 msgid "Sortie %d de %s (une lampe)"
 msgstr ""
 
-#: src/hook/outputs.cpp:980 src/hook/outputs.cpp:983
+#: src/hook/outputs.cpp:977 src/hook/outputs.cpp:980
 msgid "octets (0-255), un par ligne"
 msgstr ""
 
-#: src/hook/outputs.cpp:981
+#: src/hook/outputs.cpp:978
 msgid "Ce que le jeu envoie à la carte moteur Sega, tel quel (mode Raw, pour une servoboard)"
 msgstr ""
 
-#: src/hook/outputs.cpp:984
-msgid "Trames de servoboard Sega faites de la force du jeu : 80, 81, 83 une fois, puis 84 et le couple"
+#: src/hook/outputs.cpp:981
+msgid "Trames de servoboard Sega faites de la force du jeu"
 msgstr ""
 
-#: src/hook/outputs.cpp:988
+#: src/hook/outputs.cpp:985
 msgid "Quand le jeu se termine"
 msgstr ""
 
@@ -1992,7 +1992,7 @@ msgstr ""
 msgid "Tableau de bord (838-15415)"
 msgstr ""
 
-#: src/hook/games/daytona.cpp:373 src/hook/games/ringedge.cpp:1190
+#: src/hook/games/daytona.cpp:373 src/hook/games/ringedge.cpp:1187
 msgid "la borne Model 2 (lampes)"
 msgstr ""
 
@@ -2026,7 +2026,7 @@ msgstr ""
 msgid "intensité (0-15)"
 msgstr ""
 
-#: src/hook/games/namco.cpp:3649 src/hook/games/namco.cpp:3735
+#: src/hook/games/namco.cpp:3643 src/hook/games/namco.cpp:3729
 msgid "Carte du moteur du volant"
 msgstr ""
 
@@ -2183,7 +2183,7 @@ msgstr ""
 msgid "Toujours allumée"
 msgstr ""
 
-#: src/hook/games/taito.cpp:287 src/hook/games/taito.cpp:2378
+#: src/hook/games/taito.cpp:287 src/hook/games/taito.cpp:2368
 msgid "Moteur du volant"
 msgstr ""
 
@@ -2191,7 +2191,7 @@ msgstr ""
 msgid "Lampe du bouton PATO (rouge ou bleu)"
 msgstr ""
 
-#: src/hook/games/taito.cpp:2389 src/hook/games/taito.cpp:2430
+#: src/hook/games/taito.cpp:2379 src/hook/games/taito.cpp:2420
 msgid "Carte du volant"
 msgstr ""
 
