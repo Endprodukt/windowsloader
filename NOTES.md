@@ -106,6 +106,8 @@ More in [README.md](README.md), "Build".
    `lang/windowsloader.pot`, `README.md`, `GAMES.md`, `LICENSE` and `RELEASE.txt` (what is new, what was not
    tested). Its name: `windowsloader-<version>-<yyyymmdd>-<n>-njz3-windows.zip`.
 4. Unpack it elsewhere, compare it with the source files, and run `--list-games` with both launchers.
+   `python scripts/check_paths.py <archive>` must find no path of the building computer: SDL's asserts
+   had some until `cmake/triplets` (releases up to 20261219-6).
 5. Note its size and SHA-256.
 6. Configure both presets again with `-DWL_BUILD_NUMBER=`, so that later builds do not take the
    release's number.
