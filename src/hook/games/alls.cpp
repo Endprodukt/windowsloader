@@ -26,7 +26,7 @@
 // on this PC (allnet.cpp). The launcher starts the game with -launch=MiniCabinet and amdaemon with
 // its settings for a cabinet alone (launcher.cpp).
 // Initial D THE ARCADE (SDGT, x64, Unreal Engine 4) the same way, as segatools' idachook has it
-// (Unlicense; its devices and values, not its code): DAC\AMDaemonmdaemon.exe and
+// (Unlicense; its devices and values, not its code): DAC\AMDaemon\amdaemon.exe and
 // DAC\WindowsNoEditor\GameProject\Binaries\Win64\GameProject-Win64-Shipping.exe; the IO4 board
 // with an H shifter, the Aime reader on COM3 (837-15286, or 837-15396 with DIP switch 2), the motor
 // board 838-15069 on COM1, the LED board 837-15070 on COM2; its DIP switches and free play in
@@ -293,8 +293,8 @@ enum
     IN_COUNT
 };
 
-// controls.ini's names shared with the other games (they had their own, P1_View, P1_Up, P1_ShiftUp...,
-// bound in no controls.ini): the wheel's four colours are the view buttons of the same colours
+// controls.ini's names shared with the other games, so that one controls.ini binds them all: the
+// wheel's four colours are the view buttons of the same colours
 static WlInput g_inputs[IN_COUNT] = {
     {"Steering", "P1_Steer", WL_INPUT_AXIS, 0, 0xFFFF, 0x8000},
     {"Accelerator", "P1_Gas", WL_INPUT_ANALOG, 0, 0xFFFF, 0},
@@ -356,10 +356,10 @@ static int g_tableCount;
 static int g_lampBytes = 2; // the board's general outputs, 8 a byte: the IO4's 14, Initial D Zero's JVS board's 20
 
 // The 14 general outputs ("GOUT=14"), as a JVS board's: lamp n is bit 7 - n % 8 of byte n / 8.
-// In the attract mode the game lights lamp 0 and puts it out as Start is pressed: Start's, it seems
+// In the attract mode the game lights lamp 0 and puts it out as Start is pressed: probably Start's
 #define IO4_LAMPS 14
 static const char *const g_io4LampNames[IO4_LAMPS] = {WL_N("Start (semble-t-il)")};
-// Sega World Drivers Championship's, as its OUTPUT TEST lights them one by one (seen)
+// Sega World Drivers Championship's, as its OUTPUT TEST lights them one by one
 static const char *const g_swdcLampNames[IO4_LAMPS] = {"START BUTTON", "VIEW CHANGE", NULL, NULL, NULL, NULL, "UP BUTTON",
                                                        "DOWN BUTTON", "LEFT BUTTON", "RIGHT BUTTON"};
 static const char *const g_swdcLampOutputs[IO4_LAMPS] = {"LampStart", "LampView1", NULL, NULL, NULL, NULL, "LampUp",
@@ -468,7 +468,7 @@ static void io4_output(const unsigned char *r, int length)
                 InterlockedExchange(&s->lamps, (LONG)(r[2] | r[3] << 8 | r[4] << 16 | (unsigned)r[5] << 24));
         }
         break;
-    default: // 05 PWM, 41 unique outputs: not shown yet
+    default: // 05 PWM, 41 unique outputs: not shown
         break;
     }
 }
@@ -996,19 +996,22 @@ static char g_aimeAccess[WL_OPTION_VALUE_SIZE];
 
 // The card stays on the reader 3 s after Insert / P1_Card is let go, as a real one held to it:
 // amdaemon polls twice a second, then reads the blocks; a card gone between the poll and the
-// reads gave blocks of zeros, and Aimedb an all-zero access code ("card not found"). The action's
+// reads gives blocks of zeros, so an all-zero access code that Aimedb does not find. The action's
 // state is the game's (it has the keyboard's focus), through the shared inputs: P1_Card as bound in
 // controls.ini (Insert by default). Without the game's inputs (amdaemon alone), the Insert key.
 static int aime_card_held(void)
 {
-    static volatile LONG until;
+    static volatile LONG until; // 0: never held, else it would count as held when the PC's count is past 2^31 ms
     int card = g_table == g_inputs ? IN_CARD : g_table == g_idzInputs || g_table == g_idacInputs ? IDZ_CARD : -1;
     SharedInputs *shared = g_shared ? g_shared : shared_inputs();
     int held = card >= 0 && shared && shared->writer ? input_raw(card) != 0 : (GetAsyncKeyState(VK_INSERT) & 0x8000) != 0;
     LONG now = (LONG)GetTickCount();
     if (held)
-        InterlockedExchange(&until, now + 3000);
-    return held || until - now > 0;
+        InterlockedExchange(&until, (now + 3000) | 1);
+    LONG end = until;
+    if (end && end - now <= 0)
+        InterlockedCompareExchange(&until, 0, end);
+    return held || (end && end - now > 0);
 }
 
 static void aime_access_apply(const char *value)
@@ -1080,12 +1083,9 @@ static void aime_answer(const unsigned char *req, int status, const void *payloa
     aime_put(sum);
 }
 
-// One request (unescaped, its checksum checked): length, address, sequence, command, payload
-// length, payload
-
 // The firmware version amdaemon expects: the newest of its firmware files in the game's folder
 // (update_<board>_<sum>_<version>.bin; Initial D Zero Ver.2 has both _92 and _93, and amdaemon takes 93:
-// answered 92, it put the reader in its update mode and the game stayed on "Aime Firm Updating"),
+// answered 92, it puts the reader in its update mode and the game stays on "Aime Firm Updating"),
 // else the game's own value
 static unsigned char aime_firmware(void)
 {
@@ -1204,6 +1204,8 @@ static void aime_felica(const unsigned char *r, int n, int felica)
     aime_answer(r, 0, a, k);
 }
 
+// One request (unescaped, its checksum checked): length, address, sequence, command, payload
+// length, payload
 static void aime_request(const unsigned char *r, int length)
 {
     int addr = r[1], cmd = r[3], n = length > 4 ? r[4] : 0;
@@ -1296,8 +1298,8 @@ static void aime_request(const unsigned char *r, int length)
                 block[5] = 0x08;
                 block[6] = 0x04;
             }
-            else if (blockNo == 2) // an Aime's access code: bytes 6 to 15 of block 2 (amdaemon reads them
-                                   // there; at 0 to 9 it read 00000001000000000000 for every card)
+            else if (blockNo == 2) // an Aime's access code: bytes 6 to 15 of block 2, where
+                                   // amdaemon reads it
                 memcpy(block + 6, g_aimeBcd, 10);
         }
         aime_answer(r, 0, block, 16);
@@ -1422,7 +1424,7 @@ static void led_answer(int cmd, const unsigned char *data, int n)
 // The lamps, sent to the network outputs as each update (3C) shows them: led0_r to led8_b, the 9 RGB
 // LEDs SWDC lights (0-255), and fet0 to fet2 its 3 power outputs (39). The colours: 31 one LED
 // (index, R, G, B), 32 flashing and 33 fading ones (first, count, step, R, G, B, speed), the
-// flashing and the fading not played: their colour shown as it is set. Its OUTPUT TEST (seen): LEFT UP
+// flashing and the fading not played: their colour shown as it is set. Its OUTPUT TEST: LEFT UP
 // LED 0, LEFT CENTER 1 to 3, LEFT DOWN 4 to 6, RIGHT UP 7 and 8; RIGHT CENTER, RIGHT DOWN and the two
 // SEAT LEDs light none of these: each LED lit past the ninth is logged once, to find them
 #define LED_BOARD_LEDS 32
@@ -1883,7 +1885,7 @@ static int has_icf(const wchar_t *folder)
 
 // amdaemon's settings for a cabinet alone, beside the game's config.json: the services that need
 // Sega's network or other cabinets off (ALL.Net's accounting, the network delivery, the electronic
-// money, ABaaS's logs, the LAN install), and the language of its own messages (errors, warnings:
+// money, the LAN install), and the language of its own messages (errors, warnings:
 // am_resources). The launcher gives amdaemon this file (-c); written here, in amdaemon, before it
 // reads its settings. The game's own texts are Japanese whatever the language. The language by
 // its English name, that of amdaemon's resources (am_resources\error.<language>.dll)
@@ -2130,7 +2132,7 @@ static char __fastcall idz_config_request(void *self, void *desc, void *dest, ch
 {
     static volatile LONG once;
     char watch[WL_OPTION_VALUE_SIZE];
-    wl_game_option("IDZ_WATCH_CONFIG", watch, sizeof watch); // read here: the settings are loaded by now
+    wl_game_option("IDZ_WATCH_CONFIG", watch, sizeof watch); // read here: the settings are loaded by then
     if (dest && atoi(watch) == 1 && !InterlockedExchange(&once, 1))
         CloseHandle(CreateThread(NULL, 0, idz_config_watch, dest, 0, NULL));
     return oidz_config_request(self, desc, dest, flag);
@@ -2553,7 +2555,7 @@ static int WINAPI idac_GetSystemMetrics(int index)
 // without its last backslash), against its own letter: the game's other comparisons of a letter to "A"
 // or "X" (seat, pair...), a shorter string, one that only starts as a name, or a name against the other
 // letter keep their answer. The names are the PC's own (this DLL's imports are not the game's) and the
-// ones given above
+// ones given above.
 // a read one character at a time, never past its first difference with name (the game's call only promises
 // one readable character)
 static int idac_same_name(const wchar_t *a, const wchar_t *name)
@@ -2712,7 +2714,7 @@ static int idac_gst_matches(const char *path, const wchar_t *ours)
     return have >= 0 && have == want;
 }
 
-// Our .gst's path in the ANSI code page, for IndRun.dll's own fopen / fopen_s (its FILE * then its C library's):
+// windowsloader's .gst's path in the ANSI code page, for IndRun.dll's own fopen / fopen_s (its FILE * then its C library's):
 // its short name when the long one has characters the code page lacks. 0 when neither fits
 static int idac_gst_ansi(const wchar_t *ours, char *out, int size)
 {
@@ -2822,8 +2824,8 @@ static void idac_cabinet_imports(HMODULE m, int indrun)
 
 // The fallback for a version the answers above do not cover: segatools' spike file of IndRun.dll's
 // patches (patch_memory_nop module rva count, patch_memory_data module rva hex), named by INDRUN_PATCH
-// (empty: none; nothing looked for), applied once it is loaded. An indrun*.txt beside amdaemon is no
-// longer applied by itself: said in the log
+// (empty: none; nothing looked for), applied once it is loaded. An indrun*.txt beside amdaemon is
+// not applied by itself: said in the log
 static void idac_spike(HMODULE indrun)
 {
     char file[WL_OPTION_VALUE_SIZE];
@@ -3145,7 +3147,7 @@ static void nu_setup(int daemon, int box)
         return;
     }
     idz_trace_hook();
-    // The same lamps as SWDC's, as its OUTPUT TEST lights them one by one (seen, 1.31)
+    // The same lamps as SWDC's, as its OUTPUT TEST lights them one by one
     wl_outputs_name_lamps(WL_N("la carte JVS 837-14572, via amdaemon"), g_swdcLampNames, IO4_LAMPS);
     wl_outputs_declare_lamps(IDZ_LAMPS);
     wl_outputs_lamp_outputs(g_swdcLampOutputs, IO4_LAMPS);

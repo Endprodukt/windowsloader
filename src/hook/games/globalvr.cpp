@@ -26,9 +26,9 @@
 //
 // - GvrIO.dll, the cabinet's message library (Shell\bin on the cabinet's PATH): the race imports
 //   its cGvrIO class (constructor, destructor, Initialize) and GvrIOMessageSend, all four pointed
-//   at ours. The race calls Initialize(device type, hwnd, callback) and they talk with messages
-//   both ways (sMessage: kind, id, value, a pointer, an answer pointer, a handled byte). Ours
-//   calls the callback with id 0 once the controls are ready, then, from a thread 60 times a
+//   at windowsloader's. The race calls Initialize(device type, hwnd, callback) and they talk with
+//   messages both ways (sMessage: kind, id, value, a pointer, an answer pointer, a handled byte). The
+//   callback is called with id 0 once the controls are ready, then, from a thread 60 times a
 //   second as the original does, id 0x0B for each button change ("onGvrStartButtonDown",
 //   "onGvrNosButtonUp"...). GvrIOMessageSend answers a pointer to an int: id 1 the race's update,
 //   id 5 the axes (value 0 the wheel -127..127, 1 the gas 0..255, 2 the brake 0..255), id 0x42 a
@@ -755,11 +755,12 @@ static void nascar_registry(int b)
 // On the cabinet the frontend (GvrRoot\UniverShell2.exe, .NET 1.1) starts the race for each game,
 // both reading the cabinet's SQL Server database through PLUSDE.dll. Not played here: the race is
 // started on its own with -nosql (its own option: PlusDE not initialized; the launcher adds it);
-// after its results it offers another one, or closes. PLUSDE.dll on CLR 2.0 failed (its
-// schema C:\PLUS\SCHEMA\NFSCABINET.XML, which the cabinet's installer makes, and its C++ exceptions, NFSU_GVR's notes).
+// after its results it offers another one, or closes. PLUSDE.dll fails on CLR 2.0 (its schema
+// C:\PLUS\SCHEMA\NFSCABINET.XML, which the cabinet's installer makes, and its C++ exceptions,
+// NFSU_GVR's notes).
 //
 // GVRInputRaw.dll (the cabinet's C:\WINDOWS\system32): its 15 functions the race imports pointed
-// at ours. GVRInputRawInit(hwnd, state, game) gives the state the race reads after each
+// at windowsloader's. GVRInputRawInit(hwnd, state, game) gives the state the race reads after each
 // GVRInputRawUpdate(state) (windowsarcadeloader's layout): +0x00 the wheel, i16 -128 (left)..127,
 // +0x02 the gas 0..255, +0x34 the brake 0..255, +0x08 the previous wheel, +0x0C / +0x10 the buttons
 // and the previous ones, +0x18 / +0x20 this update's and the previous one's
@@ -770,8 +771,8 @@ static void nascar_registry(int b)
 // The race writes its force feedback there: +0x88 the spring (u8 on, i32 strength 0..100), +0xA0
 // and +0xAC two sines (crashes, terrain). It calls the library from its DirectInput keyboard's
 // update: a keyboard device (windowsloader's, no key down) is needed.
-// The real GVRInputRawInit found no board here: the race then crashed at +0x1CCED0 (a table of
-// its input devices left empty).
+// Without the cabinet's board the real GVRInputRawInit finds none, and the race crashes at +0x1CCED0
+// (a table of its input devices left empty).
 // ------------------------------------------------------------------------------
 
 enum
@@ -1061,8 +1062,8 @@ int wl_game_globalvr(const wchar_t *exePath, const char **name, const char **tit
     if (!wl_patch_iat(exe, "kernel32.dll", "GetCommandLineA", (void *)nascar_GetCommandLineA, (void **)&oGetCommandLineA))
         oGetCommandLineA = NULL;
     wl_game_on_settings(race_arguments);
-    // The motion seat's library (TsuMotion.dll, then motionLib.dll, the seat's I/O card): no seat
-    // here, refused as windowsarcadeloader hides it (its load held the start 11 s on this PC)
+    // The motion seat's library (TsuMotion.dll, then motionLib.dll, the seat's I/O card): refused, as
+    // windowsarcadeloader hides it: without the seat its load holds the start some 11 s
     wl_system_refuse_dll("TsuMotion.dll");
     // Its start time written at C:\'s root (C:\gvrtime.txt): beside the race instead
     char folder[MAX_PATH], to[MAX_PATH];

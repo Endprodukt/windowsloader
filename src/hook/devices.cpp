@@ -519,7 +519,7 @@ static const char *interface_path(int interface)
 
 // A set destroyed, or its handle given again by Windows (amdaemon's AMEX drivers, one after the
 // other; DirectInput's list of the HID devices after the game's): no longer the emulated
-// interface's. Kept, DirectInput's enumeration got the emulated interface, and setupapi read its
+// interface's. Kept, DirectInput's enumeration gets the emulated interface, and setupapi reads its
 // mark (VDEV_MAGIC) as a pointer (Initial D 6: an access violation at 0x574C4844 in setupapi).
 static void forget_set(HDEVINFO set)
 {

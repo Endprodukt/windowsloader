@@ -99,7 +99,7 @@ static const WlOptionChoice g_titleServers[] = {
 };
 
 // The emulated Sega servoboard's strength for this game (servoboard.cpp): its full strength, and this
-// game's own gain, the default for its torques as measured on the cabinet
+// game's own gain in percent, its default given with each game (0: automatic)
 static const char g_sbFullLabel[] = WL_N("Carte moteur à pleine force");
 static const char g_sbFullHelp[] = WL_N("Coché : la carte moteur émulée donne toute sa force, quel que soit le plafond que le jeu lui "
                                         "règle (la moitié sur une vraie borne récente, trop peu pour une carte Model 2/3 par "
@@ -123,8 +123,8 @@ static const WlGameOption g_swdcOptions[] = {
      WL_N("Les écrans d'erreur et d'avertissement de la plateforme (Error 4103...). Les textes du jeu restent en japonais."),
      WL_OPTION_CHOICE, g_allsLanguages, 0, 0, "ENGLISH", 1, NULL},
     {"TITLE_SERVER", WL_N("Serveur titre"),
-     WL_N("LOCAL : ABaaS dans windowsloader. ARTEMIS : le jeu et Aime parlent à ton serveur (hôte et port ci-dessous, Aimedb :22345). "
-          "ALL.Net d'amdaemon reste local. Pris au prochain lancement."),
+     WL_N("LOCAL : ABaaS dans windowsloader. ARTEMIS : le jeu, ALL.Net et les cartes Aime passent par ton serveur "
+          "(hôte et port ci-dessous, Aimedb :22345). Pris au prochain lancement."),
      WL_OPTION_CHOICE, g_titleServers, 0, 0, "ARTEMIS", 1, NULL},
     {"TITLE_HOST", WL_N("Hôte du serveur"),
      WL_N("IP ou nom d'hôte d'Artemis (sans http:// ni port). Exemple : 192.168.1.10 ou mon-serveur.fr. Vide : le jeu reste hors ligne. Pris au prochain lancement."),
@@ -551,7 +551,7 @@ static const WlGameOption g_srgOptions[] = {
      WL_OPTION_INT, NULL, 0, most, "0", 1, NULL}
 // unis.cpp's
 // Its 2D screens (the game card, the vehicle choice) are drawn for 1360x768: on a larger screen,
-// told as it is, they filled 71% of the picture in a corner (1360/1920). Always 1360x768
+// told as it is, they fill only a corner of the picture (71% of it at 1920). Always 1360x768
 static const WlGameOption g_crazyspeedOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
     {"FFB_CENTERING", WL_N("Ressort de centrage (%)"),
@@ -586,7 +586,7 @@ static const WlGameOption g_rf3dOptions[] = {
 
 // rawthrills.cpp's
 // Its attract, its menus and its scores are drawn for 1360x768 (its -r 1360x768): on a larger
-// screen, told as it is, they filled a corner (the race the whole picture). Always 1360x768
+// screen, told as it is, they fill only a corner (the race the whole picture). Always 1360x768
 static const WlGameOption g_dirtydrivinOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
     {"LINK", WL_N("Link entre bornes (LAN)"),
@@ -690,8 +690,8 @@ static const WlGameOption g_link8Options[] = {LINK_OPTION(8)};
 
 // rawthrills.cpp's Batman: its players' profiles opened by an Aime card (its PIN typed for the
 // player), kept on ArcServer. It draws at 1360x768 whatever its buffers: in a window, its full
-// screen refused, it sized them at the screen's (640x480 on a 31 kHz screen) and only their top
-// left corner was shown. Always told a 1360x768 screen
+// screen refused, it sizes them at the screen's (640x480 on a 31 kHz screen), which show only the
+// picture's top left corner. Always told a 1360x768 screen
 static const WlGameOption g_batmanOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
     LINK_OPTION(8),

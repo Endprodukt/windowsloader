@@ -98,7 +98,7 @@ static void cold_pages(void)
 }
 static int g_setUp;                   // the index found since the last reset
 static ULONGLONG g_indexSince;        // FC's search under way: its start
-#define INDEX_SEARCH_MS 4050          // 4.03 to 4.06 s in five cabinets' captures (OutRun 2 SP, Harley, Hummer, R-Tuned, Race TV)
+#define INDEX_SEARCH_MS 4050          // 4.03 to 4.06 s on real boards (OutRun 2 SP, Harley, Hummer, R-Tuned, Race TV)
 
 static int four_bytes(void)
 {
@@ -210,10 +210,10 @@ static ULONGLONG g_lastFrame;
 // - FFB_GAIN: this game's share of the torque, a page and the sine, in percent (the spring and the
 //   damper left to [ForceFeedback]'s gains). 0 or AUTO, as linuxloader's: 100 %, and the gain 83 the
 //   game asks made up for on all the board plays (83 at 64 gives twice as much), its cap 81 applied before;
-//   with FFB_FULL there is nothing left to make up for. Initial D Zero's torques reach 104 of 127 in a race (a
-//   cabinet's log), and its menus centre the wheel themselves with up to 28: above 100 % that loop
-//   swings the wheel left and right, so 100 % for it as for the others.
-// A game without them (their table has none): the board as njz3's, 100 %.
+//   with FFB_FULL there is nothing left to make up for. Initial D Zero's torques reach 104 of 127 in a race,
+//   and its menus centre the wheel themselves with up to 28: above 100 % that loop swings the wheel left
+//   and right, so 100 % for it as for the others.
+// A game without them (their table has none): 81 and 83 as the game sets them, 100 %.
 static int g_optionsRead, g_full, g_autoGain;
 static double g_gameGain = 1;
 static int g_strongest; // the strongest torque the game asked, logged as it grows (to set FFB_GAIN)

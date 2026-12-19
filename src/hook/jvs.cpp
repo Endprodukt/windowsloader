@@ -80,8 +80,8 @@ static int answer(int b, const unsigned char *p, int n, unsigned char *r)
     int i = 0;
     while (i < n)
     {
-        // each command's answer is at most 33 bytes once its counts are bounded (below): the
-        // reply (JVS_REPLY_MAX) never goes past its buffer, whatever the request holds
+        // a command's answer stays under 64 bytes: the longest are a board's identity (61) and the
+        // manufacturers' commands (Battle Gear 4's key reader, 45), the others' counts are bounded (below)
         if (k > JVS_REPLY_MAX - 64)
         {
             static int logged;
@@ -279,8 +279,8 @@ static int answer(int b, const unsigned char *p, int n, unsigned char *r)
             break;
         }
         case 0x6D: // Taito's, no argument (Battle Gear 4's I/O test and its entry key reader, KEY ID:
-        case 0x6E: // 6d, 6f, 70 last in its requests): taken, nothing answered; an unknown command
-        case 0x6F: // made the game close the port and start the bus again
+        case 0x6E: // 6d, 6f, 70 last in its requests): taken, answered without data; on an unknown
+        case 0x6F: // command the game closes the port and starts the bus again
         case 0x70:
         {
             static unsigned char logged[0x80];

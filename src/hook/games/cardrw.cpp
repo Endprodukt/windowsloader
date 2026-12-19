@@ -39,14 +39,15 @@
 //   CD + 8 bytes         write a block at the pointer, which moves on by one
 // The card's authentication (+0x402a70) asks the card about 40 values drawn from its serial and two
 // keys, and takes the one value the card answers: a cryptographic check of a real card. Here, in
-// picodaemon's own process, that step is done by hand (pico_card_auth): the card is ours.
+// picodaemon's own process, that step is done by hand (pico_card_auth): the card is emulated.
 //
 // Where the card lives: on the server, as Initial D Zero's or IDAC's profile. The card is only the
-// player's Aime access code ([Game.initiald8] AIME_ACCESS_CODE): Insert puts that player's card in
-// the unit (its 2 KB asked for at ArcServer, GET /id8/card/<code>); a player without a card buys one
-// in the game: the stocker's next card is a blank one, the game writes it, and the card ejected is
-// sent to ArcServer (PUT) under that access code. A copy is kept beside the game (cards\<code>.bin),
-// read when the server cannot be reached (TITLE_SERVER LOCAL: only that copy).
+// player's Aime access code ([Game.initiald6], 7's or 8's AIME_ACCESS_CODE): Insert puts that player's
+// card in the unit (its 2 KB asked for at ArcServer, GET /id6, /id7 or /id8/card/<code>); a player
+// without a card buys one in the game: the stocker's next card is a blank one, the game writes it, and
+// the card ejected is sent to ArcServer (PUT) under that access code, as is a card written 3 s ago and
+// still in the unit. A copy is kept beside the game (cards\<code>.bin), read when the server has not
+// that card or cannot be reached (TITLE_SERVER LOCAL: only that copy).
 // No access code set (AIME_ACCESS_CODE empty, the default): no card is ever put in, Insert does
 // nothing, the player plays as a guest (or buys a card: a new access code is then made for it and
 // written to the settings file, so that nobody else's card is ever loaded or overwritten).
@@ -112,7 +113,7 @@ static unsigned card_serial(const char *code)
 }
 
 static const char *SECTION = "Game.initiald8";
-static const char *ROUTE = "id8"; // ArcServer's /id8/card or /id7/card: Initial D 7 has its own save
+static const char *ROUTE = "id8"; // ArcServer's /id8/card, /id7/card or /id6/card: each game has its own save
 
 // ------------------------------------------------------------------------------
 // The blank card the stocker hands over: the header picodaemon takes for a card to issue (+0x4027c0
@@ -249,7 +250,7 @@ static int http(const char *method, const char *path, const unsigned char *body,
             int ok = send(s, head, n, 0) == n;
             if (ok && bodyLength > 0)
                 ok = send(s, (const char *)body, bodyLength, 0) == bodyLength;
-            static char reply[CARD_SIZE + 2048];
+            char reply[CARD_SIZE + 2048]; // not shared: a card may be sent while another one is asked
             int got = 0, r;
             while (ok && got < (int)sizeof reply && (r = recv(s, reply + got, (int)sizeof reply - got, 0)) > 0)
                 got += r;
@@ -318,6 +319,60 @@ static void local_write(const char *code, const unsigned char *card)
     fclose(f);
 }
 
+// What the server had last, as far as this PC knows: its sum, beside the card (<code>.srv). A card
+// saved while the server was away is the newer one when the server still has what it had then; when it
+// has changed since, the card was played elsewhere and the server's is right
+static unsigned long long card_sum(const unsigned char *card)
+{
+    unsigned long long h = 1469598103934665603ULL;
+    for (int i = 0; i < CARD_SIZE; i++)
+        h = (h ^ card[i]) * 1099511628211ULL;
+    return h;
+}
+
+static void beside_path(const char *code, const char *suffix, char *out, size_t size)
+{
+    local_path(code, out, size);
+    char *dot = strrchr(out, '.');
+    if (dot)
+        *dot = 0;
+    strcat_s(out, size, suffix);
+}
+
+static int server_sum(const char *code, unsigned long long *sum)
+{
+    char path[MAX_PATH];
+    beside_path(code, ".srv", path, sizeof path);
+    FILE *f = NULL;
+    if (fopen_s(&f, path, "r") || !f)
+        return 0;
+    int n = fscanf_s(f, "%llx", sum);
+    fclose(f);
+    return n == 1;
+}
+
+static void server_has(const char *code, const unsigned char *card)
+{
+    char path[MAX_PATH];
+    beside_path(code, ".srv", path, sizeof path);
+    FILE *f = NULL;
+    if (fopen_s(&f, path, "w") || !f)
+        return;
+    fprintf(f, "%016llx\n", card_sum(card));
+    fclose(f);
+}
+
+static int card_send(const char *code, const unsigned char *card)
+{
+    char path[64];
+    snprintf(path, sizeof path, "/%s/card/%s", ROUTE, code);
+    int status = http("PUT", path, card, CARD_SIZE, NULL, 0, NULL);
+    if (status == 200)
+        server_has(code, card);
+    wl_log("card unit: card %s sent to ArcServer -> %d%s", code, status, status == 200 ? "" : " (kept beside the game only)");
+    return status == 200;
+}
+
 // The card ejected, written since it came in: kept on the server and beside the game
 struct CardSave
 {
@@ -343,12 +398,7 @@ static DWORD WINAPI save_thread(LPVOID p)
     g_savedSeq = s->seq;
     local_write(s->code, s->card);
     if (server_on())
-    {
-        char path[64];
-        snprintf(path, sizeof path, "/%s/card/%s", ROUTE, s->code);
-        int status = http("PUT", path, s->card, CARD_SIZE, NULL, 0, NULL);
-        wl_log("card unit: card %s sent to ArcServer -> %d%s", s->code, status, status == 200 ? "" : " (kept beside the game only)");
-    }
+        card_send(s->code, s->card);
     else
         wl_log("card unit: card %s kept beside the game (no server: TITLE_SERVER LOCAL or TITLE_HOST empty)", s->code);
     LeaveCriticalSection(&g_saveLock);
@@ -368,7 +418,7 @@ static void save_card(const char *why)
         access_code(s->code, sizeof s->code);
         if (!s->code[0])
             new_code(s->code, sizeof s->code);
-        // The card just bought is this player's from now on
+        // The card just bought is this player's
         snprintf(g_cardCode, sizeof g_cardCode, "%s", s->code);
     }
     memcpy(s->card, g_card, CARD_SIZE);
@@ -404,7 +454,9 @@ static DWORD WINAPI insert_thread(LPVOID)
         return 0;
     }
     unsigned char *card = (unsigned char *)malloc(CARD_SIZE);
+    static unsigned char kept[CARD_SIZE]; // the copy beside the game (one insertion at a time: g_insertHeld)
     int found = 0;
+    EnterCriticalSection(&g_saveLock); // a save under way first: the server's card before it is an old one
     if (server_on())
     {
         char path[64];
@@ -413,12 +465,45 @@ static DWORD WINAPI insert_thread(LPVOID)
         int status = http("GET", path, NULL, 0, card, CARD_SIZE, &length);
         wl_log("card unit: card %s asked at ArcServer -> %d (%d bytes)", code, status, length);
         if (status == 200 && length == CARD_SIZE)
+        {
             found = 1;
+            unsigned long long had = 0;
+            int known = server_sum(code, &had);
+            int newer = 0;
+            // Without a sum known, which of two different cards is the newer cannot be told: the server's,
+            // the other kept
+            if (local_read(code, kept) && card_sum(kept) != card_sum(card) && (!known || card_sum(kept) != had))
+            {
+                newer = known && card_sum(card) == had;
+                if (newer)
+                {
+                    wl_log("card unit: card %s: the copy beside the game is newer (the server was away when it was saved): taken", code);
+                    memcpy(card, kept, CARD_SIZE);
+                    card_send(code, card);
+                }
+                else
+                {
+                    char old[MAX_PATH];
+                    beside_path(code, ".old.bin", old, sizeof old);
+                    FILE *f = NULL;
+                    if (!fopen_s(&f, old, "wb") && f)
+                    {
+                        fwrite(kept, 1, CARD_SIZE, f);
+                        fclose(f);
+                    }
+                    wl_log("card unit: card %s: another one at the server: it is taken, the copy beside the game kept as %s", code, old);
+                }
+            }
+            local_write(code, card);
+            if (!newer && (!known || card_sum(card) != had)) // the newer one: known there once sent (card_send)
+                server_has(code, card);
+        }
         else if ((found = local_read(code, card)) != 0)
             wl_log("card unit: card %s taken from the copy beside the game", code);
     }
     else
         found = local_read(code, card);
+    LeaveCriticalSection(&g_saveLock);
     EnterCriticalSection(&g_lock);
     if (found && (g_cardInside || g_stockerOut))
         // A card is in the unit already (the player's, or the stocker's being bought): it stays, the
@@ -527,13 +612,15 @@ static void queue(const unsigned char *bytes, int n)
 static void eject(void)
 {
     g_ejected = GetTickCount();
-    // "BML " at 0x10 is the card's stock marker: it stays once the game has written its save
+    // Not told by the stock marker ("BML " at 0x10): it stays once the game has written its save
     if (g_cardDirty)
         save_card("ejected");
     else
         wl_log("card unit: card ejected%s", g_cardPlayer ? " (nothing new to save)" : "");
     g_cardInside = 0;
     g_stockerOut = 0;
+    if (g_cardCode[0]) // a player's card leaves: the next one bought, without a card, is another player's
+        g_cardCode[0] = g_realCode[0] = 0;
     blank_card();
 }
 
@@ -759,8 +846,8 @@ static void pico_hooks(void)
 }
 
 // picodaemon waits on its own between the unit's answers (about 100 ms before each ENQ, 500 ms per
-// page read): made for the real unit's motor and radio, it read Initial D 6's and 7's card in some
-// 20 s. The emulated unit answers at once, so its waits are cut to a tenth.
+// page read), for the real unit's motor and radio: Initial D 6's and 7's card takes some 20 s to read
+// so. The emulated unit answers at once: the waits are cut to a tenth.
 static void(WINAPI *opico_Sleep)(DWORD);
 static void WINAPI pico_Sleep(DWORD ms)
 {

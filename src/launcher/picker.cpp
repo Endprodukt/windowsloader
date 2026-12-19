@@ -126,7 +126,7 @@ static void find_games_dir(void)
     swprintf(g_gamesDir, MAX_PATH, L"%s\\games", g_selfDir);
 }
 
-// The shallowest program of the table under dir, depth levels down at most (e->depth: the levels
+// The shallowest program of the table under dir, a supported version first, depth levels down at most (e->depth: the levels
 // that were left where it was found, so the larger the shallower)
 static void find_program(const wchar_t *dir, int depth, Entry *e)
 {
@@ -144,8 +144,8 @@ static void find_program(const wchar_t *dir, int depth, Entry *e)
         swprintf(path, MAX_PATH, L"%s\\%s", dir, fd.cFileName);
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         {
-            // Below: only when it can still give a shallower one
-            if (depth > 1 && (!e->game || depth - 1 > e->depth) &&
+            // Below: only when it can still give a better one
+            if (depth > 1 && (!e->game || e->otherVersion || depth - 1 > e->depth) &&
                 !(fd.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_REPARSE_POINT)))
                 find_program(path, depth - 1, e);
         }
@@ -153,8 +153,8 @@ static void find_program(const wchar_t *dir, int depth, Entry *e)
         {
             int other;
             const WlKnownGame *g = wl_known_game(path, &other);
-            // A supported version before another one
-            if (g && (!e->game || depth > e->depth || (e->otherVersion && !other)))
+            // A supported version before another one, however deep; then the shallowest
+            if (g && (!e->game || (e->otherVersion && !other) || (!e->otherVersion == !other && depth > e->depth)))
             {
                 e->game = g;
                 e->otherVersion = other;
@@ -1073,7 +1073,7 @@ int wl_picker_run(void)
     g_log = wl_log_setting(g_ini) != 0;
     wl_lang_init(g_selfDir, setting, NULL);
 
-    // Started from the Explorer, the console is ours alone: it goes away
+    // Started from the Explorer, the console is this program's alone: it goes away
     DWORD consoles[2];
     if (GetConsoleProcessList(consoles, 2) == 1)
         FreeConsole();

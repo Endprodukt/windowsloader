@@ -20,9 +20,9 @@
 //   (TEST-NET-1, RFC 5737: never routed; ALL.Net's library refuses 0.0.0.0/8, 127.0.0.0/8 and
 //   240.0.0.0/4), the shop's router and its broadband line (tenporouter.loc, bbrouter.loc) the
 //   cabinet's gateway (netenv.cpp); the mobile and DSL lines' routers are not found;
-// - its connections to 192.0.2.1:80 (ALL.Net's HTTP) go to the server below, on 127.0.0.1:40180,
-//   those to 192.0.2.1:22345 to the Aime server, on 127.0.0.1:40182, or Artemis :22345
-//   when TITLE_SERVER=ARTEMIS;
+// - its connections to 192.0.2.1:80 (ALL.Net's HTTP) go to the server below, on 127.0.0.1:40180, or
+//   to TITLE_HOST:TITLE_PORT when TITLE_SERVER=ARTEMIS; those to 192.0.2.1:22345 always to the Aime
+//   server, on 127.0.0.1:40182;
 // - that server answers POST /sys/servlet/PowerOn, ALL.Net's authentication, with the fields
 //   ARTEMiS's core/allnet.py gives (its fields, not its code); with "Pragma: DFI" the body is zlib
 //   then base64, both ways. The title server it gives the game (uri, a host: the game's library
@@ -31,8 +31,8 @@
 //   connections to that host:80 go to TITLE_PORT, default 80). LOCAL keeps the in-process ABaaS on 127.0.0.1:40181;
 // - the title server, in the game's process (below), answers its startup's requests: the
 //   season's, events' and settings' data (/api/data/load), empty rankings, the rest acknowledged;
-// - the Aime server (below) answers amdaemon as a server that knows no card, unless
-//   TITLE_SERVER=ARTEMIS sends lookups to Artemis Aimedb.
+// - the Aime server (below) gives every card the same user, unless TITLE_SERVER=ARTEMIS: the
+//   cards' lookups and registrations are then asked of Artemis's Aimedb (TITLE_HOST:22345).
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -64,7 +64,7 @@ static int g_titleArtemis;                   // TITLE_SERVER=ARTEMIS
 static int g_titleHostPort;                  // TITLE_PORT; 80 = the game already talks to Artemis
 
 // Read on first use: the game's module starts (wl_game_init) before windowsloader reads the settings
-// (wl_settings_init), so reading them in wl_allnet_game/wl_allnet_start only ever saw the defaults.
+// (wl_settings_init), so wl_allnet_game and wl_allnet_start would only see the defaults.
 static BOOL CALLBACK title_load(PINIT_ONCE, PVOID, PVOID *)
 {
     char server[WL_OPTION_VALUE_SIZE];
@@ -109,7 +109,7 @@ static int title_artemis(void)
     return g_titleArtemis;
 }
 
-static unsigned long aime_artemis_ip(void); // billing DNS → TITLE_HOST before its definition
+static unsigned long aime_artemis_ip(void); // for the billing's name, in address_of
 
 static char g_router[16]; // the cabinet's gateway, "192.168.172.1"
 
@@ -426,7 +426,7 @@ static const char *address_of(const char *name)
         if (!_stricmp(name, local[i]) || !_stricmp(decoded, local[i]))
             return ALLNET_ADDRESS;
     // amdaemon's play log (<game>.amlog.sys-all.net:80, ALL.Net accounting): answered here too. A game
-    // Sega no longer runs has no such name (SDDF: Initial D Zero), and its ALL.Net icon stayed yellow
+    // Sega has closed has no such name (SDDF: Initial D Zero), and its ALL.Net icon stays yellow without it
     size_t len = name ? strlen(name) : 0;
     static const char amlog[] = ".amlog.sys-all.net";
     if (len > sizeof amlog - 1 && !_stricmp(name + len - (sizeof amlog - 1), amlog))
@@ -552,44 +552,75 @@ static hostent *WSAAPI allnet_gethostbyname(const char *name)
     return ogethostbyname(a ? a : name); // an address's text gives its own hostent
 }
 
-static unsigned long aime_artemis_ip(void)
+static volatile LONG g_titleIp; // TITLE_HOST's address, 0 not found (yet)
+
+static unsigned long title_lookup(void)
 {
-    title_from_options();
-    static unsigned long cached;
-    static int tried;
-    if (tried)
-        return cached;
-    tried = 1;
-    unsigned long ip = inet_addr(g_titleUri);
-    if (ip != INADDR_NONE && ip != INADDR_ANY)
-    {
-        cached = ip;
-        return cached;
-    }
     ADDRINFOA hints = {}, *info = NULL;
     hints.ai_family = AF_INET;
     int(WSAAPI *gai)(PCSTR, PCSTR, const ADDRINFOA *, PADDRINFOA *) = ogetaddrinfo ? ogetaddrinfo : getaddrinfo;
+    unsigned long ip = 0;
     if (gai && !gai(g_titleUri, NULL, &hints, &info) && info)
     {
-        cached = ((sockaddr_in *)info->ai_addr)->sin_addr.s_addr;
+        ip = ((sockaddr_in *)info->ai_addr)->sin_addr.s_addr;
         freeaddrinfo(info);
     }
-    return cached;
+    return ip;
+}
+
+// The name not found at first asked again: the network may come up after the game. On a thread of its
+// own: a DNS server that does not answer holds each question for seconds, which the game would feel
+static DWORD WINAPI title_lookup_thread(LPVOID)
+{
+    unsigned long ip;
+    while (!(ip = title_lookup()))
+        Sleep(5000);
+    InterlockedExchange(&g_titleIp, (LONG)ip);
+    const unsigned char *b = (const unsigned char *)&ip;
+    wl_log("allnet: the server's name %s found: %u.%u.%u.%u", g_titleUri, b[0], b[1], b[2], b[3]);
+    return 0;
+}
+
+static BOOL CALLBACK title_first(PINIT_ONCE, PVOID, PVOID *)
+{
+    unsigned long ip = g_titleUri[0] ? inet_addr(g_titleUri) : 0;
+    if (!g_titleUri[0] || (ip != INADDR_NONE && ip != INADDR_ANY))
+    {
+        g_titleIp = (LONG)ip;
+        return TRUE;
+    }
+    g_titleIp = (LONG)title_lookup();
+    if (!g_titleIp)
+    {
+        wl_log("allnet: the server's name %s not found yet, asked again every 5 s", g_titleUri);
+        HANDLE t = CreateThread(NULL, 0, title_lookup_thread, NULL, 0, NULL);
+        if (t)
+            CloseHandle(t);
+    }
+    return TRUE;
+}
+
+static unsigned long aime_artemis_ip(void)
+{
+    title_from_options();
+    // The threads that come during the first lookup wait for its answer: a 0 would send them to no server
+    static INIT_ONCE once = INIT_ONCE_STATIC_INIT;
+    InitOnceExecuteOnce(&once, title_first, NULL, NULL);
+    return (unsigned long)g_titleIp;
 }
 
 // ALL.Net's HTTP (192.0.2.1:80 once its name is answered) to the server, Aime's (192.0.2.1:22345) to
-// the Aime server or Artemis Aimedb; TITLE_SERVER=ARTEMIS sends the game's title host:80 to TITLE_PORT.
-// to is filled then
+// the Aime server; TITLE_SERVER=ARTEMIS sends ALL.Net's HTTP and the title host's port 80 to
+// TITLE_HOST:TITLE_PORT. 1 when the connection is redirected, to then filled
 static int to_server(const sockaddr *a, int len, sockaddr_in *to, const char *how)
 {
     const sockaddr_in *in = (const sockaddr_in *)a;
     if (a && len >= (int)sizeof(sockaddr_in) && a->sa_family == AF_INET)
     {
         static volatile LONG logged;
-        // Aimedb stays on this PC even when TITLE_SERVER=ARTEMIS. Forwarding
-        // hello/campaign to Artemis :22345 made amdaemon close the reader and
-        // the attract screen show "Aime under maintenance". /api/user/load still
-        // goes to Artemis; lookup below returns this cabinet's aime_user.
+        // The Aime server stays on this PC even when TITLE_SERVER=ARTEMIS: with hello and campaigns
+        // forwarded to Artemis :22345, amdaemon closes the reader and the attract screen shows "Aime
+        // under maintenance". Only the cards' lookups are asked of Artemis (aime_answer).
         unsigned long titleIp = title_artemis() ? aime_artemis_ip() : 0;
         int titlePort = g_titleHostPort > 0 && g_titleHostPort < 65536 ? g_titleHostPort : 80;
         // ALL.Net PowerOn (192.0.2.1:80): Artemis TITLE_HOST:TITLE_PORT, else local :40180.
@@ -598,7 +629,7 @@ static int to_server(const sockaddr *a, int len, sockaddr_in *to, const char *ho
         if (in->sin_addr.s_addr == ALLNET_ADDRESS_N)
         {
             if (in->sin_port == htons(80))
-                port = titleIp ? -1 : g_serverPort; // -1: ArcServer below
+                port = titleIp ? -1 : g_serverPort; // -1: the title host, below
             else if (in->sin_port == htons(22345))
                 port = AIME_PORT;
         }
@@ -656,10 +687,6 @@ static int to_server(const sockaddr *a, int len, sockaddr_in *to, const char *ho
 static int(WSAAPI *oconnect)(SOCKET, const sockaddr *, int);
 static int WSAAPI allnet_connect(SOCKET s, const sockaddr *a, int len)
 {
-    // A socket with no address yet. ID8's shop database does this while "get Server List" is
-    // waiting for the RSA hello: the port is still 0. Port 80 is the title HTTP server, which
-    // never sends that hello, so certification times out and the cabinet shows 8303. The shop
-    // database (initialD.ini STORE_DB_SERVER_PORT_TCP) is 51783. Other games keep port 80.
     sockaddr_in rewritten, mapped;
     if (a && len >= (int)sizeof(sockaddr_in) && a->sa_family == AF_INET && wl_link_count() &&
         (((const sockaddr_in *)a)->sin_addr.s_addr & 0xFF) != 127) // 127.0.0.1: this cabinet's own servers
@@ -694,6 +721,10 @@ static int WSAAPI allnet_connect(SOCKET s, const sockaddr *a, int len)
             a = (const sockaddr *)&mapped;
             in = &mapped;
         }
+        // A socket with no address yet. ID8's shop database does this while "get Server List" is
+        // waiting for the RSA hello: the port is still 0. Port 80 is the title HTTP server, which
+        // never sends that hello, so certification times out and the cabinet shows 8303. The shop
+        // database (initialD.ini STORE_DB_SERVER_PORT_TCP) is 51783. Other games keep port 80.
         if (in->sin_addr.s_addr == 0)
         {
             unsigned long titleIp = wl_allnet_artemis_ip();
@@ -938,8 +969,12 @@ static LONG WINAPI title_BCryptGenerateSymmetricKey(void *alg, void **key, unsig
         static volatile LONG logged;
         if (InterlockedIncrement(&logged) <= 8)
             wl_log("allnet: BCryptGenerateSymmetricKey AES-%u %s", n * 8, hex);
-        if (n == sizeof g_aesKey && !InterlockedCompareExchange(&g_aesKeyKnown, 1, 0))
+        static volatile LONG taken;
+        if (n == sizeof g_aesKey && !InterlockedExchange(&taken, 1))
+        {
             memcpy(g_aesKey, secret, sizeof g_aesKey);
+            InterlockedExchange(&g_aesKeyKnown, 1); // last: the server's threads use the key once it is said known
+        }
     }
     return oBCryptGenerateSymmetricKey(alg, key, object, objectSize, secret, n, flags);
 }
@@ -1057,29 +1092,32 @@ static int json_int_field(const char *json, const char *key)
     return atoi(p);
 }
 
-static void swdc_user_path(int user_id, char *out, size_t size)
+static void swdc_user_path(int user_id, wchar_t *out, size_t size)
 {
-    char dir[MAX_PATH] = "";
+    wchar_t dir[MAX_PATH] = L"";
     HMODULE dll = GetModuleHandleA("windowsloader64.dll");
     if (!dll)
         dll = GetModuleHandleA("windowsloader.dll");
     if (dll)
-        GetModuleFileNameA(dll, dir, MAX_PATH);
-    char *slash = strrchr(dir, '\\');
+        GetModuleFileNameW(dll, dir, MAX_PATH);
+    wchar_t *slash = wcsrchr(dir, L'\\');
     if (slash)
         slash[1] = 0;
     else
-        snprintf(dir, sizeof dir, ".\\");
-    snprintf(out, size, "%sswdc-user-%d.json", dir, user_id);
+        wcscpy_s(dir, MAX_PATH, L".\\");
+    _snwprintf_s(out, size, _TRUNCATE, L"%sswdc-user-%d.json", dir, user_id);
 }
 
 static void swdc_user_store(int user_id, const char *json, int n)
 {
     if (user_id <= 0 || !json || n <= 0)
         return;
-    char path[MAX_PATH];
-    swdc_user_path(user_id, path, sizeof path);
-    HANDLE f = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    wchar_t beside[MAX_PATH], buf[MAX_PATH * 2];
+    swdc_user_path(user_id, beside, MAX_PATH);
+    const wchar_t *at = wl_files_write_path(beside, buf, MAX_PATH * 2); // the write folder's, when there is one
+    char path[MAX_PATH * 4];
+    wl_u8(at, path, sizeof path);
+    HANDLE f = CreateFileW(at, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (f == INVALID_HANDLE_VALUE)
     {
         wl_log("allnet: could not write %s", path);
@@ -1095,9 +1133,9 @@ static int swdc_user_load(int user_id, char *json, int room)
 {
     if (user_id <= 0)
         return -1;
-    char path[MAX_PATH];
-    swdc_user_path(user_id, path, sizeof path);
-    HANDLE f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    wchar_t beside[MAX_PATH], buf[MAX_PATH * 2];
+    swdc_user_path(user_id, beside, MAX_PATH);
+    HANDLE f = CreateFileW(wl_files_read_path(beside, buf, MAX_PATH * 2), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (f == INVALID_HANDLE_VALUE)
         return -1;
     DWORD n = 0;
@@ -1238,9 +1276,16 @@ static void title_server(SOCKET c, const char *method, const char *path, const c
 {
     static char json[1 << 18];
     static CRITICAL_SECTION lock;
-    static volatile LONG once;
-    if (!InterlockedExchange(&once, 1))
-        InitializeCriticalSection(&lock);
+    static INIT_ONCE once = INIT_ONCE_STATIC_INIT; // two connections may come first together
+    struct Made
+    {
+        static BOOL CALLBACK lock_made(PINIT_ONCE, PVOID what, PVOID *)
+        {
+            InitializeCriticalSection((CRITICAL_SECTION *)what);
+            return TRUE;
+        }
+    };
+    InitOnceExecuteOnce(&once, Made::lock_made, &lock, NULL);
     EnterCriticalSection(&lock);
     int len = title_decode((const unsigned char *)body, n, json, sizeof json);
     int interesting = path && (strstr(path, "/api/user") || strstr(path, "/api/data/save") || strstr(path, "/api/data/load"));
@@ -1259,12 +1304,12 @@ static void title_server(SOCKET c, const char *method, const char *path, const c
         on = title_forward(method, path, body, n, out, sizeof out);
         if (on >= 0)
             wl_log("allnet: Artemis proxy %s -> %d bytes", path, on);
-        // The answer goes to the game as Artemis wrote it: this proxy no longer reads nor rewrites the
-        // profile (it used to force login_count 1, driver_level 2, penalties 0, dates, menus, team).
+        // The answer goes to the game as Artemis wrote it, encrypted: the profile is Artemis's to keep
+        // right, nothing of it is read or repaired here.
     }
     if (on < 0)
     {
-        static char answer[1 << 16];
+        static char answer[1 << 18]; // a profile as large as the request that saved it
         const char *reply = NULL;
         if (path && !strcmp(path, "/api/user/load") && user_id > 0)
         {
@@ -1326,7 +1371,7 @@ static const char *header_value(const char *headers, const char *name, char *out
 // 127.0.0.1:40182): packets AES-128-ECB with the key "Copyright(C)SEGA", a header of 32 bytes (A13E,
 // the protocol's version, the command, the packet's length, a status, the game, the shop, the
 // keychip), as ARTEMiS's core/aimedb.py has them (its fields, not its code). Each command is answered
-// by the next one (64 hello: 65), status 1; no card is known: a lookup gives user -1
+// by the next one (64 hello: 65), status 1; without Artemis every card is user 7
 // ------------------------------------------------------------------------------
 
 
@@ -1376,7 +1421,7 @@ static int recv_all(SOCKET c, unsigned char *p, int n)
 
 // The card's lookup or registration asked of Artemis's Aimedb (TITLE_SERVER=ARTEMIS): the user id
 // it gives, -1 for a card it does not know, -2 when it could not be asked. Only these commands go
-// there: hello and campaigns stay on this PC (forwarded, amdaemon closed the reader, "Aime under
+// there: hello and campaigns stay on this PC (forwarded, amdaemon closes the reader: "Aime under
 // maintenance"), and each goes on a connection of its own.
 static int aime_artemis_user(const unsigned char *q, int length, unsigned char *answer, int *answerLength)
 {
@@ -1444,7 +1489,7 @@ static int aime_answer(const unsigned char *q, unsigned char *a)
         length = 0x140;
         break;
     case 0x13: // the extended log (amdaemon of Initial D THE ARCADE 3.21): 20 results, then 12 bytes;
-        length = 0x40; // the header alone made amdaemon call the Aime server offline, and the game went offline
+        length = 0x40; // with the header alone amdaemon calls the Aime server offline, and the game goes offline
         break;
     case 0x66: // goodbye
         return 0;
@@ -1464,10 +1509,10 @@ static int aime_answer(const unsigned char *q, unsigned char *a)
     if (cmd == 0x01 || cmd == 0x02 || cmd == 0x04 || cmd == 0x05 || cmd == 0x0F || cmd == 0x11)
     {
         // The card's aime_user is Artemis's (TITLE_SERVER=ARTEMIS); without Artemis, user 7 for every
-        // card, as before. A card Artemis does not know: -1, and amdaemon then registers it (05).
+        // card. A card Artemis does not know: -1, and amdaemon then registers it (05).
         // Artemis's whole answer is passed on: a FeliCa's lookup (01, 11) carries the access code
-        // Artemis makes of its IDm, which amdaemon then registers (05); kept at zero, it registered
-        // 00000000000000000000, which Artemis refuses
+        // Artemis makes of its IDm, which amdaemon then registers (05); left at zero, amdaemon would
+        // register 00000000000000000000, which Artemis refuses
         int qLength = q[6] | q[7] << 8, artemisLength = 0;
         static unsigned char artemis[0x200];
         int uid = aime_artemis_user(q, qLength, artemis, &artemisLength);
@@ -1704,7 +1749,8 @@ static DWORD WINAPI server_thread(void *unused)
 // needs no reply. CONNECT (0x15) must be answered with UserIdResult (0x17) or
 // CommandInterface::command(MATCHING) fails ([Command+0x3c] stays 0). MATCHING (0x0a)
 // is answered with Complete (0x12): UserCount=1, MatchingID=1. The player list waits
-// on that callback; without it UpdateTimeoutLeftTime fires (~23s). Full P2P race later.
+// on that callback; without it UpdateTimeoutLeftTime fires (~23s). Each cabinet is matched
+// alone: no race between cabinets comes from this server.
 #define MATCHING_XOR 0x73
 #define MATCHING_TYPE_MATCHING 0x0a
 #define MATCHING_TYPE_TEST 0x0c
@@ -1862,9 +1908,8 @@ static DWORD WINAPI matching_server(void *unused)
     return 0;
 }
 
-// No hook in the game's code any more: the profile repairs (menus opened, level and team kept,
-// dates, license, season conversion, penalty, name) made up for a session the game never had
-// (user id under 10, card misread). With the real profile from Artemis the game plays as is.
+// The game's code is not hooked: with a user id the game takes for a real player
+// (SWDC_USER_ID_BASE) and the profile from Artemis, it plays as it is.
 
 // SWDC (and other ALLS titles) treat Alt-Tab as a cabinet fault. Keep telling
 // the game its window is in front; windowsloader's own menu still uses the real API.

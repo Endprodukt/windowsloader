@@ -21,11 +21,11 @@
 //   against [Steering Wheel] Left/Right, [Accelerator] and [Brake] Up/Down of
 //   ..\data\calibration.ini (+0xa19f0), bytes 6 and 7 the switches (gathered between two reads;
 //   a report whose byte 6 is 7 is skipped). The game turns it into a DirectInput joystick state
-//   (+0xa1af0): byte 6 bit 0 is button 5, bit 1 button 6, bit 2 button 2, bit 3 button 4; seen in
-//   the game (fr_race.py): bit 0 gear up, 1 gear down, 2 Start, 3 the view (the camera changes at
-//   each press). Byte 7 is not read by the game. The shell reads byte 6 too, its switches 1 to 6
-//   (+0x6236, table at 0x431628): bits 2, 3, 0, 1, then 4 and 5, which its service menu uses to
-//   choose and enter (taken as Test and Service).
+//   (+0xa1af0): byte 6 bit 0 is button 5, bit 1 button 6, bit 2 button 2, bit 3 button 4; in the
+//   game, bit 0 is gear up, 1 gear down, 2 Start, 3 the view (the camera changes at each press).
+//   Byte 7 is not read by the game. The shell reads byte 6 too, its switches 1 to 6 (+0x6236, table
+//   at 0x431628): bits 2, 3, 0, 1, then 4 and 5, which its service menu uses to choose and enter
+//   (taken as Test and Service).
 //
 // - The service menu is the shell's (GameShell.exe, run under windowsloader with this module, its
 //   child fordracing.exe refused). It starts, finds the emulated board and gets the CRC its
@@ -112,14 +112,14 @@ static const WlVirtualHid g_board = {
 };
 
 // Port 0x378 back to the force -1..1, > 0 pushing left: bytes 0x01 to 0x0F push the wheel to the
-// right, 0x10 to 0x1E to the left (as windowsarcadeloader has it; a cabinet's wheel, the other way,
-// went to its end stop: the car steering the right way, the force was the wrong one)
+// right, 0x10 to 0x1E to the left (as windowsarcadeloader has it; with the other sign the wheel goes
+// to its end stop, though the car steers the right way)
 #define FFB_PORT 0x378
 #define FFB_SIGN -1.0
 
 // [Game.fordracing] FFB_STRENGTH (percent): the game's force scaled; FFB_DAMPER (percent): a damper the
-// wheel plays by itself against its speed. A quick wheel, its motor strong for it, swung when
-// turned far under the game's centring at full scale (as DiRT Showdown's)
+// wheel plays by itself against its speed. A quick wheel, its motor strong for it, swings when
+// turned far under the game's centring at full scale (as with DiRT Showdown's)
 static volatile LONG g_strength = 100;
 
 static void strength_apply(const char *value)
@@ -268,8 +268,8 @@ static void ford_settings(void)
 }
 
 // The car select strip's 6 icons (x 15 to 524, laid out for 640 as the rest of its 2D): their places
-// divided by the picture's width (+0x74380, called at +0x6066d and +0x608ab) and their sizes not, they
-// piled up on the left above 640x480. Divided by 640 (windowsarcadeloader's finding, GPL v3)
+// are divided by the picture's width (+0x74380, called at +0x6066d and +0x608ab) and their sizes not, so
+// they pile up on the left above 640x480. Divided by 640 (windowsarcadeloader's finding, GPL v3)
 static void icons_fix(void)
 {
     static const unsigned char call[2][5] = {{0xE8, 0x0E, 0x3D, 0x01, 0x00}, {0xE8, 0xD0, 0x3A, 0x01, 0x00}};

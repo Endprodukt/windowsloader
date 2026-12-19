@@ -15,7 +15,7 @@
 // that reads cards (Aime: SWDC, Initial D Zero, THE ARCADE, 6, 7 and 8; Banapass: Mario Kart DX,
 // Wangan Midnight). Its options in [Game.<name>] and its "Options du jeu" page:
 //   CARD_READER         EMULATED (the default): the card of the game's own options (its access
-//                       code), put on the reader by Insert / P1_Card, as before
+//                       code), put on the reader by Insert / P1_Card
 //                       PCSC: a PC/SC reader (ACS ACR122U, Sony RC-S300/RC-S380, any CCID one)
 //                       PN532: an NXP PN532 board on a serial port (HSU, 115200 bauds)
 //                       SEGA: a Sega Aime reader on a serial port (837-15396, 837-15286, or an

@@ -12,7 +12,7 @@
 // its own project; such code is marked with its origin.
 
 // DirectSound's I3DL2 reverb where Windows no longer has it (dsfx.h). DirectSound makes a buffer's
-// effects with CoCreateInstance (system.cpp's hook): for this one, an object of ours, a DMO
+// effects with CoCreateInstance (system.cpp's hook): for this one, an object of windowsloader's, a DMO
 // (IMediaObject, IMediaObjectInPlace) whose sound is the Waves reverb's (everything passed on to
 // one), with the I3DL2 settings interface (IDirectSoundFXI3DL2Reverb) the game gets from
 // GetObjectInPath: its settings kept as given and put onto the Waves reverb's (the wet level, the

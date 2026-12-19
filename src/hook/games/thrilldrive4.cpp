@@ -17,8 +17,7 @@
 // GPL v3, https://github.com/aderumier/windowsarcadeloader, commit 2bfe069: systemprofiles/konami/
 // thrill-drive-4.yaml, crates/payload-konami/src: td4.rs, pjei.rs, acio.rs, icca.rs; its
 // docs/IMPLEMENTATION.md, "Thrill Drive 4: Crazy Streets"), where a payload takes libacio.dll's
-// place. Written first without a copy of the game, then checked on one (td4.exe CRC-32 D363889F,
-// time stamp 460B97C6, a TeknoParrot dump with the files at its root): its addresses are
+// place. The known td4.exe: CRC-32 D363889F, time stamp 460B97C6. The addresses are
 // windowsarcadeloader's, each code change made only where the bytes are the ones it found
 // (wl_patch_code), the game's data read only when all of them are. Its lamps: masks 0x01, 0x02, 0x08
 // and 0x10, set on and off by ac_io_pjei_control_lamp_on and _off (blinking together in the attract),
@@ -27,7 +26,7 @@
 // Here the cabinet's libraries stay, and the game's calls are answered:
 // - libacio.dll, the first ACIO bus (imported by td4.exe): the PJEI I/O board (switches, coin mech,
 //   the wheel's and the pedals' potentiometers, the security plug GKF04EAA, lamps) and the ICCA
-//   card reader (no card). td4.exe's imports of it pointed at our functions; one we do not know is
+//   card reader (no card). td4.exe's imports of it point at the functions below; one not known here is
 //   logged and left to the copy's libacio.dll.
 // - libtd4io.dll, the second bus (LoadLibraryA, then GetProcAddress of its functions, every one
 //   needed): the D44H board, the wheel's motor, and the D44S board, the seat (absent: the boot shows
@@ -40,7 +39,7 @@
 // arrays: min at 0x7E3974, max at 0x7E39B4, the wheel's centre at 0x7E39A8): the controls are put
 // onto the calibration it has. The wheel's potentiometer reads high on the left (the default
 // calibration: min 0xFF40 the left, centre 0x7A40, max 0 the right); the test menu's CALIBRATION
-// has a neutral one (min 0, centre 0x8000, max 0xFFFF), on which following its min and max showed
+// has a neutral one (min 0, centre 0x8000, max 0xFFFF), on which following its min and max would turn
 // the wheel the wrong way round: the left is always the calibration's higher end. Test menu: LEVER
 // UP and DOWN select, START executes; INPUT CHECK ends with LEVER UP + START.
 //

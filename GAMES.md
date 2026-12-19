@@ -699,6 +699,8 @@ strength.
 - Online: an ArcServer named by `TITLE_HOST`. It brings ALL.Net and the player's card (HTTP, `TITLE_PORT`),
   the events and the matching (51783, 51784), the shop's server box (UDP 51457) and billing (8443). Without it
   the games run offline, as a guest or with the card's file kept in the write folder (`cards\<number>.bin`).
+  A card written while the server was away is sent at its next insertion; if it was also played elsewhere
+  meanwhile, the server's is used and the file kept as `<number>.old.bin`.
 
 **Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps` and `lamp<n>`, named
 from the OUTPUT TEST: `LampStart`, `LampView1` (`lamp0`, `lamp1`), `LampUp`, `LampDown`, `LampLeft`, `LampRight`
@@ -1719,7 +1721,8 @@ the emulated card on the reader, or `CARD_READER` names a real one. windowsloade
 the card's number and types it when the game accepts one; the card waits 60 s for that. The profile stays in
 the game's files; with `ARCSERVER = host:port` it is also taken from ArcServer when the card is put, and sent
 back each time the game writes it. ArcServer brings the same profile on every cabinet; no rankings, no online
-race. A profile that could not be sent is tried again every 30 s. Checked on a PC; on a cabinet, not known.
+race. A profile that could not be sent is tried again every 30 s, and when the card is next put if the game was
+closed before; played elsewhere meanwhile, the server's is used. Checked on a PC; on a cabinet, not known.
 
 **Not recorded as checked**: the settings menu (Tab) over these games, except Batman.
 

@@ -11,7 +11,8 @@
 // Code taken from MAME, linuxloader, sm2-emu, Flycast or segatools stays under the license of
 // its own project; such code is marked with its origin.
 
-// Observer for files: what the game opens, looks for, creates and reads from .ini files.
+// The game's files: what it opens, looks for, creates and reads from .ini files, logged; its fixed
+// folders redirected, its writes sent to the write folder, what it reads changed for its module.
 // Device handles (COM, HID) are handed to devices.cpp, which logs their traffic.
 
 #include <windows.h>
@@ -261,9 +262,9 @@ static int under(const wchar_t *path, const wchar_t *folder, size_t len)
 }
 
 // windowsloader's own folders on a redirected drive (E:\windowsloader beside the game's
-// E:\windowsloader\games\D1GP: its controls.ini looked for in the game's folder, not
-// found nor made, no control bound): the one of its DLL, the one of its settings file, the write
-// folder, left in their places; a drive's root cannot be (the game's drive would not be redirected)
+// E:\windowsloader\games\D1GP: its controls.ini would be looked for in the game's folder, and no
+// control bound): the one of its DLL, the one of its settings file, the write folder, left in their
+// places; a drive's root cannot be (the game's drive would not be redirected)
 static wchar_t g_ownDir[MAX_PATH];
 static volatile LONG g_ownTold;
 static const wchar_t *write_root(void);
@@ -428,10 +429,8 @@ static const wchar_t *write_root(void)
     return g_writeRoot;
 }
 
-// The system's folders, each in a folder of its own in WRITE_DIR\<game>: appdata, temp,
-// programdata, windows, so a disk under a write filter (UWF) but for the write folder keeps them;
-// the most precise one decides (the temporary folder is in AppData\Local). The write folder itself
-// is left alone (sub NULL)
+// The system's folders, each in a folder of its own (sub) in WRITE_DIR\<game>; the most precise one
+// decides (the temporary folder is in AppData\Local). The write folder itself is left alone (sub NULL)
 static struct
 {
     wchar_t folder[MAX_PATH];
@@ -655,8 +654,8 @@ void wl_files_write_dir(void)
     else
     {
         // made folder by folder (CreateDirectory), not by the shell: this runs as windowsloader's
-        // DLL loads, under Windows' loader lock, where SHCreateDirectoryEx (shell32's) stood still
-        // in a new write folder (Crazy Speed: "the DLL did not load within 60 s")
+        // DLL loads, under Windows' loader lock, where shell32's SHCreateDirectoryEx can block for
+        // ever (Crazy Speed: "the DLL did not load within 60 s")
         int there = make_dirs(g_writeGame);
         DWORD made = there ? 0 : GetLastError();
         DWORD err = !there ? (made ? made : ERROR_PATH_NOT_FOUND) : probe(g_writeGame);
@@ -826,8 +825,8 @@ static int make_parents(const wchar_t *path)
 
 // A file created in a redirected folder (a Taito Type X's D:\bk_info in the game's folder) without a
 // write folder: the folders it lacks made first, as the cabinet's drive has them. D1GP never makes
-// its bk_info nor its card_backup: its bookkeeping's files failed (error 3);
-// with a write folder they are made there (ov_create)
+// its bk_info nor its card_backup: without them its bookkeeping's files fail (error 3).
+// With a write folder they are made there (ov_create)
 static void redirected_parents(const wchar_t *path, DWORD disp)
 {
     if (g_writeGame[0] || (disp != CREATE_NEW && disp != CREATE_ALWAYS && disp != OPEN_ALWAYS))
@@ -963,7 +962,7 @@ static const wchar_t *ov_write(const wchar_t *path, int keep, wchar_t *buf)
             wl_busy_enter();
             BOOL ok = CopyFileW(full, buf, TRUE);
             // the copy is to be written: a read-only file's attribute not kept (The Fast and the
-            // Furious's envmap.stats, read-only in the known copies: its writes refused, error 5)
+            // Furious's envmap.stats, read-only in the known copies: its writes would fail, error 5)
             if (ok && (a & FILE_ATTRIBUTE_READONLY))
                 SetFileAttributesW(buf, a & ~FILE_ATTRIBUTE_READONLY);
             wl_busy_leave();
@@ -977,7 +976,7 @@ static const wchar_t *ov_write(const wchar_t *path, int keep, wchar_t *buf)
     }
     else if (keep)
     {
-        DWORD a = attributes(buf); // a copy made read-only before (an older windowsloader)
+        DWORD a = attributes(buf); // read-only as its first place's: seeded, or copied by the game
         if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_READONLY) && !(a & FILE_ATTRIBUTE_DIRECTORY))
         {
             wl_busy_enter();
@@ -1357,7 +1356,7 @@ static HANDLE open_vhid(const char *path, const void *caller)
 }
 
 // A serial or parallel port windowsloader does not emulate is refused to the game, as if missing:
-// the cabinet's are not on this PC, and the PC's own lead elsewhere (a com0com pair to another
+// the cabinet's are not on the PC, and the PC's own lead elsewhere (a com0com pair to another
 // program, a Bluetooth link). Mario Kart Arcade GP DX tries COM0 to COM15.
 static int port_refused(const char *path, const void *caller)
 {
@@ -1401,7 +1400,7 @@ static HANDLE open_real_port(const char *path, const char *real, DWORD access, D
 
 // A file the game only reads, opened for itself alone (share 0: Drift's and SuperCars' movies,
 // shared\movies\avi\*.rta): shared for reading, so that two cabinets of a link on one PC (the same
-// game's folder) both open it (error 32 and a crash before); it is not written anyway
+// game's folder) both open it (else error 32, and the game crashes); it is not written anyway
 static DWORD read_share(DWORD access, DWORD share, DWORD disp)
 {
     const DWORD writes = GENERIC_WRITE | GENERIC_ALL | FILE_WRITE_DATA | FILE_APPEND_DATA | DELETE | WRITE_DAC | WRITE_OWNER;
@@ -1540,10 +1539,10 @@ static int crt_caller(const void *addr)
     {
         void *base;
         int crt;
-    } seen[32];
+    } seen[256];
     static volatile LONG count;
     LONG n = count;
-    for (LONG i = 0; i < n && i < 32; i++)
+    for (LONG i = 0; i < n && i < 256; i++)
         if (seen[i].base == mbi.AllocationBase)
             return seen[i].crt;
     wchar_t path[MAX_PATH];
@@ -1557,7 +1556,7 @@ static int crt_caller(const void *addr)
     for (int i = 0; i < (int)(sizeof crts / sizeof crts[0]) && !crt; i++)
         crt = !_wcsnicmp(base, crts[i], wcslen(crts[i]));
     LONG slot = InterlockedIncrement(&count) - 1;
-    if (slot < 32)
+    if (slot < 256)
     {
         seen[slot].crt = crt;
         seen[slot].base = mbi.AllocationBase;
@@ -1865,6 +1864,26 @@ static HANDLE WINAPI hFindFirstFileExW(LPCWSTR pattern, FINDEX_INFO_LEVELS level
     if (merged)
         return merged;
     return oFindFirstFileExW(pattern, level, data, op, filter, flags);
+}
+
+// The _findfirst of Visual Studio 2010 to 2013's C runtimes
+static HANDLE(WINAPI *oFindFirstFileExA)(LPCSTR, FINDEX_INFO_LEVELS, LPVOID, FINDEX_SEARCH_OPS, LPVOID, DWORD);
+static HANDLE WINAPI hFindFirstFileExA(LPCSTR pattern, FINDEX_INFO_LEVELS level, LPVOID data, FINDEX_SEARCH_OPS op, LPVOID filter, DWORD flags)
+{
+    if (wl_busy())
+        return oFindFirstFileExA(pattern, level, data, op, filter, flags);
+    char rbuf[MAX_PATH * 2];
+    pattern = redir(pattern, rbuf, sizeof rbuf);
+    wchar_t w[WL_PATH];
+    WIN32_FIND_DATAW wd;
+    HANDLE merged = g_writeGame[0] && data && !filter && to_wide(pattern, w) ? merged_find(w, &wd) : NULL;
+    if (merged)
+    {
+        if (merged != INVALID_HANDLE_VALUE)
+            find_data_ansi(&wd, (WIN32_FIND_DATAA *)data);
+        return merged;
+    }
+    return oFindFirstFileExA(pattern, level, data, op, filter, flags);
 }
 
 static BOOL(WINAPI *oFindNextFileA)(HANDLE, LPWIN32_FIND_DATAA);
@@ -2227,8 +2246,6 @@ static int remove_over(const wchar_t *path, int folder, BOOL *done)
     return 1;
 }
 
-// A file renamed: from where it is to the write folder; one only in its first place is copied there
-// (Mario Kart DX saves its settings as F:\TestMode\testmode_<n>.bin.tmp, then renames it)
 // A folder and all it holds copied (inside wl_busy_enter): the destination made, not there yet
 static BOOL copy_tree(const wchar_t *from, const wchar_t *to)
 {
@@ -2258,6 +2275,9 @@ static BOOL copy_tree(const wchar_t *from, const wchar_t *to)
     return ok;
 }
 
+// A file renamed: from where it is to the write folder; one only in its first place is copied there
+// (Mario Kart DX saves its settings as F:\TestMode\testmode_<n>.bin.tmp, then renames it)
+static int there_already(const wchar_t *path);
 static int move_over(const wchar_t *from, const wchar_t *to, DWORD flags, BOOL *done)
 {
     wchar_t full[WL_PATH], over[WL_PATH], toBuf[WL_PATH];
@@ -2267,6 +2287,14 @@ static int move_over(const wchar_t *from, const wchar_t *to, DWORD flags, BOOL *
     const wchar_t *dest = ov_write(to, 0, toBuf);
     if (!fromOver && dest == to)
         return 0;
+    wchar_t fullTo[WL_PATH], overTo[WL_PATH]; // its own name in other capitals: allowed, as Windows does
+    int itself = fromOver && overlay_path(to, fullTo, overTo) && !_wcsicmp(full, fullTo);
+    if (!(flags & MOVEFILE_REPLACE_EXISTING) && !itself && there_already(to))
+    {
+        SetLastError(ERROR_ALREADY_EXISTS);
+        *done = FALSE;
+        return 1;
+    }
     // A file removed (gone_add): only the write folder's, where it may be missing
     DWORD first = fromOver ? attributes(full) : INVALID_FILE_ATTRIBUTES;
     int file = first != INVALID_FILE_ATTRIBUTES && !is_dir(first);
@@ -2384,13 +2412,28 @@ static BOOL WINAPI hSetFileAttributesW(LPCWSTR path, DWORD attr)
     return refused(to, "SetFileAttributes") ? FALSE : oSetFileAttributesW(to, attr);
 }
 
+// Whether the game has a file at path, in the write folder or in its first place. Asked before a
+// copy or a move that must not replace one: made in the write folder, it would hide the first place's
+static int there_already(const wchar_t *path)
+{
+    wchar_t buf[WL_PATH];
+    return g_writeGame[0] && attributes(ov_read(path, buf)) != INVALID_FILE_ATTRIBUTES;
+}
+
 static BOOL(WINAPI *oCopyFileA)(LPCSTR, LPCSTR, BOOL);
 static BOOL WINAPI hCopyFileA(LPCSTR from, LPCSTR to, BOOL failIfExists)
 {
     char rfrom[MAX_PATH * 2], rto[MAX_PATH * 2], ofrom[WL_PATH * 2], oto[WL_PATH * 2];
     if (wl_busy())
         return refusedA(to, "CopyFile") ? FALSE : oCopyFileA(from, to, failIfExists);
-    const char *dest = ov_writeA(redir(to, rto, sizeof rto), 0, oto, sizeof oto);
+    to = redir(to, rto, sizeof rto);
+    wchar_t w[WL_PATH];
+    if (failIfExists && g_writeGame[0] && to_wide(to, w) && there_already(w))
+    {
+        SetLastError(ERROR_FILE_EXISTS);
+        return FALSE;
+    }
+    const char *dest = ov_writeA(to, 0, oto, sizeof oto);
     if (refusedA(dest, "CopyFile"))
         return FALSE;
     return oCopyFileA(ov_readA(redir(from, rfrom, sizeof rfrom), ofrom, sizeof ofrom), dest, failIfExists);
@@ -2402,7 +2445,13 @@ static BOOL WINAPI hCopyFileW(LPCWSTR from, LPCWSTR to, BOOL failIfExists)
     wchar_t rfrom[MAX_PATH * 2], rto[MAX_PATH * 2], ofrom[WL_PATH], oto[WL_PATH];
     if (wl_busy())
         return refused(to, "CopyFile") ? FALSE : oCopyFileW(from, to, failIfExists);
-    const wchar_t *dest = ov_write(redirW(to, rto, MAX_PATH * 2), 0, oto);
+    to = redirW(to, rto, MAX_PATH * 2);
+    if (failIfExists && there_already(to))
+    {
+        SetLastError(ERROR_FILE_EXISTS);
+        return FALSE;
+    }
+    const wchar_t *dest = ov_write(to, 0, oto);
     if (refused(dest, "CopyFile"))
         return FALSE;
     return oCopyFileW(ov_read(redirW(from, rfrom, MAX_PATH * 2), ofrom), dest, failIfExists);
@@ -2480,7 +2529,27 @@ static BOOL(WINAPI *oMakeSureDirectoryPathExists)(PCSTR);
 static BOOL WINAPI hMakeSureDirectoryPathExists(PCSTR path)
 {
     char rbuf[MAX_PATH * 2];
-    return oMakeSureDirectoryPathExists(wl_busy() ? path : redir(path, rbuf, sizeof rbuf));
+    if (wl_busy())
+        return refusedA(path, "MakeSureDirectoryPathExists") ? FALSE : oMakeSureDirectoryPathExists(path);
+    path = redir(path, rbuf, sizeof rbuf);
+    wchar_t w[WL_PATH], buf[WL_PATH];
+    if (path && g_writeGame[0] && to_wide(path, w))
+    {
+        // What follows the last backslash is a file's name, not made
+        wchar_t *slash = wcsrchr(w, L'\\');
+        if (slash && slash > w && slash[-1] != L':')
+        {
+            *slash = 0;
+            if (is_dir(attributes(ov_read(w, buf))))
+                return TRUE;
+            const wchar_t *at = ov_write(w, 0, buf);
+            if (refused(at, "MakeSureDirectoryPathExists"))
+                return FALSE;
+            if (at != w)
+                return make_dirs(at) ? TRUE : FALSE;
+        }
+    }
+    return refusedA(path, "MakeSureDirectoryPathExists") ? FALSE : oMakeSureDirectoryPathExists(path);
 }
 
 // The same KERNELBASE functions, for the C runtime's calls (crt_caller): the game's answers; anything
@@ -2598,6 +2667,7 @@ static WlHook g_hooks[] = {
     WL_HOOK(L"kernel32.dll", GetFileAttributesW),
     WL_HOOK(L"kernel32.dll", FindFirstFileA),
     WL_HOOK(L"kernel32.dll", FindFirstFileW),
+    WL_HOOK(L"kernel32.dll", FindFirstFileExA),
     WL_HOOK(L"kernel32.dll", FindFirstFileExW),
     WL_HOOK(L"kernel32.dll", FindNextFileA),
     WL_HOOK(L"kernel32.dll", FindNextFileW),

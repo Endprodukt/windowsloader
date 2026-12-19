@@ -16,7 +16,7 @@
 // XIO, whose update() the game calls once a frame; the game then reads the library's globals:
 //   g_bKeyImm    the buttons down: 0x01 Start, 0x02 Service, 0x04 Test (opens the test menu), 0x08
 //                coin (0x0A, Service or coin, counts a coin), 0x10 select left, 0x20 select right
-//                (seen in the test menu's I/O CHECK); g_bKeyExc those pressed since the last update
+//                (as the test menu's I/O CHECK names them); g_bKeyExc those pressed since the last update
 //   g_bHandle    the handlebar, 0x00 at the left end, 0xFF at the right, 0x80 in the middle
 //   g_bBrake     the brake, 0..0xFF
 //   g_bLAccel, g_bLAccelDif, g_bLAccelEnd, and the same with R: the left and right pedals (the

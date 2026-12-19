@@ -78,7 +78,7 @@ static int g_codeWaiting; // code hooks whose module is not loaded again yet
 
 // A module unloaded, whoever unloads it (Windows' DLLs too), told by the loader: its hooks marked,
 // installed again at its next load (a game freeing iphlpapi, mf or hid, then loading it again). The
-// loader's lock is held here: nothing else than the marks, no lock of ours
+// loader's lock is held here: nothing else than the marks, no lock of windowsloader's
 typedef struct
 {
     ULONG Flags;
@@ -340,7 +340,7 @@ int wl_patch_iat(HMODULE mod, const char *dll, const char *func, void *replaceme
                                      strcmp((const char *)((IMAGE_IMPORT_BY_NAME *)(base + names->u1.AddressOfData))->Name, func))
                 continue;
             if (iat->u1.Function == (ULONG_PTR)replacement)
-                return 1; // already ours: *original left as the first replacement set it
+                return 1; // already replaced: *original left as the first replacement set it
             DWORD old;
             VirtualProtect(&iat->u1.Function, sizeof iat->u1.Function, PAGE_READWRITE, &old);
             if (original)

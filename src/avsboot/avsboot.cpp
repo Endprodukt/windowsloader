@@ -325,8 +325,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmdLine, int show)
         fail("prop\\avs-config.xml: no /config");
     set_int(config, "/config/sntp/ea_on", NODE_BOOL, 0);
     TIME_ZONE_INFORMATION tz;
-    GetTimeZoneInformation(&tz);
-    set_int(config, "/config/time/gmt_offset", NODE_S32, -tz.Bias * 60);
+    DWORD season = GetTimeZoneInformation(&tz); // Bias alone is winter's
+    LONG bias = season == TIME_ZONE_ID_INVALID ? 0
+                                               : tz.Bias + (season == TIME_ZONE_ID_DAYLIGHT   ? tz.DaylightBias
+                                                            : season == TIME_ZONE_ID_STANDARD ? tz.StandardBias
+                                                                                              : 0);
+    set_int(config, "/config/time/gmt_offset", NODE_S32, -bias * 60);
     void *heap = calloc(1, HEAP_SIZE), *heap2 = calloc(1, HEAP_SIZE);
     if (!heap || !heap2)
         fail("no memory for AVS's heaps");

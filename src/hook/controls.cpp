@@ -347,13 +347,13 @@ static SRWLOCK g_devicesLock = SRWLOCK_INIT;
 // Force feedback: one constant effect, updated when the game's force changes (ffb.h), on one
 // device; with it a spring, a damper and a sine, made the first time a game gives them
 // (wl_ffb_set_effects, wl_ffb_set_conditions), when the device has those effects (a damper: a
-// friction for a device without one). [Config] of controls.ini: FFB_Strength (percent, 100), FFB_Invert (0/1), FFB_Device
-// (AUTO, or empty: player 1's wheel; else a force feedback device's name as the system gives
-// it, compared whole without case or the spaces around; --set ForceFeedback.FFB_DEVICE=
-// overrides it, as Supermodel's, Flycast's, linuxloader's and sm2-emu's). The chosen device
-// alone plays the effects, whichever device the wheel is read from; of two of the same name,
-// player 1's. Not connected: player 1's wheel, until it is plugged in (devices are reassigned
-// at each plug). A change from the settings menu takes effect at once: the old device's
+// friction for a device without one). [Config] of controls.ini: FFB_Strength (percent, 100),
+// FFB_Invert (0/1), FFB_Device (AUTO, or empty: player 1's wheel; else a force feedback device's
+// name as the system gives it, compared whole without case or the spaces around; --set
+// ForceFeedback.FFB_DEVICE= overrides it, as Supermodel's, Flycast's, linuxloader's and sm2-emu's).
+// The chosen device alone plays the effects, whichever device the wheel is read from; of two of the
+// same name, player 1's. Not connected: player 1's wheel, until it is plugged in (devices are
+// reassigned at each plug). A change from the settings menu takes effect at once: the old device's
 // effect closed, the current force sent to the new one.
 // ------------------------------------------------------------------------------
 
@@ -513,18 +513,6 @@ static void condition_effect(SDL_HapticEffect *e, Uint16 type, double coeff, dou
     e->condition.center[0] = (Sint16)(-centre * 32767);
 }
 
-// ffb.h's damper: a resistance to the wheel's movement, as hard on both sides
-static void damper_effect(SDL_HapticEffect *e, double strength)
-{
-    memset(e, 0, sizeof *e);
-    e->type = SDL_HAPTIC_DAMPER;
-    e->condition.direction.type = SDL_HAPTIC_CARTESIAN;
-    e->condition.direction.dir[0] = 1;
-    e->condition.length = SDL_HAPTIC_INFINITY;
-    e->condition.right_sat[0] = e->condition.left_sat[0] = (Uint16)(strength * 65535);
-    e->condition.right_coeff[0] = e->condition.left_coeff[0] = (Sint16)(strength * 32767);
-}
-
 // ffb.h's vibration: a sine along the wheel's axis
 static void sine_effect(SDL_HapticEffect *e, double strength, int periodMs)
 {
@@ -660,7 +648,7 @@ static void update_haptic(void)
     g_ffbSerial = serial;
     // > 0 pushes left, as SDL's: its direction is where the force comes from, the cartesian (1, 0) the
     // right (90 degrees in DirectInput, as vJoy reports it), so a positive level pushes to the left
-    // (linuxloader's forceFeedback.c the same; checked on a cabinet's wheel with Sega Rally 3)
+    // (linuxloader's forceFeedback.c the same)
     double level = f * g_ffbStrength * (g_ffbInvert ? -1 : 1);
     if (level > 1)
         level = 1;
@@ -699,8 +687,8 @@ static void assign_devices(void)
 }
 
 // The controllers connected at the last opening: SDL_Init announces them again
-// (SDL_EVENT_JOYSTICK_ADDED), which must not open them all a second time (closing and opening a
-// device again at once: vJoy's driver has been seen never to answer, the controls thread stuck)
+// (SDL_EVENT_JOYSTICK_ADDED), which must not open them all a second time (a device closed and
+// opened again at once: vJoy's driver may never answer, the controls thread stuck)
 #define MAX_KNOWN 64
 static SDL_JoystickID g_known[MAX_KNOWN];
 static int g_knownCount;
@@ -920,7 +908,7 @@ static double input_value(const WlInput *in, InputBinds *b)
         return k > v ? k : v;
     }
 
-    // Axis: the source turned furthest wins; SDL's left is negative, ours positive
+    // Axis: the source turned furthest wins; SDL's left is negative, the agent's units' positive
     double v = 0;
     int left = binding_pressed(&b->low), right = binding_pressed(&b->high);
     for (int i = 0; i < b->main.count; i++)
@@ -929,7 +917,7 @@ static double input_value(const WlInput *in, InputBinds *b)
         if (!((s->kind == SRC_JOY_AXIS || s->kind == SRC_GC_AXIS) && s->part == PART_FULL))
         {
             if (pressed(s))
-                left = 1; // a key on the axis itself turns it left, as before
+                left = 1; // a key bound to the axis itself names no side: left
             continue;
         }
         double a = -apply_deadzone(axis_value(s), b->deadzone);
@@ -1068,10 +1056,10 @@ static const char *g_defaults =
     "# Handbrake (Sega Rally 3, Battle Gear 4...). Default: KEY_Space, GC0_BUTTON_X\r\n"
     "Handbrake = KEY_Space, GC0_BUTTON_X\r\n"
     "\r\n"
-    "# Gear up, sequential shifter. Default: KEY_A, GC0_BUTTON_RIGHTSHOULDER\r\n"
+    "# Gear up, sequential shifter. Default: KEY_A, GC0_BUTTON_RIGHTSHOULDER, JOY0_BUTTON_4, JOY1_BUTTON_0\r\n"
     "GearUp = KEY_A, GC0_BUTTON_RIGHTSHOULDER, JOY0_BUTTON_4, JOY1_BUTTON_0\r\n"
     "\r\n"
-    "# Gear down, sequential shifter. Default: KEY_Z, GC0_BUTTON_LEFTSHOULDER\r\n"
+    "# Gear down, sequential shifter. Default: KEY_Z, GC0_BUTTON_LEFTSHOULDER, JOY0_BUTTON_5, JOY1_BUTTON_1\r\n"
     "GearDown = KEY_Z, GC0_BUTTON_LEFTSHOULDER, JOY0_BUTTON_5, JOY1_BUTTON_1\r\n"
     "\r\n"
     "# Hazard lights button (Taito games: Battle Gear 4...). Default: KEY_H\r\n"
@@ -1328,9 +1316,6 @@ void wl_controls_ffb_stop(void)
         WaitForSingleObject(g_ffbStopDone, 300);
 }
 
-// ExitGame pressed: the game ends at once, as with the menu's "Quitter le jeu" (the launcher then
-// closes the programs it started with it). Not while the settings menu is open (Escape is its own
-// there), nor for a press already held before: only a new one counts
 static volatile LONG g_keyPresses[256]; // WM_KEYDOWN seen by the game's window since the last poll
 
 void wl_controls_key_pressed(int vk)
@@ -1358,8 +1343,24 @@ static int exit_keys_count(void)
 
 // A key counts when it is held, or was pressed in the game's window since the last poll
 // (wl_controls_key_pressed)
+// The presses of all ExitGame's keys taken at each poll, before any test: one left there would complete
+// a combination (Alt + F4) much later, when its other key is pressed alone
+static void exit_presses(unsigned char seen[256])
+{
+    memset(seen, 0, 256);
+    for (int i = 0; i < g_exitGame.count; i++)
+        for (int j = 0; j < g_exitGame.alt[i].count; j++)
+        {
+            const Source *s = &g_exitGame.alt[i].parts[j];
+            if (s->kind == SRC_KEY && s->index > 0 && s->index < 256 && InterlockedExchange(&g_keyPresses[s->index], 0))
+                seen[s->index] = 1;
+        }
+}
+
 static int exit_pressed(void)
 {
+    unsigned char seen[256];
+    exit_presses(seen);
     for (int i = 0; i < g_exitGame.count; i++)
     {
         int all = 1;
@@ -1371,7 +1372,7 @@ static int exit_pressed(void)
                 all = pressed(s);
                 continue;
             }
-            int counted = s->index > 0 && s->index < 256 && InterlockedExchange(&g_keyPresses[s->index], 0); // taken in any case
+            int counted = s->index > 0 && s->index < 256 && seen[s->index];
             all = exit_keys_count() && (counted || (GetAsyncKeyState(s->index) & 0x8000));
         }
         if (all)
@@ -1381,7 +1382,7 @@ static int exit_pressed(void)
 }
 
 // ExitGame's keys held while another program's window is in front (the game's not taking them):
-// told once a press, with the program in front, for a cabinet where Escape did not end the game
+// told once a press, with the program in front, so that the log explains an Escape without effect
 static void exit_keys_elsewhere(void)
 {
     static int was, told;
@@ -1410,6 +1411,9 @@ static void exit_keys_elsewhere(void)
     was = down;
 }
 
+// ExitGame pressed: the game ends at once, as with the menu's "Quitter le jeu" (the launcher then
+// closes the programs it started with it). Not while the settings menu is open (Escape is its own
+// there), nor for a press already held before: only a new one counts
 static void exit_step(void)
 {
     static int was = 1;
@@ -1459,6 +1463,7 @@ static DWORD WINAPI controls_thread(LPVOID)
     wl_busy_enter(); // SDL's own file and device calls go through the hooks untouched
 
     system_xinput();
+    wl_dinput_wait_fix();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (!SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC))
     {
@@ -1518,9 +1523,9 @@ static DWORD WINAPI controls_thread(LPVOID)
     }
 }
 
-// The controls thread's watch: a device's driver that never answers (vJoy's, seen once at its
-// opening) holds the controls thread, no key read any more, ExitGame neither. Told in the log,
-// and ExitGame's keys read here meanwhile (the keyboard's alone: SDL belongs to the stuck thread)
+// The controls thread's watch: a device's driver that never answers (vJoy's at its opening) holds
+// the controls thread, and no key is read, ExitGame's neither. Told in the log, and ExitGame's keys
+// read here meanwhile (the keyboard's alone: SDL belongs to the stuck thread)
 #define STUCK_MS 3000
 
 static void controls_alive(void)
@@ -1532,6 +1537,8 @@ static int exit_keys_pressed(void)
 {
     if (!focus_is_ours())
         return 0;
+    unsigned char seen[256];
+    exit_presses(seen);
     for (int i = 0; i < g_exitGame.count; i++)
     {
         int all = g_exitGame.alt[i].count > 0;
@@ -1541,7 +1548,7 @@ static int exit_keys_pressed(void)
             if (s->kind != SRC_KEY || s->index <= 0 || s->index >= 256)
                 all = 0;
             else
-                all = InterlockedExchange(&g_keyPresses[s->index], 0) || (GetAsyncKeyState(s->index) & 0x8000);
+                all = seen[s->index] || (GetAsyncKeyState(s->index) & 0x8000);
         }
         if (all)
             return 1;
@@ -1556,7 +1563,8 @@ static DWORD WINAPI controls_watch(LPVOID)
     for (;;)
     {
         Sleep(100);
-        DWORD now = GetTickCount(), since = now - (DWORD)g_aliveTick;
+        DWORD alive = (DWORD)g_aliveTick; // read first: later than now, the difference would wrap
+        DWORD now = GetTickCount(), since = now - alive;
         // This watch woke late itself: the whole process stood still (a game loading, its threads
         // held), the controls thread with it, not alone: not told, its time counted from now
         if (now - lastWatch > 1000 && !stuck)
@@ -1605,7 +1613,7 @@ void wl_controls_load(const wchar_t *iniPath)
     wcsncpy_s(g_ini, MAX_PATH, iniPath, _TRUNCATE);
     write_defaults();
     load_bindings();
-    g_ffbStrength = ffb_strength(GetPrivateProfileIntW(L"Config", L"FFB_Strength", 100, g_ini) / 100.0);
+    g_ffbStrength = ffb_strength((int)GetPrivateProfileIntW(L"Config", L"FFB_Strength", 100, g_ini) / 100.0);
     g_ffbInvert = GetPrivateProfileIntW(L"Config", L"FFB_Invert", 0, g_ini) != 0;
     read_ffb_device();
 }
@@ -1722,9 +1730,41 @@ static int default_order(const char *section, const char *key)
     return 100000;
 }
 
+// The game's own section, [Driving.swdc], whose keys replace the section's (read_binding)
+static void own_section(const char *section, wchar_t *out, int size)
+{
+    char own[96];
+    snprintf(own, sizeof own, "%s.%s", section, wl_game_name());
+    MultiByteToWideChar(CP_UTF8, 0, own, -1, out, size);
+}
+
+// Its key's value in v; 0 when it has none
+static int own_value(const char *section, const char *key, wchar_t *v, int size)
+{
+    v[0] = 0;
+    if (!_stricmp(section, "Config")) // the same for every game
+        return 0;
+    wchar_t ws[96], wk[96];
+    own_section(section, ws, 96);
+    MultiByteToWideChar(CP_UTF8, 0, key, -1, wk, 96);
+    GetPrivateProfileStringW(ws, wk, L"\x01", v, size, g_ini);
+    return !(v[0] == 1 && !v[1]);
+}
+
 int wl_controls_rows(const char *section, WlControlRow *rows, int max)
 {
     int n = controls_rows_read(section, rows, max);
+    // What the game really uses: else a change made in the menu would have no effect in it
+    for (int i = 0; i < n && g_ini[0]; i++)
+    {
+        wchar_t v[1024];
+        if (own_value(section, rows[i].key, v, 1024))
+        {
+            char text[3 * 1024];
+            wl_u8(v, text, sizeof text);
+            snprintf(rows[i].value, sizeof rows[i].value, "%s", text);
+        }
+    }
     // In a new file's order (the clutch after the brake...), whatever the order of the user's file,
     // to which a new key is added at its section's end; the others after, in their own order
     static int order[256];
@@ -1812,8 +1852,11 @@ void wl_controls_set_row(const char *section, const char *key, const char *value
     MultiByteToWideChar(CP_UTF8, 0, section, -1, ws, 64);
     MultiByteToWideChar(CP_UTF8, 0, key, -1, wk, 96);
     MultiByteToWideChar(CP_UTF8, 0, value, -1, wv, 1024);
-    WritePrivateProfileStringW(ws, wk, wv, g_ini);
-    wl_log("controls: [%s] %s = %s (settings menu)", section, key, value);
+    wchar_t was[1024], wo[96];
+    int own = own_value(section, key, was, 1024); // the game's own key, the one it reads
+    own_section(section, wo, 96);
+    WritePrivateProfileStringW(own ? wo : ws, wk, wv, g_ini);
+    wl_log("controls: [%s%s%s] %s = %s (settings menu)", section, own ? "." : "", own ? wl_game_name() : "", key, value);
     InterlockedExchange(&g_reload, 1);
 }
 
@@ -2021,8 +2064,8 @@ static CaptureBase g_base;
 
 // The settings menu's capture (wl_controls_capture): the first input of the device asked that
 // changes, a key for the keyboard (-1), else a button, a hat or an axis of player n's device. An
-// axis for the steering is the whole axis (_INVERTED when it was turned right, the left being
-// asked), for a pedal its side from where it rested (or the whole axis, _INVERTED when it rested
+// axis for the steering is the whole axis (the left is asked, SDL's is negative: _INVERTED when the
+// axis rose), for a pedal its side from where it rested (or the whole axis, _INVERTED when it rested
 // at the top), for a button half of it (_POSITIVE / _NEGATIVE)
 static void capture_step(void)
 {

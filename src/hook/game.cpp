@@ -137,8 +137,8 @@ void wl_game_on_settings(void (*fn)(void))
 // ------------------------------------------------------------------------------
 // A Japanese game's text: its conversions take the system's code page (1252 on a French Windows)
 // where it wants Shift-JIS (932). Initial D Zero's half-width text made full-width (LCMapString, the
-// fonts having only full-width letters: the player's name, the shop's, the version) came out as
-// white squares; Initial D 8's text gave characters its fonts lack, and a glyph never made crashed it
+// fonts having only full-width letters: the player's name, the shop's, the version) then comes out as
+// white squares; Initial D 8's text gives characters its fonts lack, and a glyph never made crashes it
 // ------------------------------------------------------------------------------
 
 #define JP_CP 932

@@ -501,7 +501,7 @@ BOOL wl_vdev_wait_event(HANDLE h, DWORD *events, OVERLAPPED *ov)
             }
     }
     else if (!found && !ov)
-        Sleep(10); // nothing to wait for here: a game's loop on it kept slow
+        Sleep(10); // nothing ever comes: without it, a game's loop on this call takes a whole core
     *events = found;
     if (port)
     {
@@ -547,8 +547,9 @@ static DWORD WINAPI hSetFilePointer(HANDLE h, LONG low, PLONG high, DWORD method
     return result.LowPart;
 }
 
-// ReadFileEx / WriteFileEx (Mario Kart Arcade GP DX's JVS): done at once, the game's routine
-// called as Windows calls it, an APC of the calling thread run at its next alertable wait. The
+// ReadFileEx / WriteFileEx (Mario Kart Arcade GP DX's JVS): done at once (a read with nothing to
+// read yet: pending, below), the game's routine called as Windows calls it, an APC of the calling
+// thread run at its next alertable wait. The
 // OVERLAPPED's event is the game's own here: not set.
 struct ApcCall
 {
@@ -758,7 +759,7 @@ static BOOL WINAPI hCancelIoEx(HANDLE h, LPOVERLAPPED ov)
     return found;
 }
 
-// A handle of ours tied to a completion port (boost::asio's serial_port: Wangan Midnight Maximum
+// An emulated device's handle tied to a completion port (boost::asio's serial_port: Wangan Midnight Maximum
 // Tune 5's steering board): an event cannot be, so the port and the key are kept; the handle's
 // overlapped reads and writes then end in a packet posted to it (post above)
 static HANDLE(WINAPI *oCreateIoCompletionPort)(HANDLE, HANDLE, ULONG_PTR, DWORD);

@@ -466,7 +466,7 @@ static const struct
 };
 
 // GL_EXT_vertex_array's functions (1995), in OpenGL itself since 1.1: some drivers (Intel's HD 4600)
-// no longer have them, and an old game calls them without a check, at address 0. Given here in their
+// do not have them, and an old game calls them without a check, at address 0. Given here in their
 // place to the game that asked for it (wl_gl_old_vertex_arrays); the count they take is not needed.
 static void APIENTRY old_ArrayElement(GLint i)
 {

@@ -31,7 +31,7 @@
 //   - 0xC0 + the keypad's key (0xF none): byte 2 the wheel (0x80 centred), byte 3 active low
 //     (0x01 view, 0x02 button 2, 0x04 button 3, 0x08 tunes), active high its gear switches
 //     0x10..0x80
-//   The board is not opened: its init is replaced by a thread of ours handing the parser the
+//   The board is not opened: its init is replaced by a thread of windowsloader's handing the parser the
 //   reports every 4 ms; the per-frame check of the board's status always finds it working. The
 //   game's keyboard controls (developer keys) are turned off, the board's only. The base path of
 //   its files (prefixed in fixed buffers) left empty: its names relative to the current
@@ -40,26 +40,26 @@
 //   answered; its vector maths in AMD 3DNow!, absent from today's processors, are translated to
 //   SSE2 (each block checked byte for byte first).
 // - H2Overdrive (2009, the 2010 "Triton" build, Direct3D 9): the same board as an object of the
-//   game: its Open answered, its per-frame poll and its status block made of our reports. Service
+//   game: its Open answered, its per-frame poll and its status block made of windowsloader's reports. Service
 //   and test also come through the game's press detector (its keyboard poller is off in this
 //   build), the keys it reads with GetAsyncKeyState answered. Its PortTalk driver ("\\.\PortTalk",
 //   absent) answered. The wheel's force and its spring read from the game.
 // - SetControl (The Fast and the Furious SuperCars, 2010, the 2014 build, Direct3D 8): the game's
-//   inputs behind its SetControl(code, value), called by a thread of ours: switches 0x10000 + n,
+//   inputs behind its SetControl(code, value), called by a thread of windowsloader's: switches 0x10000 + n,
 //   the analog values 0x10020..0x10022 (0..4095), the gear lever 0x10005..0x10008, the keypad
 //   0x10080..0x1008b. Its board's init removed, the board present, its messages dropped.
 //   Winter X Games SnoCross (2022 build 1.58, Direct3D 8) the same way on its own path without
 //   a board, its protection's traps and its board missing reboot undone.
 // - Super Bikes 2 (2010, Direct3D 8): the board's inputs in the game's keyboard table (a byte per
 //   code: bit 0 held, bit 1 pressed once) and its analog table (a dword per code, 0..255), written
-//   by our replacement of the game's input poll.
+//   by windowsloader's poll in place of the game's.
 // - Dirty Drivin' (2011, build 1.14, Direct3D 9): without its cabinet's hardware the game drives
-//   the truck from its developer keyboard: its steering and throttle floats are ours, START and
+//   the truck from its developer keyboard: its steering and throttle floats are windowsloader's, START and
 //   the crank its Space, VIEW its V; the coins by the coin board's callback, test, service and
 //   the volume by its switches' latches.
 // - The RIO board behind libusb0 (Cars, 2012, its 4 GB build, Direct3D 9; Batman, 2013,
 //   Direct3D 11): one bus with the RIO (VID 0C70, PID 0780), every call succeeding, each read a
-//   type 2 packet made of our inputs (the switches as 4-bit change counters, the analog values on
+//   type 2 packet made of windowsloader's inputs (the switches as 4-bit change counters, the analog values on
 //   12 bits). Cars' HASP key (its API linked in the program) answered; Batman's cabinet check.
 //
 // The cabinet's keypad (12 keys: 1-9, *, 0, #) is the PC's numeric keypad: . or * for *, + or
@@ -558,7 +558,7 @@ static DWORD WINAPI board_thread(void *)
     }
 }
 
-// The board's init (cdecl, its result unused): no device, our thread instead of the game's
+// The board's init (cdecl, its result unused): no device, windowsloader's thread instead of the game's
 static unsigned __cdecl board_init(void)
 {
     wl_log("rawthrills: %s: the JAMMA USB board's reports from windowsloader's inputs", g_title);
@@ -975,8 +975,8 @@ static const unsigned H2_PRESENT = 0x74ca94, H2_CRITICAL = 0x74cc98, H2_FRAME_TS
 static const unsigned H2_FORCE = 0x792c58; // the wheel's force (> 0 pushing right), its spring's stiffness before it (0..1.25)
 // Its network card's settings (+0x59c610): read from the registry (the DHCP service, the card's
 // EnableDHCP, IPAddress, SubnetMask); a card on DHCP is made static (the registry written), then the
-// cabinet rebooted at once (+0x4b4135), before the attract. With the link (its address any card's,
-// a PC on DHCP: each start rebooted) it returns 0, nothing to change: the link's addresses are LINK's
+// cabinet rebooted at once (+0x4b4135), before the attract: on a PC on DHCP, at each start. Made to
+// return 0, nothing to change, linked or not (the link's addresses are LINK's)
 static const Site H2_NETCARD = {0x59c610, {0x81, 0xec, 0x18, 0x03, 0x00, 0x00, 0xa1, 0x38, 0x69, 0x69, 0x00}, 11};
 // Its link: player k's address is 192.168.1.(10 + k), k its position (Settings2.xml m_Network
 // m_uPosition, 1..8, read at +0x5457de, mov eax, [0x78a51c]), which it adds to the PC's card
@@ -993,7 +993,7 @@ static int h2o_pressed(int i)
     return held(g_h2oInputs, i);
 }
 
-// The board's reports, called by our poll (the game's thread) before it hands them to the parser
+// The board's reports, called by the poll put in the game's place (the game's thread) before it hands them to the parser
 static void __cdecl h2o_build(void)
 {
     static int first;
@@ -1050,7 +1050,7 @@ static unsigned __fastcall h2o_open(unsigned char *device, void *)
 }
 
 // GetStatusBlock (thiscall, the copy's destination on the stack, ret 4): the only board read the
-// game's per-frame update makes once the board is present. Our poll, then the original copy (15
+// game's per-frame update makes once the board is present. The poll, then the original copy (15
 // dwords and a word from +0xF4, under the board's critical section while the board is present)
 static unsigned __fastcall h2o_status_block(unsigned char *device, void *, unsigned char *out)
 {
@@ -1068,8 +1068,8 @@ static unsigned __fastcall h2o_status_block(unsigned char *device, void *, unsig
 }
 
 // The press detector: every "service / test pressed" check reads a press edge in the event
-// object's ring, which the game's keyboard poller writes (off in this build). Our trampoline calls
-// this first: the edges of our service and test written there, the object's +0x1C gate opened
+// object's ring, which the game's keyboard poller writes (off in this build). A trampoline calls
+// this first: the edges of windowsloader's service and test written there, the object's +0x1C gate opened
 static int g_pressLast[2];
 
 static void __cdecl h2o_press_det(unsigned char *obj)
@@ -1098,8 +1098,8 @@ static void __cdecl h2o_press_det(unsigned char *obj)
     g_pressLast[k] = down;
 }
 
-// GetAsyncKeyState: the keys the game reads for service, test and the volume answered from our
-// inputs (Home / Insert service, End / Delete test, Page Up / Down the volume), for the game's calls
+// GetAsyncKeyState: the keys the game reads for service, test and the volume answered from
+// windowsloader's inputs (Home / Insert service, End / Delete test, Page Up / Down the volume), for the game's calls
 static SHORT(WINAPI *oGetAsyncKeyState)(int);
 
 static SHORT WINAPI h2o_get_async_key_state(int vk)
@@ -1139,7 +1139,7 @@ static int install_h2o(void)
     const Site *sites[] = {&H2_OPEN, &H2_POLL, &H2_PARSER, &H2_STATUS, &H2_PRESSDET, &H2_MOVIE_SOUND};
     if (!sites_ok(sites, 6))
         return 0;
-    // the poll replaced in place (53 bytes of its 181): our reports, each handed to the parser
+    // the poll replaced in place (53 bytes of its 181): windowsloader's reports, each handed to the parser
     // (eax the device, ecx the report), 0 returned (the board works)
     unsigned char code[80];
     int n = 0;
@@ -1314,7 +1314,7 @@ static DWORD WINAPI sc_thread(void *)
             gear = -1;
         hHeld = h >= 0;
         upHeld = up, downHeld = down;
-        // sent each time as the axes (once at the start, the game's own start forgot it)
+        // sent each time as the axes (sent once at the start, the game's own start loses it)
         for (int i = 0; i < 4; i++)
             set(0x10005 + i, i == gear);
         unsigned char k = keypad_key();
@@ -1370,7 +1370,7 @@ enum
     SX_START,
     SX_SERVICE,
     SX_TEST,
-    SX_VIEW,     // 0x10001 (its switch test's VIEW; windowsarcadeloader had it 0x10004)
+    SX_VIEW,     // 0x10001 (its switch test's VIEW; windowsarcadeloader has it 0x10004)
     SX_SNOWBALL, // 0x10004 (its switch test's SNOWBALL)
     SX_NITRO,    // START
     SX_BILL,
@@ -1421,7 +1421,7 @@ static const Fix SX_FIXES[] = {
     {{0x46d020, {0x51}, 1}, {0xc3}, 1},
     {{0x46caf0, {0x83, 0xec, 0x08}, 3}, {0xc3, 0x90, 0x90}, 3},
     {{0x46ffe0, {0xd9, 0xee}, 2}, {0xc3, 0x90}, 2},
-    // the PC keyboard's developer keys: Space ended the game (made Escape), the Escape box not shown
+    // the PC keyboard's developer keys: Space ends the game (made Escape), the Escape box not shown
     {{0x477327, {0x6a, 0x39}, 2}, {0x6a, 0x01}, 2},
     {{0x476999, {0xe8, 0x82, 0xe3, 0xff, 0xff}, 5}, {0x90, 0x90, 0x90, 0x90, 0x90}, 5},
 };
@@ -1477,8 +1477,8 @@ static DWORD WINAPI sx_thread(void *)
 
 // SnoCross, SuperCars and Super Bikes 2 pause their controls when their window loses the
 // keyboard's focus (their window procedure: SnoCross's +0x414a20, WM_KILLFOCUS sets +0x8f0e08 and
-// shows the cursor, WM_SETFOCUS takes them back): a cabinet of a link on one PC whose window was
-// not in front never started nor joined a game (its attract and its "JOIN IN NOW!" kept their
+// shows the cursor, WM_SETFOCUS takes them back): a cabinet of a link on one PC whose window is
+// not in front never starts nor joins a game (its attract and its "JOIN IN NOW!" keep their
 // START). WM_KILLFOCUS goes to the default case (index 5 of the messages' table), as KEEP_ACTIVE
 // keeps a game's window active (display.cpp)
 static const Site SX_FOCUS_TABLE = {0x414be8, {0x00, 0x01, 0x05, 0x01, 0x05, 0x02, 0x03, 0x05}, 8};
@@ -1556,7 +1556,7 @@ static const Fix SB2_FIXES[] = {
     {{0x4126bf, {0xe8, 0x5c, 0x9b, 0x0a, 0x00}, 5}, {0x90, 0x90, 0x90, 0x90, 0x90}, 5},
     // the files' base path left empty
     {{0x4aa8a0, {0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0, 0x57}, 7}, {0x33, 0xc0, 0xc3}, 3},
-    // the back buffer's format kept (R5G6B5 crashed)
+    // the back buffer's format kept (R5G6B5 crashes)
     {{0x4b7bd2, {0x74, 0x0f}, 2}, {0xeb, 0x0f}, 2},
     // the developer key Space ends the race: an unmapped key instead
     {{0x471a81, {0x6a, 0x39}, 2}, {0x6a, 0x7f}, 2},
@@ -1564,7 +1564,7 @@ static const Fix SB2_FIXES[] = {
     {{0x411c02, {0x74, 0x12}, 2}, {0xeb, 0x12}, 2},
     {{0x529e62, {0x75, 0x1d}, 2}, {0x90, 0x90}, 2},
     {{0x4714da, {0xe8, 0x81, 0xcd, 0xff, 0xff}, 5}, {0x90, 0x90, 0x90, 0x90, 0x90}, 5},
-    // the volume buttons only move through the service menu: outside it they no longer change the
+    // the volume buttons only move through the service menu: outside it they do not change the
     // game's volume (+0x6ac4a: VOLUME DOWN, then UP, pressed or held, the volume change +0x7fa60;
     // jumped over to its next input, SERVICE; the volume is Windows')
     {{0x46ac4a, {0x68, 0x0f, 0x00, 0x01, 0x00}, 5}, {0xe9, 0x95, 0x01, 0x00, 0x00}, 5},
@@ -1581,7 +1581,7 @@ static unsigned char g_sb2Held[256];
 // board, one bit per LED (command 'r', 0x72, of LedDisplay_Update): the speedometer's 48 LEDs
 // (0x890657c, its Speedo Cycle and the race's speed), the brake light's 32 (0x8906578, LampFX 1),
 // the tailpipes' 16 and 16 (0x8906570, 0x8906574, LampFX 2 and 3). All sent at each frame by
-// LedDisplay_Update (+0xee890): that board absent, the game's update stopped for good after its
+// LedDisplay_Update (+0xee890): that board absent, the game's update stops for good after its
 // first failure (0x8e2b8c 2, "disconnected"): the update taken here, the lights sent to the network
 // outputs (RawLamps: lamp0..lamp15 the mask's lights lit, lamp16..lamp19 the bars with an LED lit;
 // as values, the lights' brightness and the bars' share of LEDs lit, 0-255; LampStart...: a light
@@ -1669,7 +1669,7 @@ static void sb2_declare_lights(void)
     }
 }
 
-// The game's input poll (its main loop and its test menus): our inputs written in its tables, on
+// The game's input poll (its main loop and its test menus): windowsloader's inputs written in its tables, on
 // the game's thread, before the game reads them (its press flags then cleared without a race)
 static void __cdecl sb2_poll(void)
 {
@@ -1781,10 +1781,10 @@ static const Fix DD_FIXES[] = {
     {{0x639b5c, {0x75, 0x2a}, 2}, {0xeb, 0x2a}, 2},
     {{0x6f236e, {0x8b, 0x46, 0x10}, 3}, {0x90, 0x90, 0x90}, 3},
     {{0x6fb88f, {0x75, 0x07}, 2}, {0x90, 0x90}, 2},
-    // the volume buttons only move through the service menu: outside it they no longer change the
+    // the volume buttons only move through the service menu: outside it they do not change the
     // game's volume (its volume bar, +0x47060, left at once; the volume is Windows')
     {{0x44707f, {0x83, 0x3d, 0x88, 0xc3, 0x98, 0x00, 0x00}, 7}, {0xe9, 0x2e, 0x02, 0x00, 0x00, 0x90, 0x90}, 7},
-    // the developer keyboard's throttle and steering ramps: the floats are ours
+    // the developer keyboard's throttle and steering ramps: the floats are windowsloader's
     {{0x4514bb, {0xd9, 0x44, 0x24, 0x08}, 4}, {0x90, 0x90, 0x90, 0x90}, 4},
     {{0x4514c0, {0xd9, 0x5f, 0x48}, 3}, {0x90, 0x90, 0x90}, 3},
     {{0x45159a, {0xd9, 0x04, 0x24, 0xd9, 0x59, 0x4c}, 6}, {0x90, 0x90, 0x90, 0x90, 0x90, 0x90}, 6},
@@ -1816,8 +1816,8 @@ static int dd_in_service_menu(void)
     }
 }
 
-// The game's keys: Space and V from our inputs, every other key up (the PC's keyboard no longer
-// drives the game), for the game's calls
+// The game's keys: Space and V from windowsloader's inputs, the numeric keypad as the cabinet's, every
+// other key up (the PC's keyboard does not drive the game), for the game's calls
 static SHORT WINAPI dd_get_async_key_state(int vk)
 {
     if (!wl_is_system_caller(WL_CALLER))
@@ -1902,8 +1902,8 @@ static int install_dirtydrivin(void)
     // its loading stays on "Loading world". A 1360x768 screen told to it (VIRTUAL_DISPLAY), as
     // windowsarcadeloader's -r 1360x768
     wl_game_use_options("dirtydrivin");
-    // its back buffer multisampled (2x): presented by the game, its picture never reached the screen
-    // (its loading text stayed there); a plain one is placed as the others
+    // its back buffer multisampled (2x): presented by the game, its picture never reaches the screen
+    // (its loading text stays there); a plain one is placed as the others
     wl_display_no_multisample();
     wl_vscreen_minimum(1360, 768);
     if (!strstr(GetCommandLineA(), "-Windowed"))
@@ -2096,7 +2096,7 @@ static int __cdecl husb_read(void *, int, char *bytes, int size, int)
     if (g_rioBatman)
     {
         // Batman reads two keypad nibbles after them (0xF released): its key's own digit 0-9, 10 *,
-        // 11 # (seen in its switch test), not keypad_key()'s order (1-9, *, 0, #)
+        // 11 # (as its switch test shows them), not keypad_key()'s order (1-9, *, 0, #)
         static const unsigned char digit[12] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 11};
         unsigned char k = keypad_key(), d = k == KEYPAD_NONE ? 0x0f : digit[k];
         // the PIN an Aime card types for the player
@@ -2163,7 +2163,7 @@ static void rio_install(WlInput *inputs, int count, int batman, float (*forceFn)
 
 // ------------------------------------------------------------------------------
 // Cars: its HASP key (the API linked in the program) answered; the calibration's clamps made
-// unsigned (an infinite scale while calibrating gave a negative index: a crash)
+// unsigned (an infinite scale while calibrating gives a negative index: a crash)
 // ------------------------------------------------------------------------------
 
 static const Fix CARS_FIXES[] = {
@@ -2335,9 +2335,9 @@ static const RtKnown g_known[] = {
     {"fnfsb", "The Fast and the Furious Super Bikes", 0x25ED956B, 0x400000, FAM_JAMMA, &g_superbikes},
     {"fnf", "The Fast and the Furious", 0x9AEBF60F, 0x400000, FAM_JAMMA, &g_fnf},
     {"fnfdrift", "The Fast and the Furious Drift", 0x8467C744, 0x400000, FAM_JAMMA, &g_drift},
-    // the TeknoParrot collection's copy (Drift 3.03): the same program (2010), every fix's bytes where this one has them.
-    // Its fixed reads (the menus' state 0x59a3d4, the records, the wheel's force) played in this copy; the two
-    // copies' bytes not compared (8467C744 not at hand): scripts/pe_pages.py lists a copy's pages to diff
+    // the TeknoParrot collection's copy (Drift 3.03): the same program (2010), every fix's bytes and
+    // fixed reads (the menus' state 0x59a3d4, the records, the wheel's force) where this one has them; the rest of
+    // the two copies is not compared (scripts/pe_pages.py lists a copy's pages to diff)
     {"fnfdrift", "The Fast and the Furious Drift", 0x8DB683D1, 0x400000, FAM_JAMMA, &g_drift},
     {"nicktoons", "Nicktoons Nitro Racing", 0xEC2F7B39, 0x400000, FAM_NICKTOONS, &g_nicktoons},
     {"h2overdrive", "H2Overdrive", 0x30E58AB0, 0x400000, FAM_H2O, NULL},
@@ -2472,8 +2472,8 @@ static void cars_settings_read(unsigned char *data, DWORD size, unsigned long lo
 
 // The machine ID in the game's preferences (its folder's prefs: a 4-byte header, then its entries,
 // each one's value at +0x28), the file left as it is. Linked, read as CABINET - 1, its networking
-// on: two cabinets called themselves machine 0 in their announcements (byte 7) and each raced alone
-// (SuperCars, its "JOIN IN NOW!" shown) or never started a game (SnoCross).
+// on: otherwise two cabinets call themselves machine 0 in their announcements (byte 7) and each races
+// alone (SuperCars, its "JOIN IN NOW!" shown) or never starts a game (SnoCross).
 // SnoCross: 59 entries of 0x84 bytes named STR_PR<n>, its machine ID entry 43. SuperCars and Super
 // Bikes 2: entries of 0x80 bytes, their name at +8: "Current Machine ID", "Network enabled"
 static void prefs_set(unsigned char *data, DWORD size, unsigned long long offset, unsigned long long at, int want, const char *what)
@@ -2513,7 +2513,7 @@ static void rt_prefs_read(unsigned char *data, DWORD size, unsigned long long of
 // Dirty Drivin's machine ID (LocalSettings.txt's Network.MachineId: 0 its network off, 1..8 the
 // player, two cabinets with the same one "ID conflict"): its settings' table (CLocalSettingsNetwork,
 // m_nMachineId's entry at +0x7bddd0: type 1, its name, its default) gives the default the file's
-// commented line leaves; a line of the file that sets it is read with ours, the file left as it is.
+// commented line leaves; a line of the file that sets it is read with this number, the file left as it is.
 // Linked (LINK = AUTO: the number found on the network), CABINET; alone, 0
 static const unsigned DD_MACHINE_ENTRY = 0x7bddd0, DD_MACHINE_NAME = 0x7395b4;
 static int g_ddMachine;
@@ -2673,7 +2673,7 @@ static void rt_settings(void)
 // The cabinet's reboot after a change of the game's settings (the link's DIP switches, its machine
 // ID): ExitWindowsEx ends the game, the launcher starts it again (wl_system_reboot_restarts). The
 // Fast and the Furious's copy has its ExitWindowsEx removed, Super Bikes' and SuperCars' their reboot
-// function made a ret (the function returns, the game then stood still in an endless loop), Super
+// function made a ret (the function returns, the game then stands still in an endless loop), Super
 // Bikes 2's its ExitWindowsEx jumped over: that function (its endless wait) ends the game the same way
 static const Site FNF_REBOOT = {0x477b90, {0x83, 0xec, 0x14, 0x8d, 0x44, 0x24, 0x00, 0x56}, 8};
 static const Site SB_REBOOT = {0x450b10, {0xc3, 0x90, 0x90, 0x56, 0xc7, 0x44, 0x24, 0x04}, 8};
@@ -2751,7 +2751,7 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
         if (ok && k->jamma == &g_fnf)
         {
             // The volume buttons only move through the service menu (with VIEW up, BUTTON 3 down,
-            // START enters, TUNES goes back): outside it they no longer change the game's volume
+            // START enters, TUNES goes back): outside it they do not change the game's volume
             // (+0x41490: VOLUME DOWN, then UP, call the volume change +0x56040; jumped over to its
             // next input; the volume is Windows')
             static const Fix FNF_VOLUME[] = {{{0x4414ac, {0x68, 0x0f, 0x10, 0x00, 0x00}, 5}, {0xe9, 0x81, 0x00, 0x00, 0x00}, 5}};
@@ -2760,7 +2760,7 @@ int wl_game_rawthrills(const wchar_t *exePath, const char **name, const char **t
         if (ok && k->jamma == &g_drift)
         {
             // The volume buttons only move through the service menu (with VIEW up, BUTTON 3 down):
-            // outside it they no longer change the game's volume (+0x5794d: VOLUME DOWN, then UP held,
+            // outside it they do not change the game's volume (+0x5794d: VOLUME DOWN, then UP held,
             // the volume change +0x6f2e0 at their repeat; jumped over to its next input; the volume is
             // Windows')
             static const Fix DRIFT_VOLUME[] = {{{0x45794d, {0x68, 0x0f, 0x10, 0x00, 0x00}, 5}, {0xe9, 0x9f, 0x00, 0x00, 0x00}, 5}};

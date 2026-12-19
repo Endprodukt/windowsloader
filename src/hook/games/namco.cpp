@@ -11,19 +11,20 @@
 // Code taken from MAME, linuxloader, sm2-emu, Flycast or segatools stays under the license of
 // its own project; such code is marked with its origin.
 
-// Namco System ES3: Mario Kart Arcade GP DX, MK_AGP3_FINAL.exe (x86, Direct3D 9Ex, relocated: the
-// offsets below are from its base), v1.18 and v1.10 (2015), told by the program's build date (its
-// PE header's: 0x5FB222AA, 0x55A38B64). Another version (1.06 USA...) has its functions elsewhere:
-// the code changes below are not made there, only the boards are played.
+// Namco System ES3: Mario Kart Arcade GP DX, MK_AGP3_FINAL.exe (x86, its picture in Direct3D 10, relocated:
+// the offsets below are from its base), v1.18, v1.10, v1.06.35, v1.06 (USA) and v1.05, told by the
+// program's build date (its PE header's), each with its functions at its own places; the offsets are
+// v1.18's unless said. In an unknown version the code changes are not made, only the boards are played.
 // v1.10 has the same key, authentication and offline functions at other places (found by the
-// key's interface GUID, the "last_auth.bin" they read, the same bytes) and its card reader on COM4
-// instead of bngrw.dll. Being worked on:
+// key's interface GUID, the "last_auth.bin" they read, the same bytes); v1.05, v1.06 and v1.10 have
+// their card reader on COM4 instead of bngrw.dll.
 // - ShareK, the cabinet's content distribution, is reached through a .NET COM class of ipccl.dll
 //   that the cabinet registers (RegAsm, project.ps1): windowsloader leaves the registry alone, the
 //   class is missing and the game's handler of that failure reads a null pointer: the ShareK
 //   client is not started (+0x7e80d, the test of its flag made a jump);
-// - the game takes the first DirectInput game controller as its wheel (vJoy on the test PC): a
-//   wheel of windowsloader's is the only one listed.
+// - the game takes the first DirectInput game controller as its wheel, whatever it is: a wheel of
+//   windowsloader's is the only one listed.
+// Then Wangan Midnight Maximum Tune 5, 5 DX+ and 6 (System ES3X), and AMAuthd, the daemon of both.
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -99,8 +100,8 @@ static const WlVirtualJoystick g_wheel = {"Namco Steering Wheel", 0x0B9A, 0x0001
 
 // The cabinet's JVS board on COM3 at 115200 bauds (the game's JVS library, +0x4ac1b0, its host
 // "NBGI.;WinArc;Ver2.01;JPN"; the sense line as Taito's: CTS off until every board has its
-// address, +0x4ac636), Namco's NA-JV, 10-bit analog channels. Its layout, seen in the game's switch
-// test: the test switch in the system byte (a switch: the test menu lasts while it is on), Service
+// address, +0x4ac636), Namco's NA-JV, 10-bit analog channels. Its layout, as the game's switch test
+// shows it: the test switch in the system byte (a switch: the test menu lasts while it is on), Service
 // 0x4000, the select switch up 0x2000 and down 0x1000, Enter 0x0200, the item button 0x0020 (0x0010
 // too), the Mario button 0x0002; Start 0x8000 has no use. Steering (left low), accelerator, brake
 // on channels 0, 1, 2, against the calibration of the test menu's "analog volume" page.
@@ -428,12 +429,11 @@ static WlInput *g_steering = &g_inputs[IN_STEERING];
 // The board speaks in 3 characters, read 3 at a time (+0x1f5d00): "C01" its motor ready (the game
 // builds its commands only then, +0x1f64e5), "C06" stopped, "E00".."E20" its errors. Once the game
 // is up (+0x202ec4) it sends every 8 ms 10 bytes (+0x1f5c80, built at +0x1f6630): FF FF, a target
-// position (low byte, then 6 bits) in the steering's own unit, 0x200 the middle (0x1FF seen with
-// the wheel at rest), a spring's stiffness 0..127, 0,
-// a damper 0..127, 0, a vibration -128..127, 0. Played here as a spring towards the target plus
-// the vibration (the sign to check at the wheel).
+// position (low byte, then 6 bits) in the steering's own unit, 0x200 the middle (0x1FF with the
+// wheel at rest), a spring's stiffness 0..127, 0, a damper 0..127, 0, a vibration -128..127, 0.
+// Played here as a spring towards the target plus the vibration.
 static CRITICAL_SECTION g_motorLock;
-static int g_motorReady; // "C01" given
+static int g_motorReady; // the board's first word given ("C01", Wangan Midnight's "E00")
 
 // A command of 10 bytes, FF FF first, played; 0 for another
 static int motor_command(const unsigned char *b, DWORD size)
@@ -687,7 +687,7 @@ static void nfc_command(const unsigned char *d, int n) // D4, the command, its d
         nfc_answer(cmd, &error, 1);
         break;
     }
-    default: // 18 serial speed, 12 parameters, 14 SAM, 32 RF settings, 08 registers written...
+    default: // 18 serial speed, 12 parameters, 14 SAM, 32 RF settings...
         nfc_answer(cmd, NULL, 0);
         break;
     }
@@ -754,15 +754,15 @@ static WlVirtualDevice g_com4 = {"COM4", NULL, com4_read, com4_write, com1_modem
 // be ready (+0x201450): the requests (attach, reset, LED, beep, URL) take the reader's number, a
 // callback and its context, and the library calls back callback(number, result, context) once
 // done; the game's callbacks (+0x2012c0, +0x201330) keep the result, 0 for done, -301 an error.
-// BngRwIsCmdExec is 1 while a request runs. Here every request is done at once (its callback
-// called right after, below); no card is ever touched (BngRwReqWaitTouch -1, as OpenParrot's
-// OpenBanapass answers it).
+// BngRwIsCmdExec is 1 while a request runs. Here every request is done at once, its callback called
+// right after by a thread (below); a card is touched by bng_wait_touch (BngRwReqWaitTouch -1 without
+// one, as OpenParrot's OpenBanapass answers it).
 typedef void(__cdecl *BngCallback)(int number, int result, void *context);
 
 // The callbacks are called from a thread of the library's own, as bngrw.dll does, once the request
-// has returned; never inside it. Called inside, Wangan Midnight 6 froze in its attract: its
+// has returned; never inside it. Called inside, Wangan Midnight 6 freezes in its attract: its
 // request (+0x8cffa6, on the game's main thread) holds a lock its callback (+0x8cf780)
-// waits for, so the picture stopped for good after the reader's attach
+// waits for, so the picture stops for good after the reader's attach
 #define BNG_QUEUE 64
 static struct
 {
@@ -774,7 +774,7 @@ static int g_bngHead, g_bngCount;
 static SRWLOCK g_bngLock = SRWLOCK_INIT;
 // Requests whose callback has not been called yet: BngRwIsCmdExec 1 until then. Wangan 6 waits
 // on it after BngRwReqWaitTouch, then reads the card its callback copied (+0x64b2a7): answered 0
-// at once, it read the card's buffer still empty (load_user without access code nor chip)
+// at once, it reads the card's buffer still empty (load_user without access code nor chip)
 static volatile LONG g_bngPending;
 static CONDITION_VARIABLE g_bngWake = CONDITION_VARIABLE_INIT;
 
@@ -908,8 +908,7 @@ static int WINAPI bng_wait_touch(UINT number, int a, UINT b, void *callback, voi
     }
     else
     {
-        // The game's own card input: Mario Kart's table, or Wangan 6's (it was Mario Kart's for both:
-        // Wangan 6's card never touched)
+        // The game's own card input: Mario Kart's table, or Wangan 6's
         int now = g_cardInput && wl_input_get(g_cardInput) != 0;
         int press = now && !held;
         held = now;
@@ -1156,7 +1155,7 @@ static DWORD WINAPI cabinet_route(void *row)
 
 // And pings the cabinets' router, 192.168.112.254 (+0x31c9c0, 4 tries of 100 ms), wanting its data
 // back: the router, the cabinet itself and the other cabinets of the link answer; any other address
-// is a time-out, nothing is sent
+// of that network is a time-out, one outside it answers (below); nothing is sent
 #define CABINET_ROUTER 0xFE70A8C0u // 192.168.112.254, in network order
 
 #define LINK_MAX 4
@@ -1244,7 +1243,7 @@ static int __cdecl cabinet_offline_limit(void)
 //   sendto 255.255.255.255, 192.168.112.255 -> each cabinet's real address, its own too
 //   sendto 192.168.112.(10 + N)           -> cabinet N's real address; the other .112 dropped
 //   recvfrom cabinet N's real address     -> from 192.168.112.(10 + N); any other not heard
-// Without LINK the cabinet is alone, as before: its broadcast heard from 127.0.0.1 (system.cpp).
+// Without LINK the cabinet is alone: its broadcast heard from 127.0.0.1 (system.cpp).
 // A link on one PC (a test): LINK = 127.0.0.1,127.0.0.2, each game its CABINET.
 static int(WSAAPI *olink_bind)(SOCKET, const sockaddr *, int);
 static int(WSAAPI *olink_sendto)(SOCKET, const char *, int, int, const sockaddr *, int);
@@ -1637,7 +1636,7 @@ static void mkdx_settings(void)
 // registers its class object when it starts). Played by windowsloader as its own program, with the
 // game's [Game.mkdx] settings. It looks up the shop's routers to tell the line's type
 // (tenporouter.loc, nbgi.loc, bbrouter.loc: broadband; dslrouter.loc, mobirouter.loc), counts the
-// hops to naominet.jp (GetRTTAndHopCount, which hung for minutes where the PC's DNS answers every
+// hops to naominet.jp (GetRTTAndHopCount, which hangs for minutes where the PC's DNS answers every
 // *.loc with an unreachable address), then posts ALL.Net's PowerOn to naominet.jp:80.
 // ------------------------------------------------------------------------------
 
@@ -1661,7 +1660,7 @@ static const char *auth_server(void)
 
 #define AMAUTH_LOOPBACK_STANDIN "192.168.92.1"
 
-// AMAuthd's connections to naominet.jp's stand-in address (above) made to the server on this PC
+// AMAuthd's connections to naominet.jp's stand-in address (amauth_getaddrinfo's) made to the server on this PC
 static ULONG amauth_ipv4(const char *text)
 {
     IN_ADDR a;
@@ -1695,8 +1694,8 @@ static int WSAAPI amauth_getaddrinfo(PCSTR node, PCSTR service, const ADDRINFOA 
             !_stricmp(node, "nbgi.loc"))
             to = server; // the routers too: found (broadband) and answering (below)
         // AMAuthd x64 (Wangan 6) refuses a router on the loopback ("invalid address"): with the server
-        // on this PC, the routers are the cabinet's gateway (their pings answered all the same)
-        // naominet.jp there a stand-in address of the cabinet's network, its connections sent to the server
+        // on this PC, the routers are the cabinet's gateway (their pings answered all the same), and
+        // naominet.jp a stand-in address of the cabinet's network, its connections sent to the server
         if (to && !strncmp(server, "127.", 4))
             to = _stricmp(node, "naominet.jp") ? "192.168.92.254" : AMAUTH_LOOPBACK_STANDIN;
         else if (!_stricmp(node, "dslrouter.loc") || !_stricmp(node, "mobirouter.loc"))
@@ -1718,8 +1717,8 @@ static int WSAAPI amauth_getaddrinfo(PCSTR node, PCSTR service, const ADDRINFOA 
 }
 
 // The game looks the shop's router up itself too (its ALL.Net check, step 3: a traceroute to
-// tenporouter.loc). A PC whose hosts file names it (10.69.69.254) passed; elsewhere the name was not
-// found, the check ended (last_lib_error 103) and the game stayed offline with an empty title server.
+// tenporouter.loc). On a PC whose hosts file does not name it (10.69.69.254), the name is not found,
+// the check ends (last_lib_error 103) and the game stays offline with an empty title server.
 // Its getaddrinfo is AMAuthd's above; its gethostbyname (ws2_32 #52) the same routers to AUTH_SERVER
 static struct hostent *(WSAAPI *ogame_gethostbyname)(const char *);
 static struct hostent *WSAAPI game_gethostbyname(const char *name)
@@ -2141,7 +2140,7 @@ template <int N> static HRESULT __stdcall auth_m1(AuthProxy *p, void *a)
     auth_caller(N, _ReturnAddress(), hr);
     // AMAuthd's state (+0x24, 200 bytes): its Mucha part (+0x20 the board authentication's state, 2
     // done; +0x24 > 0) stays 1 and 0, its daemon never authenticating: the boot check's UPDATE CHECK
-    // (exe+0x203f58, its test exe+0x12f0) then waited its 7200 frames (2 minutes) and showed NG.
+    // (exe+0x203f58, its test exe+0x12f0) then waits its 7200 frames (2 minutes) and shows NG.
     // Shown done, as the Mucha information windowsloader answers (method 18)
     if (N == 9 && SUCCEEDED(hr) && a)
     {
@@ -2210,15 +2209,16 @@ template <int N> static HRESULT auth_mx(AuthProxy *p, void *a, void *b, void *c)
     if (InterlockedIncrement(&calls) <= 3)
         wl_log("namco: IAuth method %d (+0x%x) -> 0x%08lx", N, N * 8, (unsigned long)hr);
     // Method 9: ALL.Net's uri (the game server)
-    if (N == 9 && SUCCEEDED(hr) && a && (unsigned long long)a > 0x10000)
+    if (N == 9 && SUCCEEDED(hr) && a && (unsigned long long)a > 0x10000 && !IsBadReadPtr(a, 0x100))
     {
         char uri[256];
         memcpy(uri, a, sizeof uri - 1);
         uri[sizeof uri - 1] = 0;
         wangan_server_uri(uri);
     }
-    // The answers' first bytes, the first three times they change (what the game waits on)
-    if (SUCCEEDED(hr) && a && (unsigned long long)a > 0x10000)
+    // The answers' first bytes, the first three times they change (what the game waits on). A method
+    // without arguments leaves anything in a
+    if (SUCCEEDED(hr) && a && (unsigned long long)a > 0x10000 && !IsBadReadPtr(a, 0x100))
     {
         static unsigned char last[0x100];
         static int have;
@@ -2280,9 +2280,9 @@ static void auth_build_vtbl(void)
 
 static const GUID g_iidAuth = {0x045A5150, 0xD2B3, 0x4590, {0xA3, 0x8B, 0xC1, 0x15, 0x86, 0x78, 0xE1, 0xAC}};
 
-// IAuth's proxy (AMCUS\iauthdll.dll, its CLSID the interface's IID) registered in the game itself: the
-// game no longer depends on HKCU's Interface key being seen (from Explorer, its CoCreateInstance came
-// back E_NOINTERFACE while the same launch from a shell worked)
+// IAuth's proxy (AMCUS\iauthdll.dll, its CLSID the interface's IID) registered in the game itself:
+// HKCU's Interface key is not always seen (launched from Explorer, the game's CoCreateInstance then
+// gives E_NOINTERFACE)
 static void auth_register_proxy(const wchar_t *relative)
 {
     // Once per thread: a class object registered from a single-threaded apartment is seen only there
@@ -2318,8 +2318,8 @@ static void auth_register_proxy(const wchar_t *relative)
     wl_log("namco: IAuth's proxy registered in this process from %ls -> 0x%08lx", path, (unsigned long)hr);
 }
 
-// AMAuthd's side: launched from Explorer, its object answered IUnknown but not IAuth (its stub not
-// found), the game then offline. The stub registered the same way before AMAuthd serves its class.
+// AMAuthd's side: launched from Explorer, its object answers IUnknown but not IAuth (its stub not
+// found), the game then offline. The stub is registered the same way before AMAuthd serves its class.
 static HRESULT(WINAPI *oamauth_CoRegisterClassObject)(REFCLSID, LPUNKNOWN, DWORD, DWORD, LPDWORD);
 static HRESULT WINAPI amauth_CoRegisterClassObject(REFCLSID cls, LPUNKNOWN unk, DWORD ctx, DWORD flags, LPDWORD cookie)
 {
@@ -2328,15 +2328,15 @@ static HRESULT WINAPI amauth_CoRegisterClassObject(REFCLSID cls, LPUNKNOWN unk, 
     return oamauth_CoRegisterClassObject(cls, unk, ctx, flags, cookie);
 }
 
-// Wangan Midnight 6: AMAuthd asked only when the game is online (AUTH_SERVER); offline, the class
-// is left unregistered as before (the game's own "auth: can't get instance", no 30 s wait)
+// AMAuthd asked only when the game is online (AUTH_SERVER; Wangan Midnight 6 has its own test); offline, the class
+// is left unregistered (the game's own "auth: can't get instance", no 30 s wait)
 static int (*g_authWanted)(void);
 static const char *auth_server(void);
 
 static HRESULT(WINAPI *omkdx_CoCreateInstance)(REFCLSID, LPUNKNOWN, DWORD, REFIID, LPVOID *);
 static HRESULT WINAPI mkdx_CoCreateInstance(REFCLSID cls, LPUNKNOWN outer, DWORD ctx, REFIID iid, LPVOID *out)
 {
-    if (IsEqualCLSID(cls, g_clsidAuth) && g_authWanted && !g_authWanted())
+    if (IsEqualCLSID(cls, g_clsidAuth) && !(g_authWanted ? g_authWanted() : auth_server()[0]))
         return omkdx_CoCreateInstance(cls, outer, ctx, iid, out);
     if (IsEqualCLSID(cls, g_clsidAuth))
         auth_register_proxy(L"AMCUS\\iauthdll.dll");
@@ -2344,7 +2344,7 @@ static HRESULT WINAPI mkdx_CoCreateInstance(REFCLSID cls, LPUNKNOWN outer, DWORD
     if (IsEqualCLSID(cls, g_clsidAuth))
     {
         // The game asks once, at boot: AMAuthd, started a few seconds before, may not serve its class
-        // yet (E_NOINTERFACE seen, the game then offline for good). Asked again for up to 30 seconds.
+        // yet (E_NOINTERFACE, the game then offline for good). Asked again for up to 30 seconds.
         for (int i = 0; FAILED(hr) && i < 60; i++)
         {
             if (i == 0)
@@ -2396,7 +2396,7 @@ static __declspec(naked) void mkdx_log_write(void)
     }
 }
 
-// v1.18's ALL.Net check (exe+0x461ee0, this in esi): its state, as each caller sees it, logged when it changes
+// v1.18's ALL.Net check (exe+0x61ee0, this in esi): its state, as each caller sees it, logged when it changes
 static void *omkdx_netcheck;
 static void __cdecl mkdx_netcheck_seen(int state, void *ret)
 {
@@ -2545,9 +2545,6 @@ static int amauthd_start(const wchar_t *dir, const char **name, const char **tit
     wl_system_set_process_handler(amauthd_process);
     return 1;
 }
-
-// v1.05 and v1.06: the same, and their test menu's camera and wheel's force turned on
-// v1.05 and v1.06: the same, and their test menu's camera and wheel's force turned on
 
 // ------------------------------------------------------------------------------
 // System ES3X: Wangan Midnight Maximum Tune 5 (wmn5r.exe, x64, Direct3D 11, 2014) and 5 DX+ (the
@@ -2817,9 +2814,9 @@ static void terminal_packets(const char *serial, int revision = 0)
         // Online, its GameFeatureVersion (field 10: 100, 2014, 5 recorded on a 5) made the server's
         // (register_system_info: 9, 2022, 7), the same length
         for (int k = 4; g_terminalServerComm && k + 12 < size; k++)
-            if (!memcmp(b + k, "RdÞ", 9))
+            if (!memcmp(b + k, "\x52\x0B\x08\x64\x10\xDE\x0F\x18\x05", 9))
             {
-                memcpy(b + k + 2, "	æ", 7);
+                memcpy(b + k + 2, "\x08\x09\x10\xE6\x0F\x18\x07", 7);
                 break;
             }
         unsigned crc = terminal_crc(b, size - 4);
@@ -3003,8 +3000,8 @@ static void wangan_state(int pc, const char *data, int n)
 }
 
 // The cabinet alone: its packets on port 50765 from another machine are not given to the
-// game (0 bytes, which it drops). Two Wangan on the same network with the same PCB ID saw each
-// other: E2403 "Duplicate Board ID error" ("同一の基板IDの筐体が存在します" on a Japanese build).
+// game (0 bytes, which it drops). Two Wangan on the same network with the same PCB ID would see
+// each other: E2403 "Duplicate Board ID error" ("同一の基板IDの筐体が存在します" on a Japanese build).
 // Linked, a PC of LINK's packets are kept, shown from its cabinet's address (192.168.92.(10 + k)).
 // 1: the packet is to be dropped
 static int from_terminal(sockaddr_in *from, int terminal, SOCKET s, const char *data, int n)
@@ -3059,14 +3056,14 @@ static int from_terminal(sockaddr_in *from, int terminal, SOCKET s, const char *
 }
 
 // The game's own sends (boost::asio's WSASendTo, out of system.cpp's reach: its announcements to the
-// other cabinets, its answers to the terminal) left the PC. Those to another machine go to
+// other cabinets, its answers to the terminal) would leave the PC. Those to another machine go to
 // 127.0.0.1:50766 instead, the terminal's socket, which reads nothing: they complete as sent, and no
 // ICMP comes back (a closed port would fail the socket's next receive on WSAECONNRESET).
 // Linked: those to a cabinet's address (192.168.92.(10 + k)) go to its PC of LINK; those to a group
 // (its announcements to 225.0.0.1) to each other PC of LINK as well, by a sendto of their own
 static int(WSAAPI *oWSASendTo)(SOCKET, LPWSABUF, DWORD, LPDWORD, DWORD, const sockaddr *, int, LPWSAOVERLAPPED, LPWSAOVERLAPPED_COMPLETION_ROUTINE);
 
-// A datagram to a PC whose game does not listen yet (one cabinet started 3 s before the other)
+// A datagram to a PC whose game does not listen yet (one cabinet started before the other)
 // brings back an ICMP "port unreachable", which fails the socket's next receive (WSAECONNRESET):
 // E0505 "Network disconnection error" at once. Before each send to a PC (a socket's handle may be
 // another's after a close), the socket made deaf to those (SIO_UDP_CONNRESET off), as a lost
@@ -3097,7 +3094,7 @@ static void wangan_to_cabinets(SOCKET s, LPWSABUF buffers, DWORD count, const so
     }
     // Each PC of LINK, this one too: the game turns the group's loopback on (IP_MULTICAST_LOOP, before
     // its bind) and counts itself among the cabinets by its own announcements (+0x56b550, the 5): not
-    // hearing them, it was alone, "Refuse VS", no challenge
+    // hearing them, it takes itself for alone, "Refuse VS", no challenge
     for (int k = 1; k <= wl_link_count(); k++)
     {
         if (!wl_link_ip(k))
@@ -3227,7 +3224,7 @@ static BOOL WINAPI terminal_GetQueuedCompletionStatus(HANDLE port, LPDWORD bytes
 
 // After its bind on port 50765, the game joins the group 225.0.0.1 on any of the PC's cards
 // (boost::asio's join_group, the 5's +0x8761d0), and stops if Windows refuses (error 10065, no
-// route for the group): "set_option" thrown 7.8 s after the start, its picture
+// route for the group): "set_option" thrown a few seconds after the start, its picture
 // frozen, for the 5, 5 DX+ and 6 alike. Refused, the join is made on the loopback, or taken as done:
 // the terminal's packets come to 127.0.0.1, the other cabinets' (linked) to the PC's own address,
 // none by the group
@@ -3259,7 +3256,7 @@ static int WSAAPI wangan_setsockopt(SOCKET s, int level, int name, const char *v
 // ID and key serial (below). The game counts the cabinets by their announcements to the group, its own
 // among them (wangan_to_cabinets): two, a player is asked "Select VS acceptance" (Accept VS: "Waiting
 // for challenger"), and a player starting on another cabinet "Challenge other racers?"; yes, "A new
-// challenger!" and both go to the VS mode's selection, then race (two cabinets on one PC as well)
+// challenger!" and both go to the VS mode's selection, then race (two cabinets on one PC as well).
 // Linked, its socket on 50765 is on the PC's address of LINK rather than any (two cabinets on one PC
 // each their own), the terminal's packets going there
 static int(WSAAPI *owangan_bind)(SOCKET, const sockaddr *, int);
@@ -3279,8 +3276,8 @@ static int WSAAPI wangan_bind(SOCKET s, const sockaddr *a, int len)
 
 // Linked, each cabinet its own board ID (基板ID, setting.lua's mPcbId, the second byte of its
 // announcements): cabinet k's is k - 1, as the game reads it from setting.lua (a byte's reader,
-// the 5's +0x94f5a0: the reader, the byte, its name), whatever its test menu set. Two cabinets on
-// one PC with the same one saw each other as one
+// the 5's +0x94f5a0: the reader, the byte, its name), whatever its test menu set. Two cabinets
+// with the same one see each other as one
 static DWORD g_wanganReadByte; // that reader's place (Wangan::readByte)
 static void(__fastcall *oread_byte)(void *, unsigned char *, const char *);
 static void __fastcall wangan_read_byte(void *reader, unsigned char *value, const char *name)
@@ -3298,7 +3295,7 @@ static void __fastcall wangan_read_byte(void *reader, unsigned char *value, cons
 // The cabinets the game counts (the 5's +0x56b550, its InfoLocalLink: by board ID, 4 places of 0x60
 // bytes from +0x60, each a Message received; counted when its information's system_mode is 3 to 5
 // and its drive_cabinet_state's event_mode the cabinet's), each change logged with what each place
-// holds: fewer than 2, no VS (one cabinet went to the mode's choice, the other accepting)
+// holds: fewer than 2, no VS (one cabinet goes to the mode's choice while the other accepts)
 static int(__fastcall *ocount_cabinets)(void *);
 static int __fastcall wangan_count_cabinets(void *link)
 {
@@ -3378,14 +3375,13 @@ static int exists(const wchar_t *dir, const wchar_t *name)
 
 // The names the game looks up (its servers, its routers), each logged once
 static int(WSAAPI *ogetaddrinfo)(PCSTR, PCSTR, const ADDRINFOA *, PADDRINFOA *);
-// The game's connections (boost.asio: ConnectEx, from WSAIoctl) logged with their outcome: the game
-// server's address and port, and the error when the connection does not start
 // The game server: the uri AMAuthd gives the game (IAuth, https://host:port), its address found once
 static sockaddr_in g_wanganServer;
 
 static void wangan_server_uri(const char *uri)
 {
-    if (g_wanganServer.sin_port || strncmp(uri, "https://", 8))
+    static ULONGLONG failed; // the name not found, looked for again later: the game asks for its uri often
+    if (g_wanganServer.sin_port || strncmp(uri, "https://", 8) || (failed && GetTickCount64() - failed < 10000))
         return;
     char host[128];
     const char *h = uri + 8;
@@ -3399,6 +3395,7 @@ static void wangan_server_uri(const char *uri)
     hints.ai_family = AF_INET;
     if (getaddrinfo(host, NULL, &hints, &res) || !res)
     {
+        failed = GetTickCount64();
         wl_log("namco: the game server %s not found: the terminal's relay left as it is", host);
         return;
     }
@@ -3411,6 +3408,8 @@ static void wangan_server_uri(const char *uri)
     wl_log("namco: the game server %s (%u.%u.%u.%u:%d): the terminal's relay (192.168.92.20:50765) made to it", uri, b[0], b[1], b[2], b[3], port);
 }
 
+// The game's connections (boost.asio: ConnectEx, from WSAIoctl) logged with their outcome: the game
+// server's address and port, and the error when the connection does not start
 typedef BOOL(PASCAL *WlConnectEx)(SOCKET, const sockaddr *, int, PVOID, DWORD, LPDWORD, LPOVERLAPPED);
 static WlConnectEx g_connectEx;
 static BOOL PASCAL wangan_ConnectEx(SOCKET s, const sockaddr *to, int len, PVOID data, DWORD size, LPDWORD sent, LPOVERLAPPED ov)
@@ -3496,7 +3495,7 @@ static const struct
     // Game will shutdown shortly." over the whole game; never due (setge al made xor al, al)
     {0x68F6D0, {0x0F, 0x9D, 0xC0}, {0x32, 0xC0, 0x90}, 3, "the offline uptime's warning not shown"},
 };
-static int g_wanganOnlineGame; // Wangan 6 (the others have no online part yet)
+static int g_wanganOnlineGame; // Wangan 6 (the others have no online part here)
 
 static int wangan_online(void)
 {
@@ -3511,7 +3510,8 @@ static void wangan_online_settings(void)
     for (int i = 0; i < (int)(sizeof g_wm6Offline / sizeof g_wm6Offline[0]); i++)
     {
         // Online too, GAME SERVER CONNECT CHECK's object (+0x790) is never done after the server's
-        // register_system_info and place_list answered (what it waits for not found yet): left
+        // register_system_info and place_list answered (what else it waits for is not known): its
+        // change stays
         if (g_wm6Offline[i].at == 0x6A0DF3)
             continue;
         char what[160];
@@ -3684,11 +3684,9 @@ int wl_game_namco(const wchar_t *exePath, const char **name, const char **title)
             wl_log("namco: setsockopt not in the import table: a refused join of its group stops the game");
         // The boot check's terminal link: heard, the terminal still answers nothing (TERMINAL UNIT
         // LINK NG, the boot stopped at GAME SERVER CONNECT CHECK). Its "waiting" step's jump goes to
-        // the "complete" step instead of the state machine's end, which came back to waiting forever
+        // the "complete" step instead of the state machine's end, which comes back to waiting forever
         wl_patch_code(exe + w->terminalJump, w->toEnd, w->toComplete, 5, "the terminal's link taken as complete");
-        // Wangan 6 stopped on CERTIFICATE CHECK (its ALL.Net, Mucha, is not here): the state the
-        // terminal's complete step compares with 2 (+0x718) is set 2 instead of 0 when the auth's
-        // state is none of its three (jmp over that mov made nops, +0x690876, as OpenParrot does)
+        // Wangan 6's checks of its servers, which are not here offline (g_wm6Offline)
         if (wmmt6)
         {
             static const unsigned char je[2] = {0x74, 0x5C}, nops[2] = {0x90, 0x90};
@@ -3707,12 +3705,12 @@ int wl_game_namco(const wchar_t *exePath, const char **name, const char **title)
         return 1;
     }
     // The version by the program's build date: each one's code changes are at its own places.
-    // v1.05 (1.05.21, 8 November 2016) has no bngrw.dll, as v1.10, and is never given v1.10's
+    // v1.05 (1.05.21, 8 November 2016) has no bngrw.dll, as v1.10, but not v1.10's places
     unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
     DWORD built = ((IMAGE_NT_HEADERS *)(exe + ((IMAGE_DOS_HEADER *)exe)->e_lfanew))->FileHeader.TimeDateStamp;
     int v118 = built == 0x5FB222AA, v110 = built == 0x55A38B64, v105 = built == 0x582179A8;
-    // v1.06 has two builds with their own places: v1.06.35 (the copy, stamp of 1 August 2022) and
-    // the USA one of 17 November 2016 (Nono's, not tried here)
+    // v1.06 has two builds with their own places: v1.06.35 (stamp of 1 August 2022) and the USA one
+    // of 17 November 2016 (its places from Nono's patch)
     int v10635 = built == 0x62E76DA6, v106usa = built == 0x582D5E48;
     int v106 = v10635 || v106usa;
     g_brakeSwitch = v105 || v106;
@@ -3751,8 +3749,8 @@ int wl_game_namco(const wchar_t *exePath, const char **name, const char **title)
         wl_hook_code(exe + 0x468D60, (void *)mkdx_log_write, &omkdx_log_write, "the game's log (copied to windowsloader's)");
         wl_hook_code(exe + 0x61EE0, (void *)mkdx_netcheck, &omkdx_netcheck, "the ALL.Net check's state (logged)");
 #endif
-        // Online, the boot check's UPDATE CHECK stayed on CHECKING: its sub-steps wait on AMAuthd's
-        // updater, whose Mucha downloads never come, timed out after 2 minutes and started again.
+        // Online, the boot check's UPDATE CHECK stays on CHECKING: its sub-steps wait on AMAuthd's
+        // updater, whose Mucha downloads never come, time out after 2 minutes and start again.
         // Offline, its first step leaves the update check at once: the auth object's test
         // (+0x15c0, true without the object) answers true at that one place (call +0x15c0 made
         // mov al, 1; add esp, 4: the function cleans its argument), as without the object

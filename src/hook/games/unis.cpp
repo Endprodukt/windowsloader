@@ -24,10 +24,10 @@
 //   (+0x1aa600; the DLL has the key compute on them and compares) and keeps only the answer:
 //   present and verified, as linuxloader answers its games' keys (their library's functions).
 // - The I/O data (+0x1b3b90): buttons in bytes 2 and 3, the brake in byte 6 and the accelerator in
-//   byte 7 (0..255; seen in a race).
+//   byte 7 (0..255).
 // - The wheel's angle: a raw value the game places between the three of its calibration
 //   (Setting_Test_Input.ini beside the exe: IoDataList_iMin_X, iMiddle_X, iMax_X, 127, 64 and 1 in
-//   the copy, made with TeknoParrot); the same range here, 1 at the left end (the car selection
+//   the known copy, set for TeknoParrot); the same range here, 1 at the left end (the car selection
 //   moves with it as the wheel goes).
 
 #include <winsock2.h>
@@ -62,8 +62,8 @@ enum
     IN_COUNT
 };
 
-// Found by bits tried one by one and the test menu's Input Test; byte 3 bits 2 and 7 are read by
-// the game too (+0x1b3deb, +0x1b3eee), their use not seen
+// The bits as the test menu's Input Test shows them; byte 3 bits 2 and 7 are read by the game too
+// (+0x1b3deb, +0x1b3eee), their use unknown
 static WlInput g_inputs[IN_COUNT] = {
     {"Steering", "P1_Steer", WL_INPUT_AXIS, 1, 127, 64},
     {"Accelerator", "P1_Gas", WL_INPUT_ANALOG, 0, 255, 0},
@@ -79,7 +79,7 @@ static WlInput g_inputs[IN_COUNT] = {
 static volatile LONG g_coins; // coins the game has not taken yet
 static int g_coinWas;
 
-// The first call of each function, logged with its caller
+// Logged once per function: the parts of the DLL this build of the game uses
 static void first_call(const char *name)
 {
     static const char *seen[64];
@@ -192,7 +192,7 @@ static bool BIND_AddKeyboardCoins(int count)
 
 // ------------------------------------------------------------------------------
 // The wheel: its angle, its motor (6-byte frames 55 a b c d sum on the real one, their meaning
-// still to be seen: logged), the seat's shaker
+// unknown: logged), the seat's shaker
 // ------------------------------------------------------------------------------
 
 static bool BIND_IsExistSteeringWheel(void)
@@ -212,7 +212,7 @@ static bool BIND_CloseSteeringWheelDevice(void)
     return true;
 }
 
-// The motor as the game drives it (seen in its attract and a race): "3 64 0 0" when the wheel is
+// The motor as the game drives it: "3 64 0 0" when the wheel is
 // opened, "0 108 0 0" after its init, "3 108 0 0" from then on, and "3 108 5 0" for a moment at a
 // crash. Taken as a centring spring (a = 3) of strength b and a shake c, played at each angle read
 // (each frame); the meaning is a guess.
@@ -320,8 +320,8 @@ static int BIND_SetSystemVolume(int a, int b)
 // the error when all failed), the mean time in ms and the mean TTL. The game: -1 returned, it sets
 // 2 and calls its end (PingEnd, +0x210ba0); otherwise its tick (+0x21edc0) calls that end once
 // state is no longer 1. Alone the cabinet has no network (system.cpp): failed. Linked: done, 0,
-// 1 ms, TTL 128 (state left at 1 before: the matching screen waited and never opened
-// McastUDP.dll's sockets)
+// 1 ms, TTL 128 (with state left at 1, the matching screen waits and never opens McastUDP.dll's
+// sockets)
 static int BIND_ICMPPing(const wchar_t *host, int *state, int *time, int *ttl, int count, int timeout)
 {
     static int logged;
@@ -364,8 +364,8 @@ enum
 static const char *const g_rgbLights[LIGHT_RGB_COUNT] = {"BoxLight", "EdgeLight", "SideLight", "MachineSideLight"};
 static const char *const g_oneLights[LIGHT_ONE_COUNT] = {"SpeedLight", "StopLight", "BrakeLight", "GameStateLight"};
 // SpeedLight, StopLight, BrakeLight and StartLight lit or not, under the names the other games' lamps have.
-// The Start button's lamp is SpeedLight in the game's Light Test, and StartLight was never seen lit:
-// LampStart is either of them
+// The Start button's lamp is SpeedLight in the game's Light Test, and it is not known to light StartLight:
+// LampStart is lit by either of them
 static const char *const g_lampOutputs[4] = {"LampSpeed", "LampStop", "LampBrake", "LampStart"};
 static int (*oRgbLight[LIGHT_RGB_COUNT])(int, int, int);
 static int (*oOneLight[LIGHT_ONE_COUNT])(int);
@@ -533,8 +533,8 @@ static void settings(void)
     link_mcast(GetModuleHandleA("McastUDP.dll")); // already loaded
 }
 
-// The game's settings files (Binaries\Win64\Setting_*.ini) are read through Plugins\IniFile.dll
-// (seen on a cabinet's copy): BIND_ReadInI_WChar(text, text, value[260], text, flag) with the file,
+// The game's settings files (Binaries\Win64\Setting_*.ini) are read through Plugins\IniFile.dll:
+// BIND_ReadInI_WChar(text, text, value[260], text, flag) with the file,
 // the section and the key (+0x1989d0), the value's length when found. The matching screen,
 // Matching2, whose Blueprint opens McastUDP.dll's sockets, is shown only when Setting_System's
 // bEnableOnline is true (+0x1dd5e0, read at +0x20a471; false when missing, as in the known copies):
@@ -599,10 +599,10 @@ static FARPROC WINAPI game_GetProcAddress(HMODULE mod, LPCSTR name)
 //   (dic32u.dll): both functions return at once (+0x7f1d0, +0x7f2e0), the actions in clear.
 // - Its licence bound to the cabinet ("UNIDENTIFIED SYSTEM ID", +0xf7640): answered valid.
 // - WMI: the memory size (Win32_LogicalMemoryConfiguration, gone since Windows Vista) and the video
-//   card read at the start; an empty enumeration passed its check and the game read a null
+//   card read at the start; an empty enumeration passes its check and the game reads a null
 //   object: the checks after Next made jne (+0x102c06, +0x102ccc).
 // - Offline: the network engine's connection thread (to a server on the internet, every 30 s)
-//   crashed on its queue: it ends at once (+0x347dc0), its shutdown skips the queue's release
+//   crashes on its queue: it is made to end at once (+0x347dc0), its shutdown to skip the queue's release
 //   (+0x3473c5), and its connect to an address outside the PC and its LAN is refused. The game
 //   shows OFFLINE and plays Tournament and Time Attack.
 // - Its picture: a 1360x768 full screen mode (in its code), which Ogre refuses on a screen without
@@ -739,7 +739,7 @@ static BOOL speed_read(void *buffer, DWORD size, DWORD *read, LONGLONG offset)
 // The force > 0 pushes the wheel to the left, as windowsloader's: the operator's menu plays 5000 for
 // its "Left turn Test" and -5000 for its "Right turn Test" (+0xff3f0). In a race the game gives it at
 // the car's shocks only, away from the side hit (+0x44250): one frame, lasting 0.15 s and
-// 0.15 s. With no frame for 300 ms it is let go (the last one was kept, the wheel pulled to one side)
+// 0.15 s. With no frame for 300 ms it is let go (the last one kept would pull the wheel to one side)
 static volatile LONG g_speedForceTick, g_speedForceHeld;
 
 static DWORD WINAPI speed_force_stale(LPVOID)
@@ -890,13 +890,13 @@ static void speed_settings(void)
         wl_log("game: Crazy Speed linked: cabinet %d of %d (its LAN mode)", wl_link_cabinet(), n);
 }
 
-// The cabinets' release\dic32u.dll is not the dongle's library but another loader's (its dic32u.ini:
-// the controls from an XInput pad, x360ce started first): its DllMain rewrites the game's input
+// release\dic32u.dll may be another loader's instead of the dongle's library (its dic32u.ini: the
+// controls from an XInput pad, x360ce started first): its DllMain rewrites the game's input
 // update (+0xa7ff0) so that its own thread writes the controls there, by WriteProcessMemory: the
 // memsets and the copy of the previous state emptied (+0xa8004, +0xa8012, +0xa8032), the stores
 // of the calibrated wheel, accelerator and brake removed (+0xa84fa, +0xa85c7, +0xa8694). The
-// board's accelerator then never reached the car (000 km/h, its NOS charging). Its writes into the
-// game made nothing, and those six places put back as the program has them
+// board's accelerator then never reaches the car (000 km/h, its NOS charging). Its writes into the
+// game are made nothing, and those six places put back as the program has them
 static BOOL WINAPI dic_WriteProcessMemory(HANDLE process, LPVOID address, LPCVOID data, SIZE_T size, SIZE_T *written)
 {
     if (written)
@@ -1010,7 +1010,7 @@ static int crazy_speed(const wchar_t *exePath, const wchar_t *base, const char *
     InitializeCriticalSection(&g_speedLock);
     wl_vdev_register(&g_speedBoard);
     wl_vdev_label("COM1", WL_N("Carte d'E/S"));
-    // The PC's own joysticks (vJoy on a cabinet) kept from the game's DirectInput (OIS): its
+    // The PC's own joysticks (vJoy among them) kept from the game's DirectInput (OIS): its
     // controls are the board's, windowsloader reads them itself
     wl_dinput_hide_controllers();
     if (crc == 0x42B6AC2D)
@@ -1025,7 +1025,7 @@ static int crazy_speed(const wchar_t *exePath, const wchar_t *base, const char *
     wl_game_on_settings(speed_settings);
     wl_vscreen_minimum(1360, 768);
     // Its 2D is laid out for 1360x768 whatever its picture's size: kept at that size. Ogre would reset
-    // the device at the window's: 640x480 showed the menus' top left corner, the game card cut
+    // the device at the window's: at 640x480, only the menus' top left corner shows, the game card cut
     wl_display_window_is_picture(L"RenderSystem_Direct3D9.dll");
     return 1;
 }
@@ -1052,7 +1052,7 @@ int wl_game_unis(const wchar_t *exePath, const char **name, const char **title)
     // current resolution is too low to run this game"); in its full screen window it draws at the
     // screen's size (640x480: its 16:9 picture cut on the right). Under 1920x1080 it draws its 3D view
     // at 4:3 in the left three quarters of its 16:9 picture (its interface across the whole of it):
-    // told 1920x1080 (vscreen.h; checked on a cabinet at 1024x384, the view whole at 61 frames/s)
+    // told 1920x1080 (vscreen.h)
     wl_vscreen_minimum(1920, 1080);
     wl_game_on_settings(settings);
     return 1;

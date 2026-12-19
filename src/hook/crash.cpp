@@ -12,7 +12,7 @@
 // its own project; such code is marked with its origin.
 
 // Logs the errors the game raises (access violations...) with the faulting module and offset,
-// keeps our own CRT from killing the game on a bad argument, and logs where the game's threads
+// keeps windowsloader's CRT from killing the game on a bad argument, and logs where the game's threads
 // stand when it stops presenting frames.
 
 #include <windows.h>
@@ -26,7 +26,7 @@
 #include "menu.h"
 
 static volatile LONG g_reported;
-static DWORD g_watchThread; // the freeze watch's: its stack walks' faults are not the game's
+static DWORD g_watchThread; // the freeze watch's: its faults are not the game's
 static __declspec(thread) int t_walking; // walk_calls under way on this thread: its own faults (a broken frame chain) are caught there, not logged
 
 static int walk_calls(CONTEXT c, void **calls, int max);

@@ -17,7 +17,7 @@
 
 // Emulated devices other than the HID board: the drivers of an arcade platform ("\\.\mxsram" on a
 // Sega RingEdge) and serial ports (a JVS bus on "COM4"). CreateFile on the name gives the game a
-// handle of ours (a real event, so that CloseHandle and waits stay valid); ReadFile, WriteFile and
+// handle of windowsloader's (a real event, so that CloseHandle and waits stay valid); ReadFile, WriteFile and
 // DeviceIoControl on it go to the device's functions, SetFilePointer moves its position. A serial
 // port's settings are taken as they come (devices.cpp), its event mask kept for WaitCommEvent.
 // Overlapped calls complete at once, or by a packet to the completion port the handle is tied to;
@@ -44,7 +44,7 @@ void wl_vdev_interface(const GUID *cls, const char *path);
 // For the hooks in files.cpp and devices.cpp
 const WlVirtualDevice *wl_vdev_by_path(const char *path);
 HANDLE wl_vdev_open(const WlVirtualDevice *device);
-const WlVirtualDevice *wl_vdev_of(HANDLE h); // NULL when h is not one of ours
+const WlVirtualDevice *wl_vdev_of(HANDLE h); // NULL when h is not an emulated device's
 BOOL wl_vdev_read(HANDLE h, void *buffer, DWORD size, DWORD *read, OVERLAPPED *ov);
 BOOL wl_vdev_write(HANDLE h, const void *buffer, DWORD size, DWORD *written, OVERLAPPED *ov);
 BOOL wl_vdev_ioctl(HANDLE h, DWORD code, const void *in, DWORD inSize, void *out, DWORD outSize, DWORD *returned, OVERLAPPED *ov);

@@ -32,7 +32,7 @@ GAME, WRITE, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 SETS = [[float(v) for v in a.split("/")] for a in sys.argv[4:]] or [[70, 0, 0], [50, 70, 50]]
 os.makedirs(OUT, exist_ok=True)
 
-HALF = 1583.0  # points of a half-travel (Racecab1)
+HALF = 1583.0  # points of the wheel's half-travel, as measured on a cabinet
 
 
 def tap(game, name, seconds=0.4, value=1):

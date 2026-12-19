@@ -89,8 +89,9 @@ static unsigned hash(const char *s)
 // A catalogue
 // ------------------------------------------------------------------------------
 
-// The %-conversions of a printf format in their order, their flags and sizes left out ("d s" for
-// "%d of %-8s"), "%%" too
+// The %-conversions of a printf format in their order, their flags, widths and precisions left
+// out ("d s" for "%d of %-8s"), "%%" too; a length modifier (ll, I64) is kept, as it changes the
+// argument read
 static void conversions(const char *s, char *out, size_t size)
 {
     size_t n = 0;
@@ -581,6 +582,8 @@ static void missing(const char *text)
         seen = g_missing[i] == h;
     if (!seen && g_missingCount < MAX_MISSING)
         g_missing[g_missingCount++] = h;
+    else
+        seen = 1; // no place to note it: said at every picture, else
     ReleaseSRWLockExclusive(&g_missingLock);
     if (!seen)
         say("no %s translation for \"%.200s\"", g_code, text);

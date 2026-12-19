@@ -18,7 +18,7 @@
 //   MFCreateSourceReaderFromMediaSource  on the emulated camera: a reader of windowsloader's,
 //                        RGB32 640x480 top-down, 30 frames a second, each the still picture
 // RGB32's bytes are B, G, R, X; a game that reads them as R, G, B gets them so (Mario Kart DX: its
-// photo screen showed red as blue with Media Foundation's order).
+// photo screen shows red as blue with Media Foundation's order).
 // The emulated objects are plain COM objects; Media Foundation's own makes the media types, the
 // samples and their buffers (mfplat.dll, which the game loads).
 
@@ -215,7 +215,10 @@ class EmulatedReader : public IMFSourceReader
             while (!m_stop && m_pending > 0)
             {
                 Sleep(33);
-                InterlockedDecrement(&m_pending);
+                // A Flush may have dropped the request meanwhile: below 0, the count would swallow the next one
+                LONG asked = m_pending;
+                if (asked <= 0 || InterlockedCompareExchange(&m_pending, asked - 1, asked) != asked)
+                    continue;
                 IMFSample *sample = make_sample();
                 if (m_stop)
                 {
@@ -319,12 +322,12 @@ public:
         ULONG r = InterlockedDecrement(&m_refs);
         if (!r)
         {
-            // Its thread ends and deletes it (it may be the one calling: OnReadSample)
-            InterlockedExchange(&m_stop, 1);
             if (m_thread)
             {
-                SetEvent(m_wake);
+                // Its thread ends and deletes it (it may be the one calling: OnReadSample), at once when
+                // m_stop is seen: nothing of it used after. It wakes by itself every 100 ms
                 CloseHandle(m_thread);
+                InterlockedExchange(&m_stop, 1);
             }
             else
                 delete this;
@@ -388,8 +391,8 @@ public:
 // ------------------------------------------------------------------------------
 // A camera of the PC: its reader as the game reads it. Mario Kart DX turns Media Foundation's
 // converters off (MF_READWRITE_DISABLE_CONVERTERS) and takes the camera's first native format only
-// (GetNativeMediaType 0), RGB32, RGB24, YUY2 or NV12: a webcam whose first is MJPG was "not found"
-// (a DV20 camera, E08-01). The converters are allowed again, the camera set to a format the game
+// (GetNativeMediaType 0), RGB32, RGB24, YUY2 or NV12: a webcam whose first is MJPG is "not found"
+// (its error E08-01). The converters are allowed again, the camera set to a format the game
 // knows (one of its own, YUY2 at 640x480 first; else decoded to YUY2, NV12 or RGB32), and that
 // format given as its first native one; the rest is the camera's reader
 // ------------------------------------------------------------------------------

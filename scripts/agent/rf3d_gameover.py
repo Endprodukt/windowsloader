@@ -12,7 +12,7 @@
 # its own project; such code is marked with its origin.
 
 """Road Fighters 3D (jgt.dll in wl_avsboot.exe): a game played to its end and back to the
-attract, the end where the cabinets crashed (a device Reset, then jgt.dll+0x1d3804). Pictures
+attract, where the game may crash (a device Reset, then jgt.dll+0x1d3804). Pictures
 every 10 s; the waits are in seconds.
 
     python scripts/agent/rf3d_gameover.py [GAME_DLL] [--avs-log] [--set SECTION.KEY=VALUE ...]

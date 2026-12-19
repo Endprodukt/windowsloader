@@ -27,7 +27,7 @@
 #include "hooks.h"
 #include "log.h"
 
-// Direct3D 8's D3DPRESENT_PARAMETERS (no MultiSampleQuality, no PresentationInterval of its own)
+// Direct3D 8's D3DPRESENT_PARAMETERS (no MultiSampleQuality, the interval for a full screen only)
 struct WlPresent8
 {
     UINT BackBufferWidth;
@@ -156,10 +156,8 @@ static void *WINAPI hDirect3DCreate8(UINT sdk)
 {
     static int hooked;
     char where[128];
-    // By default the game's Direct3D 8 is played on Direct3D 9 (d3d8to9), whose device then takes
-    // windowsloader's Direct3D 9 path: the copy by GDI, the display modes, the settings menu, the
-    // agent's pictures. WINDOWSLOADER_D3D8=native keeps Windows' own Direct3D 8 (no picture on
-    // this PC: a blt-model Present shows nothing here).
+    // The Direct3D 9 path has what the native one lacks: the copy by GDI (Direct3D 8's
+    // blt-model Present shows no picture on some PCs), the settings menu, the agent's pictures
     wchar_t mode[16] = L"";
     GetEnvironmentVariableW(L"WINDOWSLOADER_D3D8", mode, 16);
 #ifdef WL_D3D8TO9 // the 32-bit DLL: Direct3D 8 is 32-bit only

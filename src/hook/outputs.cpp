@@ -183,7 +183,21 @@ static size_t build_state(char *out, size_t size)
                 used += (size_t)n;
         }
     }
-    if (g_lastDrive >= 0 && used < size)
+    // The servo board's frames made from the force: its first ones are sent once, and a board that
+    // misses them plays nothing. The last byte alone would be a piece of a frame
+    if (g_servoStarted && !g_rawDrive && !g_noServo)
+    {
+        int raw = g_sentTorque + 0x80;
+        const unsigned char frames[4][3] = {{0x80, 0x00, 0x01}, {0x81, 0x7F, 0x7F}, {0x83, 0x7F, 0x00}, {0x84, (unsigned char)((raw >> 7) & 0x7F), (unsigned char)(raw & 0x7F)}};
+        for (int i = 0; i < 16 && used < size; i++)
+        {
+            const unsigned char *f = frames[i / 4];
+            n = snprintf(out + used, size - used, "RawDrive = %d\r", i % 4 < 3 ? f[i % 4] : (f[0] + f[1] + f[2]) & 0x7F);
+            if (n > 0)
+                used += (size_t)n;
+        }
+    }
+    else if (g_lastDrive >= 0 && used < size)
     {
         n = snprintf(out + used, size - used, "RawDrive = %d\r", g_lastDrive);
         if (n > 0)
@@ -308,7 +322,7 @@ static void announce_start(void)
     closesocket(s);
 }
 
-// Off: nothing kept any more (the server could not start)
+// The server could not start: no line is queued for it, its pending ones are dropped
 static void outputs_off(void)
 {
     EnterCriticalSection(&g_lock);
@@ -384,7 +398,6 @@ static DWORD WINAPI server_thread(LPVOID)
     for (;;)
     {
         accept_clients(listener);
-        // The lines made since the last time
         int stop;
         size_t length = take_pending(&batch, &batchSize, &stop);
         for (int i = 0; i < OUT_CLIENTS; i++)

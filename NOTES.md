@@ -140,8 +140,9 @@ More in [README.md](README.md), "Build".
 - A controller refused as the game starts (another program holds it) is not asked for again: no wheel until a
   controller is plugged in or out, or the game is started again.
 - No wheel and no buttons for a whole game, seen once: Let's Go Safari, started 5 s after a game of it, with another
-  program feeding vJoy. windowsloader's opening of vJoy never came back; the game itself opens no controller. Cause not
-  known. Since, the log says where every thread waits when this happens.
+  program feeding vJoy. windowsloader's opening of vJoy never came back; the game itself opens no controller. DirectInput
+  waits for itself when a controller reports while it is opened: reproduced with a test program, never since the
+  correction (src/hook/dinputhook.cpp). To check on real starts.
 - Initial D 6: a setting given by `--set` is lost when the game starts its test mode's program again.
 - After Initial D Zero (1.31 and 2.30), the next game may have no wheel and no buttons (Windows 10 17763, vJoy, seen again
   and again): DirectInput refuses vJoy (`Acquire` 0x80070005) to it and to any 32-bit program tried, with nothing of
@@ -193,6 +194,16 @@ Not checked:
 - The write folder with a game that copies, hides or removes files there.
 - The order of the LEDs' colours for Crazy Ride.
 
+From the code review of 19/12/2026, none seen in a game yet:
+
+- After F11, the window stays on top or not depending on how it was before.
+- A game that changes its current folder leaves the write folder's redirection for its relative paths.
+- Initial D 6 to 8's link: a PC of the link that is off may end the reception (no `SIO_UDP_CONNRESET` on those sockets).
+- Wangan Midnight 6: the serial number of the second cabinet and more against the one its authentication answers.
+- `VIRTUAL_DISPLAY` with Direct3D 9Ex, whose modes are asked by another function.
+- `LINK = AUTO` starts Winsock while the DLL is being loaded.
+- The window menu's Minimize is left out with Close.
+
 Not done:
 
 - Damper and friction: not played in some games.
@@ -210,12 +221,14 @@ Limits:
 - What a game's DLL does while it is being loaded escapes the redirections (src/hook). Removing that guard made
   Crazy Speed stop.
 - A game that pauses on the loss of the focus other than by WM_ACTIVATEAPP is not kept running.
-- The menu's controls page shows the common sections, not `[Driving.<game>]`.
 - A cabinet's reboot restarts the game three times at most.
 - d3d8to9: `GetVertexShaderDeclaration` is not implemented.
 
 To decide:
 
+- The window's X, or a front end that closes the window: left out so that a race is never quit, except Alt+F4. The code
+  that ends 1.5 s later a game which ignores the request is therefore never reached for them: to remove, or the request
+  to accept.
 - Windows Defender's false alarms, caused by the way the game is started: report them to Microsoft, or sign
   the programs.
 - Licences: check upstream's before copying code of segatools, MAME, Flycast or linuxloader.
@@ -328,8 +341,8 @@ To decide:
   - Not checked: the Tab menu, the whole service menu.
   - Corrected (12 starts of 12 good on cabinets): a black screen at the start, once in two with vJoy: the game opened vJoy exclusively while
     windowsloader opened it, each waiting for the other inside DirectInput. The PC's controllers are hidden from the game since.
-  - Corrected, to be checked in a race: the wheel's force was full one way or the other as soon as the wheel left the centre, its
-    torque read with the wrong zero.
+  - Corrected, checked in a race: the wheel's force was full one way or the other as soon as the wheel left the centre, its
+    torque read with the wrong zero. A wheel left free swings (1.6 Hz): the game asks for no damping, the wheel's own does it.
   - Not played: the vibration the game asks its wheel for.
 
 ### Raw Thrills

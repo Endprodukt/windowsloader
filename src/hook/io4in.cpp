@@ -53,7 +53,7 @@
 // controls' thread, as SDL polls)
 static volatile LONG g_axes[IO4_AXES];
 static volatile LONG g_switches;      // player 1 in bits 0-15, player 2 in 16-31, a pressed one at 1
-static volatile LONG g_coinUntil[2];  // GetTickCount's time the coin's button is released
+static volatile LONG g_coinUntil[2];  // GetTickCount's time the coin's button is released, 0 none
 static volatile LONG g_id;            // the virtual joystick, 0 when the board is not there
 
 static void SDLCALL io4_update(void *)
@@ -68,7 +68,14 @@ static void SDLCALL io4_update(void *)
         SDL_SetJoystickVirtualButton(j, b, (sw >> b) & 1);
     DWORD now = GetTickCount();
     for (int c = 0; c < 2; c++)
-        SDL_SetJoystickVirtualButton(j, IO4_SWITCHES + c, (LONG)(now - (DWORD)g_coinUntil[c]) < 0);
+    {
+        // Forgotten once past: kept, it would be in the future again 25 days later, the button held
+        LONG until = g_coinUntil[c];
+        int down = until && (LONG)(now - (DWORD)until) < 0;
+        if (until && !down)
+            InterlockedCompareExchange(&g_coinUntil[c], 0, until);
+        SDL_SetJoystickVirtualButton(j, IO4_SWITCHES + c, down);
+    }
 }
 
 static void attach(void)
@@ -207,7 +214,7 @@ static void read_board(HANDLE h)
         {
             unsigned count = get16(r + 25 + 2 * c) >> 8;
             if (count != coins[c])
-                InterlockedExchange(&g_coinUntil[c], (LONG)(GetTickCount() + COIN_MS));
+                InterlockedExchange(&g_coinUntil[c], (LONG)((GetTickCount() + COIN_MS) | 1));
             coins[c] = count;
         }
         if (first)

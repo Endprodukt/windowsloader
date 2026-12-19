@@ -14,13 +14,13 @@
 // A shadow projection left all zeros (hooks.h, wl_d3d9_zero_projection). NASCAR's night track
 // (Richmond) has no sun shadow: its shadowProjection matrix is 0, yet its pixel shaders read the
 // shadow, dividing the projected coordinates by their w (rcp of 0 then times 0, or texldp): NaN on
-// today's graphics cards (IEEE), carried into the whole colour, the track, walls and stands drawn
-// black (the cards of its time gave a number there). The shadow texture then bound is whatever an
-// earlier draw left (none for that track): lit on one card (RTX 3050), black on another (GTX 1050
-// Ti). For such a draw (the bound vertex shader's matrix all zeros), while it draws: the matrix's
+// IEEE graphics cards, carried into the whole colour, the track, walls and stands drawn black
+// (older cards give a number there). The shadow texture then bound is whatever an earlier draw left
+// (none for that track), read as lit or as black depending on the card.
+// For such a draw (the bound vertex shader's matrix all zeros), while it draws: the matrix's
 // last row made (0, 0, 0, 1) (w = 1: no NaN), a white texture of 1x1 given to the pixel shader's
 // shadow sampler (no shadow), and its flag, when it has one, made 0 (the colour without the shadow).
-// The shaders known by their names in their constant tables.
+// The shaders are known by the names in their constant tables.
 
 #include <windows.h>
 #include <d3d9.h>

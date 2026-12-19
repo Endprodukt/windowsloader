@@ -182,7 +182,7 @@ static DWORD WINAPI server_thread(LPVOID arg)
             Sleep(100);
             continue;
         }
-        // gcatcher (40110) reconnects ~15 Hz with empty probes — log the first few only.
+        // gcatcher (40110) reconnects about 15 times a second with empty probes: they would fill the log
         LONG n = InterlockedIncrement(&srv->connects);
         if (n <= 8 || (n <= 64 && (n & 7) == 0) || (n & 127) == 0)
             wl_log("pcp %s: the game is connected (#%d)", srv->name, (int)n);

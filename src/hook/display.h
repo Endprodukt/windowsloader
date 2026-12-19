@@ -128,7 +128,7 @@ int wl_display_agent_front(HWND wnd);
 // Between two of those asks: 100 ms, the messages sent to the thread's windows handled
 void wl_display_agent_wait(void);
 // The game's multisampled back buffer made a plain one (by its module): presented by the game,
-// Dirty Drivin's never reached the screen
+// Dirty Drivin's does not reach the screen
 void wl_display_no_multisample(void);
 // The module that makes the game's device (by the game's module, a constant name): told another screen
 // (VIRTUAL_DISPLAY), its GetClientRect gives the game's window at its picture's size, as the

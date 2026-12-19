@@ -22,7 +22,7 @@
 // Supermodel averages it over a frame (Model2DriveBoard.cpp), with the cabinet's panel spring. The
 // games made again from Model 2 programs that still send its commands: Daytona Championship USA
 // (daytona.cpp), Sega Racing Classic (ringedge.cpp).
-//   0x        the forces on (0x0A, or a low nibble of 5 or more) or off
+//   0x        the forces on (0x0A, or the low three bits 5 or more) or off
 //   1x        nothing; 20-27 hold: a brake against the wheel's movement; 28-2F nothing
 //   30-37     centring: dead within 2 steps of the board's 128 a side, full at 0x15
 //   38-3F     the same, dead within 7, full at 0x18

@@ -34,7 +34,7 @@ int wl_link_settings(HMODULE exe);
 // cabinet k is net.(first + k - 1) as with wl_link_virtual_net_from, what the game hears from LINK's
 // PCs comes from those addresses, and system.cpp lets the game's datagrams reach LINK's PCs (a
 // broadcast to each of them besides the shop's server: wl_system_lan_peers). Returns the cabinets'
-// count, 0 alone (the game then stays off the local network, as before)
+// count, 0 alone (the game then stays off the local network)
 int wl_link_settings_peers(HMODULE exe, const char *net, int first);
 // system.cpp's datagram to LINK's PC pc, counted and logged as the link's own
 void wl_link_peer_sent(int pc, const sockaddr_in *to, SOCKET s, const char *data, int n);
@@ -75,10 +75,8 @@ int wl_link_count(void);
 // LINK's PC k (1..) as text ("192.168.1.4"); 0 when there is none
 int wl_link_address(int k, char *buf, size_t size);
 // For a game's sockets that the link's functions do not see (Wangan Midnight's overlapped
-// WSASendTo and WSARecvFrom, through a completion port), addresses in network order: the PC of
-// LINK an address is (1.., 0 for none); the game's address of a cabinet (wl_link_virtual_net) made
-// its PC's, and a PC's made the game's; a datagram with PC pc counted and logged as the link's own
-// ("sent to", "received from")
+// WSASendTo and WSARecvFrom, through a completion port), with wl_link_to_real, wl_link_to_game and
+// wl_link_traffic below: the PC of LINK an address is (network order), 1.., 0 for none
 int wl_link_pc_of(ULONG ip);
 // The shop's server reached at an address of LINK (its PC is a cabinet's): its port remembered, what
 // comes from there stays the server's (recvfrom, getpeername)
@@ -89,6 +87,8 @@ void wl_link_server_used(const sockaddr *a, int len);
 int wl_link_one_pc(void);
 // This cabinet's loopback address, network order: 127.0.0.1, or its LINK address on one PC
 ULONG wl_link_local(void);
+// The game's address of a cabinet (wl_link_virtual_net) made its PC's, and a PC's made the game's;
+// a datagram with PC pc counted and logged as the link's own (what: "sent to", "received from")
 ULONG wl_link_to_real(ULONG ip);
 void wl_link_to_game(sockaddr_in *a);
 void wl_link_traffic(const char *what, int pc, const sockaddr_in *peer, SOCKET s, const char *data, int n);

@@ -12,9 +12,10 @@
 // its own project; such code is marked with its origin.
 
 // The DirectInput joystick played by windowsloader (vdinput.h): an IDirectInputDevice8A of its
-// own (an IDirectInputDevice8W over it at the end, and DirectInput 7's device) with 6 absolute axes and up to 32 buttons, no POV, force feedback when the module asks for
-// it (its effects played as windowsloader's force, below). The game's data
-// format is honoured as DirectInput does it: each object of the format takes the first free
+// own (an IDirectInputDevice8W over it at the end, and DirectInput 7's device) with 6 absolute axes
+// and up to 32 buttons, no POV, force feedback when the module asks for it (its effects played as
+// windowsloader's force, below). The game's data format is honoured as DirectInput does it: each
+// object of the format takes the first free
 // object of the device of its type (and GUID, and instance when it names one), GetDeviceState
 // writes them at the format's offsets. Axes report in the range the game sets (DIPROP_RANGE),
 // 0..65535 until then.
@@ -512,7 +513,10 @@ class VirtualEffect : public IDirectInputEffect
     // What the game asks for, as it changes: 4 times a second and 150 times for each effect at most
     void log_values(LPCDIEFFECT e, DWORD flags)
     {
-        char now[200];
+        char now[300], envelope[120] = "";
+        if ((flags & DIEP_ENVELOPE) && e->lpEnvelope && e->lpEnvelope->dwSize >= sizeof(DIENVELOPE))
+            snprintf(envelope, sizeof envelope, ", with an envelope (not played): from %lu in %lu us, to %lu in %lu us", e->lpEnvelope->dwAttackLevel,
+                     e->lpEnvelope->dwAttackTime, e->lpEnvelope->dwFadeLevel, e->lpEnvelope->dwFadeTime);
         int n = 0;
         switch (effect_kind(m_guid))
         {
@@ -535,7 +539,7 @@ class VirtualEffect : public IDirectInputEffect
         }
         if (n > 0 && n < (int)sizeof now)
             snprintf(now + n, sizeof now - n, ", gain %lu, direction %d, duration %lu us%s", m_gain, m_dir, m_duration,
-                     (flags & DIEP_ENVELOPE) && e->lpEnvelope ? ", with an envelope (not played)" : "");
+                     envelope);
         DWORD tick = GetTickCount();
         if (m_told >= 150 || !strcmp(now, m_last) || (m_told && tick - m_toldAt < 250))
             return;
@@ -593,7 +597,7 @@ class VirtualEffect : public IDirectInputEffect
     DIRAMPFORCE m_ramp;
     DIPERIODIC m_periodic;
     DICONDITION m_condition; // the first axis's
-    char m_last[200];        // log_values
+    char m_last[300];        // log_values
     int m_told;
     DWORD m_toldAt;
 };

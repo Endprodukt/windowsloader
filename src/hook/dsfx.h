@@ -17,8 +17,8 @@
 
 typedef HRESULT(WINAPI *WlCoCreate)(REFCLSID, LPUNKNOWN, DWORD, REFIID, LPVOID *);
 
-// DirectSound's I3DL2 reverb (GUID_DSFX_STANDARD_I3DL2REVERB), gone from recent Windows (dsdmo.dll
-// of Windows 11 build 26300 has no such class: SetFX failed, Thrill Drive 4 showed an error box):
+// DirectSound's I3DL2 reverb (GUID_DSFX_STANDARD_I3DL2REVERB), absent from recent Windows (dsdmo.dll
+// of Windows 11 build 26300 has no such class: SetFX fails, Thrill Drive 4 shows an error box):
 // 1 for that class
 int wl_dsfx_is_i3dl2(REFCLSID cls);
 // An object standing in for it, made with create (CoCreateInstance unhooked): the Waves reverb

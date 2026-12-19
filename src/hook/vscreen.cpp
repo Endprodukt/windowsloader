@@ -48,7 +48,7 @@ static int game_asks(const void *caller)
     return g_w && game_caller(caller);
 }
 
-// The game given the modes' lists with ours
+// The game given the modes' lists with the added one
 static int game_lists(const void *caller)
 {
     return g_modeW && game_caller(caller);
@@ -118,7 +118,7 @@ int wl_vscreen_metric(int index, const void *caller, int *value)
     return 0;
 }
 
-// The modes of the primary screen: the real ones, then ours when they lack it
+// The modes of the primary screen: the real ones, then the added one when they lack it
 static int g_modeCount = -1, g_modeThere;
 
 static void count_modes(void)
@@ -137,7 +137,7 @@ static void count_modes(void)
     g_modeCount = n;
 }
 
-// iMode: ENUM_CURRENT_SETTINGS / ENUM_REGISTRY_SETTINGS (the size changed), past the real list (ours)
+// iMode: ENUM_CURRENT_SETTINGS / ENUM_REGISTRY_SETTINGS (the size changed), past the real list (the added mode)
 template <typename DM> static int mode_answer(DWORD mode, DM *dm, BOOL (*real)(DWORD, DM *), BOOL *ok)
 {
     if (mode == ENUM_CURRENT_SETTINGS || mode == ENUM_REGISTRY_SETTINGS)
@@ -154,7 +154,7 @@ template <typename DM> static int mode_answer(DWORD mode, DM *dm, BOOL (*real)(D
     }
     count_modes();
     if ((int)mode < g_modeCount || g_modeThere || (int)mode > g_modeCount)
-        return 0; // the real answer (FALSE past ours)
+        return 0; // the real answer (FALSE past the added mode)
     *ok = real(ENUM_CURRENT_SETTINGS, dm);
     if (*ok)
     {
@@ -305,10 +305,14 @@ void wl_vscreen_settings(const char *value)
     g_realW = mi.rcMonitor.right - mi.rcMonitor.left;
     g_realH = mi.rcMonitor.bottom - mi.rcMonitor.top;
     wcscpy_s(g_primary, CCHDEVICENAME, mi.szDevice);
-    int w = 0, h = 0;
-    if (!_stricmp(value, "OFF"))
-        ;
-    else if (sscanf_s(value, "%dx%d", &w, &h) == 2 && w > 0 && h > 0)
+    int w = 0, h = 0, size = sscanf_s(value, "%d %*1[xX*] %d", &w, &h) == 2 && w > 0 && h > 0;
+    if (!size)
+    {
+        w = h = 0; // "1280" alone would leave a screen 0 pixel high
+        if (_stricmp(value, "OFF") && _stricmp(value, "AUTO"))
+            wl_log("vscreen: VIRTUAL_DISPLAY \"%s\" is not a size (1280x720), AUTO nor OFF: taken as AUTO", value);
+    }
+    if (!_stricmp(value, "OFF") || size)
         ;
     else if (g_minW && (g_realW < g_minW || g_realH < g_minH)) // AUTO
         w = g_minW, h = g_minH;
@@ -354,13 +358,13 @@ typedef struct
 } WlMode9;
 #define WL_MODES9 (2 * (1 + WL_D3D9_SIZES))
 
-// The game given Direct3D 9's modes with ours: the virtual screen's, or the sizes its module named
+// The game given Direct3D 9's modes with the added ones: the virtual screen's, or the sizes its module named
 static int game_lists9(const void *caller)
 {
     return (g_modeW || g_d3d9Count) && game_caller(caller);
 }
 
-// Our modes for a format, each one the list lacks; the real count in n. Each size, the virtual screen's
+// The added modes for a format, each one the list lacks; the real count in n. Each size, the virtual screen's
 // then those its module named, at the screen's rate and at 60 Hz: Sonic & Sega All-Stars Racing
 // looks for Settings.ini's SCREEN_WIDTH x SCREEN_HEIGHT at SCREEN_REFRESH, 60, among the X8R8G8B8
 // modes (+0x2ec4: "Invalid Game Resolution"); Need for Speed Underground for its sizes (640x480 to
@@ -420,7 +424,7 @@ static HRESULT STDMETHODCALLTYPE hEnumAdapterModes(IDirect3D9 *d3d, UINT adapter
     int count = d3d9_ours(d3d, adapter, format, &n, ours);
     if (index < n || index >= n + (UINT)count)
         return oEnumAdapterModes(d3d, adapter, format, index, mode);
-    HRESULT hr = oEnumAdapterModes(d3d, adapter, format, 0, mode); // its format, our size and rate
+    HRESULT hr = oEnumAdapterModes(d3d, adapter, format, 0, mode); // its format, the added mode's size and rate
     if (SUCCEEDED(hr))
     {
         const WlMode9 *m = &ours[index - n];
@@ -485,8 +489,8 @@ static HRESULT STDMETHODCALLTYPE hOutputGetDesc(IDXGIOutput *out, DXGI_OUTPUT_DE
     return hr;
 }
 
-// A modes' list (DXGI_MODE_DESC or DXGI_MODE_DESC1, the size first in both) with ours added when
-// it lacks it: modelled on the list's first mode, its rate and its format
+// A modes' list (DXGI_MODE_DESC or DXGI_MODE_DESC1, the size first in both) with the game's mode
+// added when it lacks it: modelled on the list's first mode, its rate and its format
 template <typename D, typename Out, typename Fn> static HRESULT modes_with_ours(Out *out, DXGI_FORMAT format, UINT flags, UINT *num, D *desc, Fn real)
 {
     UINT n = 0;

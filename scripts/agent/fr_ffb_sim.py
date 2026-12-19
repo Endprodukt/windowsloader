@@ -46,7 +46,7 @@ GAME = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "games", "fordra
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "logs", "fr-ffb-sim")
 os.makedirs(OUT, exist_ok=True)
 
-HALF = 1583.0  # points of a half-travel (Racecab1)
+HALF = 1583.0  # points of the wheel's half-travel, as measured on a cabinet
 
 
 def tap(game, name, seconds=0.4, value=1):

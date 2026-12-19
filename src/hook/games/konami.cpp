@@ -72,7 +72,7 @@ static const unsigned short g_bits[IN_COUNT - IN_BUTTONS] = {0x0001, 0x0002, 0x0
 #define GTI_BUTTONS ((volatile unsigned short *)0xA7E784)
 #define GTI_PRESSED ((volatile unsigned int *)0xA7E788)
 #define GTI_INPUT_ON ((volatile unsigned char *)0xA7E75B)
-#define GTI_RAW ((volatile unsigned short *)0x918C8C) // wheel, accelerator, brake
+#define GTI_RAW ((volatile unsigned short *)0x918C8C) // wheel, accelerator, brake, 4 bytes apart
 #define GTI_VALUES ((volatile float *)0x918C80)       // wheel -1..1, accelerator and brake 0..1
 
 static void inject_inputs(void)
@@ -129,7 +129,7 @@ static void motor_out(void)
         f = -(v / 127.0);
     if (f > 1)
         f = 1;
-    wl_ffb_set(f); // > 0 pushes left: a centering spring against the wheel turned right (seen in a race)
+    wl_ffb_set(f); // > 0 pushes left, as the game's centering spring does against the wheel turned right
 }
 
 static void lamps_out(void);
@@ -361,9 +361,9 @@ static void lamps_hook(void)
 
 // The frame's threads meet by polling: the main thread starts a worker (+0x523260) and waits for
 // it with Sleep(1) until it is done, the worker (+0x522930) waits for the start likewise. With
-// Windows' default timer each Sleep(1) lasts 15.6 ms: a frame then took about two of them, 25 to 29
-// frames a second instead of 60 (the cabinet's logs, at any resolution and either PRESENT), the
-// game slowed while its clock and the others' cars were not. The timer at 1 ms for the whole run;
+// Windows' default timer each Sleep(1) lasts 15.6 ms and a frame takes about two of them: 25 to 29
+// frames a second instead of 60, at any resolution, the game slowed while its clock and the others'
+// cars are not. The timer at 1 ms for the whole run;
 // Windows 11 may otherwise ignore it for a window it judges hidden (the GDI copy's), hence the
 // power throttling's IGNORE_TIMER_RESOLUTION turned off for the process.
 static void timer_resolution(void)
@@ -451,8 +451,8 @@ int wl_game_konami(const wchar_t *exePath, const char **name, const char **title
     snprintf(to, sizeof to, "%sFUP", folder);
     wl_files_redirect("F:\\UP", to);
     wl_inputs_set_table(g_inputs, IN_COUNT);
-    // It also opens the PC's first DirectInput game controller, exclusively, as a pad: vJoy's
-    // button 9 (the cabinet's GearUp) toggled its pause there, the picture frozen. Its controls
+    // It also opens the PC's first DirectInput game controller, exclusively, as a pad, whose
+    // button 9 toggles a pause (the picture frozen), whatever that button is bound to. Its controls
     // are the board's (above): the PC's controllers hidden from it
     wl_dinput_hide_controllers();
     lamps_hook();

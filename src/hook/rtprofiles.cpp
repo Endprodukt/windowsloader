@@ -65,8 +65,8 @@ static INTERNET_PORT g_port;
 static wchar_t g_folder[MAX_PATH]; // the game's RuntimeData\Profiles
 static const wchar_t *g_suffix[3] = {L".txt", L"_back1.txt", L"_back2.txt"}; // the profile's files: <PIN><suffix>
 static int g_copies = 3;
-// Or every player's record in one file of the game (The Fast and the Furious, Drift, SuperCars,
-// Nicktoons: <magic> <count> then records; the record's PIN text at its start)
+// Or every player's record in one file of the game (The Fast and the Furious, Drift, SuperCars:
+// <magic> <count> then records; the record's PIN text at its start)
 static wchar_t g_db[MAX_PATH]; // the file, its name in the game's folder; empty: the profile's files
 static DWORD g_dbHeader, g_dbRecord, g_dbRecords, g_dbAge; // its sizes, the record's age (a dword)
 static unsigned char *g_sent; // the record last sent (its age 0)
@@ -99,7 +99,7 @@ static void make_pin(const char *access, char *pin)
     snprintf(pin, PIN_DIGITS + 1, "%llu", v);
 }
 
-// The profile's three files
+// The path of one of the profile's files: copy 0 the main one, 1 and 2 its backups
 static void profile_path(const char *pin, int copy, wchar_t *out, size_t size)
 {
     wchar_t raw[MAX_PATH * 2];
@@ -307,6 +307,48 @@ static int put_profile(const char *pin, const unsigned char *data, DWORD size)
     return ok;
 }
 
+// What the server had last, as far as this PC knows: its sum, beside the profile (<PIN>.srv). A
+// profile written while the server was away is the newer one when the server still has what it had
+// then; when it has changed since, the card was played elsewhere and the server's is right
+static unsigned long long profile_sum(const unsigned char *data, DWORD size)
+{
+    unsigned long long h = 1469598103934665603ULL;
+    for (DWORD i = 0; i < size; i++)
+        h = (h ^ data[i]) * 1099511628211ULL;
+    return h;
+}
+
+static void sum_path(const char *pin, wchar_t *out, size_t size)
+{
+    if (g_db[0])
+        _snwprintf_s(out, size, _TRUNCATE, L"%s.%S.srv", g_db, pin);
+    else
+        _snwprintf_s(out, size, _TRUNCATE, L"%s\\%S.srv", g_folder, pin);
+}
+
+static int server_sum(const char *pin, unsigned long long *sum)
+{
+    wchar_t raw[MAX_PATH * 2], buf[MAX_PATH * 2];
+    sum_path(pin, raw, sizeof raw / sizeof raw[0]);
+    DWORD size = 0;
+    unsigned char *data = read_file(wl_files_read_path(raw, buf, sizeof buf / sizeof buf[0]), &size, NULL);
+    int ok = data && size == sizeof *sum;
+    if (ok)
+        memcpy(sum, data, sizeof *sum);
+    free(data);
+    return ok;
+}
+
+static void server_has(const char *pin, const unsigned char *data, DWORD size)
+{
+    unsigned long long sum = profile_sum(data, size), had;
+    if (server_sum(pin, &had) && had == sum)
+        return;
+    wchar_t raw[MAX_PATH * 2];
+    sum_path(pin, raw, sizeof raw / sizeof raw[0]);
+    write_file(raw, (const unsigned char *)&sum, sizeof sum);
+}
+
 // The profile sent to the server: 1 sent (or nothing to send)
 static int send_profile(void)
 {
@@ -323,6 +365,7 @@ static int send_profile(void)
     if (status == 200)
     {
         wl_log("rtprofiles: %s: profile %s sent to ArcServer (card %s, %lu bytes)", g_game, g_pin, g_access, size);
+        server_has(g_pin, data, size);
         if (g_db[0])
         {
             free(g_sent);
@@ -347,20 +390,30 @@ static void card_put(const char *access)
     wl_log("rtprofiles: %s: card %s on the reader, its PIN %s", g_game, access, pin);
     unsigned char *data = NULL;
     DWORD size = 0;
+    int newer = 0; // this PC's profile is, still to send
     int status = g_host[0] ? http(L"GET", access, NULL, 0, &data, &size) : -1;
     if (status == 200 && data && size)
     {
         DWORD localSize = 0;
         unsigned char *local = local_profile(pin, &localSize, NULL);
         int same = local && localSize == size && !memcmp(local, data, size);
+        unsigned long long had = 0;
+        newer = !same && local && server_sum(pin, &had) && profile_sum(local, localSize) != had && profile_sum(data, size) == had;
         free(local);
-        if (!same)
+        if (newer)
+            wl_log("rtprofiles: %s: profile %s: this PC's is newer (the server was away when it was written): kept and sent", g_game, pin);
+        else if (!same)
         {
             int ok = put_profile(pin, data, size);
+            if (ok)
+                server_has(pin, data, size);
             wl_log("rtprofiles: %s: profile %s taken from ArcServer (%lu bytes)%s", g_game, pin, size, ok ? "" : ": NOT written");
         }
         else
+        {
+            server_has(pin, data, size);
             wl_log("rtprofiles: %s: profile %s the same as ArcServer's", g_game, pin);
+        }
     }
     else if (status == 404)
         wl_log("rtprofiles: %s: ArcServer has no profile for card %s yet", g_game, access);
@@ -379,7 +432,8 @@ static void card_put(const char *access)
     free(data);
     DWORD localSize = 0;
     unsigned char *local = local_profile(pin, &localSize, &g_lastWrite);
-    g_dirty = local && status == 404; // a profile of this PC the server does not have: sent
+    g_dirty = local && (status == 404 || newer); // a profile of this PC the server does not have: sent
+    g_lastTry = 0;
     if (!local && !g_db[0])
         memset(&g_lastWrite, 0, sizeof g_lastWrite);
     free(local);

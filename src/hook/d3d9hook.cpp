@@ -67,8 +67,8 @@ static UINT g_interval = D3DPRESENT_INTERVAL_ONE;
 
 // A game told a smaller screen (VIRTUAL_DISPLAY) making or resetting its device larger, at its
 // window's size or the real screen's: the screen told (its full-screen mode one of Direct3D's,
-// vscreen.cpp). Dirty Drivin' asks the screen's mode (its -r 1360x768 aside) and drew its 1360x768
-// menus in a corner of 1920x1080. Only when larger both ways: a window narrower than the screen
+// vscreen.cpp). Dirty Drivin' asks the screen's mode (its -r 1360x768 aside) and would draw its
+// 1360x768 menus in a corner of 1920x1080. Only when larger both ways: a window narrower than the screen
 // told is kept at its size, as a smaller one is (a game that lays its 3D view out for its window has
 // it cut or short in another size). Crazy Speed's Ogre, which resets at its window's client area,
 // is told its picture's size instead (wl_display_window_is_picture)
@@ -82,8 +82,8 @@ static void told_size(D3DPRESENT_PARAMETERS *pp)
         pp->BackBufferHeight = (UINT)vh;
     }
     // A window's back buffer at its client area's size (0x0), which in a full-screen window is the
-    // real screen's, not the one told: Dirty Drivin' reset so (BORDERLESS, 1920x1080 told 1360x768)
-    // and its picture stood still on its loading text
+    // real screen's, not the one told: Dirty Drivin' resets so (BORDERLESS, 1920x1080 told 1360x768)
+    // and its picture then stands still on its loading text
     else if (pp && pp->Windowed && (!pp->BackBufferWidth || !pp->BackBufferHeight) && wl_vscreen_size(&vw, &vh))
     {
         wl_log("  %ux%u (its window's size): the screen the game is told, %dx%d", pp->BackBufferWidth, pp->BackBufferHeight, vw, vh);
@@ -109,11 +109,14 @@ static int make_windowed(D3DPRESENT_PARAMETERS *pp)
     {
         wl_log("  interval IMMEDIATE: ONE (VSYNC ON)");
         pp->PresentationInterval = D3DPRESENT_INTERVAL_ONE;
+        g_interval = g_interval == D3DPRESENT_INTERVAL_IMMEDIATE ? D3DPRESENT_INTERVAL_ONE : g_interval;
     }
-    else if (pp && wl_display_vsync() == WL_VSYNC_OFF && pp->PresentationInterval != D3DPRESENT_INTERVAL_IMMEDIATE)
+    else if (pp && wl_display_vsync() == WL_VSYNC_OFF)
     {
-        wl_log("  interval 0x%x: IMMEDIATE (VSYNC OFF)", pp->PresentationInterval);
+        if (pp->PresentationInterval != D3DPRESENT_INTERVAL_IMMEDIATE)
+            wl_log("  interval 0x%x: IMMEDIATE (VSYNC OFF)", pp->PresentationInterval);
         pp->PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
+        g_interval = D3DPRESENT_INTERVAL_IMMEDIATE; // WINDOW_VSYNC may have set the line above already
     }
     if (!g_wl.windowed || !pp || pp->Windowed)
         return 0;
@@ -563,7 +566,7 @@ static HRESULT game_present(IDirect3DDevice9 *dev, const RECT *src, const RECT *
     }
     // The window hidden (another one over it, the cabinet's front end still in front as the game
     // starts) or the desktop's mode changed: success codes of Windows 8 and later's d3d9 that a
-    // game of before takes for a failure (Battle Gear 4 Tuned and Pro wrote their settings and
+    // game of before takes for a failure (Battle Gear 4 Tuned and Pro write their settings and
     // quit, 3 s after the start); the frame is just not seen
     if (hr == S_PRESENT_OCCLUDED || hr == S_PRESENT_MODE_CHANGED)
         hr = S_OK;
@@ -639,7 +642,7 @@ static void after_device(const D3DPRESENT_PARAMETERS *pp, HWND focus, int forced
 
 // A windowed device of 0x0 takes its window's client area: the one the game asked for when Windows
 // made the window smaller (larger than the screen: Battle Gear 4's 800x600 shrunk to 800x231 on a
-// 1920x240 screen, the game then crashed reading what it had not made for that size)
+// 1920x240 screen, where the game crashes reading what it does not make for that size)
 static void asked_size(D3DPRESENT_PARAMETERS *pp, HWND focus)
 {
     if (!pp || !pp->Windowed || (pp->BackBufferWidth && pp->BackBufferHeight))
@@ -657,8 +660,8 @@ static void asked_size(D3DPRESENT_PARAMETERS *pp, HWND focus)
 }
 
 // A game whose Reset with its device's own settings, the device not lost, is not made (by its
-// module): Road Fighters 3D's at the end of a game, after which its effects could
-// not be made again (D3DXCreateEffect: E_OUTOFMEMORY) and it crashed (jgt.dll+0x1d3804)
+// module): Road Fighters 3D's at the end of a game, after which its effects cannot be made
+// again (D3DXCreateEffect: E_OUTOFMEMORY) and it crashes (jgt.dll+0x1d3804)
 static int g_keepSameReset;
 
 void wl_d3d9_keep_same_reset(void)
@@ -718,7 +721,7 @@ static HRESULT game_reset(IDirect3DDevice9 *dev, D3DPRESENT_PARAMETERS *pp, int 
     told_size(pp);
     wl_menu_device_reset();
     gdi_release(); // its render target, in the default pool, would make the Reset fail
-    keep_tex0(NULL); // the same for the texture kept
+    keep_tex0(NULL); // unbound by the Reset, the game may then release it
     int forced = make_windowed(pp);
     {
         D3DDEVICE_CREATION_PARAMETERS cp = {};
@@ -776,9 +779,9 @@ void wl_d3d9_scale_2d(int w, int h)
 
 // The same in its own shape (wl_d3d9_fit_2d): the smaller screen as large as fits in the back buffer,
 // centred; a picture across its whole width or height goes to the back buffer's edges, a large one in
-// a corner stays there. Only the game's
-// draws into the back buffer's size (its effects draw into smaller ones), but those of a picture it
-// rendered itself, already at the real size (the 3D put on the screen, its glow).
+// a corner stays there. Only the game's draws into the back buffer's size (its effects draw into
+// smaller ones), but those of a picture it rendered itself, already at the real size (the 3D put on
+// the screen, its glow).
 static int g_2dFit;
 
 void wl_d3d9_fit_2d(int w, int h)
@@ -1116,8 +1119,8 @@ static void create_failed(const char *what, UINT w, UINT h, int format, DWORD ex
 }
 // A game whose Bink videos decode into its own textures (BinkRegisterFrameBuffers): Bink builds
 // each frame from the previous one, read back from them. Made in video memory and dynamic (L8, one
-// per plane), their locks gave back zeros on today's drivers: the blocks a frame left as they were
-// came out green (Cars' Disney and Pixar logos; its device a Direct3D 9Ex one, where
+// per plane), their locks give back zeros on recent drivers: the blocks a frame leaves as they were
+// come out green (Cars' Disney and Pixar logos; its device a Direct3D 9Ex one, where
 // managed textures do not exist). Each such texture gets a copy in memory (its private data,
 // released with it): the game's locks are given that copy, which keeps the last frame, and the
 // unlock sends it to the texture (wl_d3d9_video_textures_managed)
@@ -1345,9 +1348,9 @@ static void hook_device(IDirect3DDevice9 *dev)
 // ------------------------------------------------------------------------------
 
 // A game drawing on one thread and loading its textures on another, its device not made
-// D3DCREATE_MULTITHREADED: Direct3D then serialises their calls (wl_d3d9_multithreaded). Storm
-// Rider's loader (d3dx9's CreateTexture) and its frames met in the graphics driver, which waited
-// for good: about one game in three stopped on the bike's loading
+// D3DCREATE_MULTITHREADED: that flag makes Direct3D serialise their calls (wl_d3d9_multithreaded).
+// Without it Storm Rider's loader (d3dx9's CreateTexture) and its frames meet in the graphics driver,
+// which then waits for good: the game stops on the bike's loading about one time in three
 static int g_multithreaded;
 
 void wl_d3d9_multithreaded(void)
@@ -1409,7 +1412,7 @@ static HRESULT STDMETHODCALLTYPE hCreateDevice(IDirect3D9 *d3d, UINT adapter, D3
         wl_log("  kept in a window");
     asked_size(pp, focus);
     wl_display_prepare(pp, focus);
-    keep_tex0(NULL); // the previous device's texture let go
+    keep_tex0(NULL); // the previous device's, gone with it
     HRESULT hr = oCreateDevice(d3d, adapter, type, focus, behavior, pp, out);
     // agent mode, another program's full screen in front: asked again for about a second, the game's window in front
     if (hr == D3DERR_NOTAVAILABLE && wl_display_agent_front(focus ? focus : pp->hDeviceWindow))
