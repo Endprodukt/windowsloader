@@ -90,6 +90,7 @@ static RECT g_pic;                 // the whole picture's place (beyond g_dest w
 static RECT g_src;                 // the back buffer's part shown (Direct3D 9's Present, cropped)
 static int g_full = 1;             // the picture is the whole client area
 static int g_glPicture;            // an OpenGL game whose picture windowsloader copies into its window (glhook.cpp)
+static int g_glBelow;              // rows of that window below the screen (apply_mode), left out of the layout
 static int g_hidden;               // a program of the cabinet's that shows nothing (wl_display_hidden)
 static int g_monitor;              // [Display] MONITOR: Windows' display n, 0 the window's own
 
@@ -738,6 +739,8 @@ static RECT fit(int w, int h, double aspect)
 static void layout(void)
 {
     GetClientRect(g_wnd, &g_client);
+    if (g_glBelow && g_client.bottom > g_glBelow)
+        g_client.bottom -= g_glBelow;
     int w = g_client.right, h = g_client.bottom;
     // UE4's SetFullscreenState, refused in windowed mode, shrinks the window to 0x0 (then
     // Windows parks it at -32000,-32000): the picture has no place there, the mode is restored
@@ -911,9 +914,15 @@ static void apply_mode(void)
         y = mi.rcMonitor.top;
         w = mi.rcMonitor.right - mi.rcMonitor.left;
         h = mi.rcMonitor.bottom - mi.rcMonitor.top;
+        // An OpenGL window exactly the screen's size is shown by the driver (NVIDIA's) without the
+        // desktop's composition: Windows' screenshot (Print Screen, Win+Shift+S) then gets what
+        // was under it, or an older picture. One row taller, below the screen, it stays composed
+        g_glBelow = g_glPicture ? 1 : 0;
+        h += g_glBelow;
     }
     else
     {
+        g_glBelow = 0;
         style = mode == WL_MODE_WINDOW_STRETCH ? WS_OVERLAPPEDWINDOW | WS_VISIBLE : WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE;
         style |= g_child ? WS_CLIPCHILDREN : 0;
         RECT frame = {0, 0, 0, 0};
