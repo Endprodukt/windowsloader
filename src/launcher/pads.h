@@ -19,9 +19,12 @@
 // while the window is open, the controllers numbered as the game numbers them (controlsini.h), and
 // controlsini.h's wl_controls_* on controls.ini. The game's own (the DLL's controls.cpp) are not
 // there: a real IO4 board is not listed, as it is only found by the game.
-void wl_pads_open(const wchar_t *ini, HWND window, int readOnly); // readOnly: nothing written, no capture
+// game: the short name of the game whose settings are shown, its own bindings ([Driving.<it>]) read and
+// written in place of the others'. readOnly: nothing written, no capture
+void wl_pads_open(const wchar_t *ini, const char *game, HWND window, int readOnly);
 void wl_pads_update(void); // each frame: controllers plugged in or out, the capture
 void wl_pads_close(void);
+int wl_pads_buttons_held(void); // a gamepad's button is down (not an H shifter's, held in gear)
 int wl_pads_written(void); // controls.ini written since the last call
 // A key pressed in the picker's window (WM_KEYDOWN): the keyboard's capture, a press too short for
 // the polling (a program's) caught too

@@ -23,9 +23,7 @@
 // The values: RawLamps (RawLamps1...) and lamp<n>, the JVS general purpose outputs, those whose
 // lamp is known with a name of their own too (LampStart, wl_outputs_lamp_outputs); RawDrive, the
 // bytes the game sends to a Sega drive board, in order. The other boards' force (wl_ffb_set) is
-// sent as the Sega servo board's frames, as linuxloader does for Dead Heat's and Gaelco's boards:
-// 80 00 01 (effects on), 81 7F 7F (no cap), 83 7F 00 (full gain) once, then 84 the torque, centred
-// on 0x80, on 14 bits.
+// sent as the Sega servo board's frames, as linuxloader does for Dead Heat's and Gaelco's boards.
 // The values are kept even when they are not sent: the menu's "Sorties réseau" page lists those
 // the game can send (the boards declare them as they are registered) with their last value.
 //
@@ -183,7 +181,21 @@ static size_t build_state(char *out, size_t size)
                 used += (size_t)n;
         }
     }
-    if (g_lastDrive >= 0 && used < size)
+    // The servo board's frames made from the force: its first ones are sent once, and a board that
+    // misses them plays nothing. The last byte alone would be a piece of a frame
+    if (g_servoStarted && !g_rawDrive && !g_noServo)
+    {
+        int raw = g_sentTorque + 0x80;
+        const unsigned char frames[4][3] = {{0x80, 0x00, 0x01}, {0x81, 0x7F, 0x7F}, {0x83, 0x7F, 0x00}, {0x84, (unsigned char)((raw >> 7) & 0x7F), (unsigned char)(raw & 0x7F)}};
+        for (int i = 0; i < 16 && used < size; i++)
+        {
+            const unsigned char *f = frames[i / 4];
+            n = snprintf(out + used, size - used, "RawDrive = %d\r", i % 4 < 3 ? f[i % 4] : (f[0] ^ f[1] ^ f[2]) & 0x7F);
+            if (n > 0)
+                used += (size_t)n;
+        }
+    }
+    else if (g_lastDrive >= 0 && used < size)
     {
         n = snprintf(out + used, size - used, "RawDrive = %d\r", g_lastDrive);
         if (n > 0)
@@ -308,7 +320,7 @@ static void announce_start(void)
     closesocket(s);
 }
 
-// Off: nothing kept any more (the server could not start)
+// The server could not start: no line is queued for it, its pending ones are dropped
 static void outputs_off(void)
 {
     EnterCriticalSection(&g_lock);
@@ -384,7 +396,6 @@ static DWORD WINAPI server_thread(LPVOID)
     for (;;)
     {
         accept_clients(listener);
-        // The lines made since the last time
         int stop;
         size_t length = take_pending(&batch, &batchSize, &stop);
         for (int i = 0; i < OUT_CLIENTS; i++)
@@ -791,11 +802,11 @@ void wl_outputs_drive(const unsigned char *bytes, size_t count)
     LeaveCriticalSection(&g_lock);
 }
 
-// A frame of the Sega servo board: command, two 7-bit bytes, checksum (under g_lock)
+// A frame of the Sega servo board (under g_lock)
 static void servo_frame(unsigned char command, int first, int second)
 {
     unsigned char f[4] = {command, (unsigned char)(first & 0x7F), (unsigned char)(second & 0x7F), 0};
-    f[3] = (unsigned char)((f[0] + f[1] + f[2]) & 0x7F);
+    f[3] = (unsigned char)((f[0] ^ f[1] ^ f[2]) & 0x7F);
     for (int i = 0; i < 4; i++)
     {
         pending_line("RawDrive", f[i]);
@@ -812,16 +823,15 @@ void wl_outputs_force(double force)
 {
     if (!g_lockReady || g_noServo)
         return;
-    // The servoboard's torque as servoboard.cpp reads it: 84's value - 0x80, > 0 pushing left
     int torque = (int)(force * 127 + (force < 0 ? -0.5 : 0.5));
     EnterCriticalSection(&g_lock);
     if (!g_rawDrive && torque != g_sentTorque)
     {
         if (!g_servoStarted)
         {
-            servo_frame(0x80, 0x00, 0x01); // effects on, permanent
-            servo_frame(0x81, 0x7F, 0x7F); // no cap
-            servo_frame(0x83, 0x7F, 0x00); // full gain
+            servo_frame(0x80, 0x00, 0x01);
+            servo_frame(0x81, 0x7F, 0x7F);
+            servo_frame(0x83, 0x7F, 0x00);
             g_servoStarted = 1;
         }
         int raw = torque + 0x80;
@@ -968,7 +978,7 @@ int wl_outputs_list(WlOutputInfo *out, int max)
                  wl_tr("Ce que le jeu envoie à la carte moteur Sega, tel quel (mode Raw, pour une servoboard)"), g_lastDrive >= 0, g_lastDrive);
     else if (wl_game_motor() && !g_noServo)
         list_add(out, max, &n, "RawDrive", wl_tr("octets (0-255), un par ligne"),
-                 wl_tr("Trames de servoboard Sega faites de la force du jeu : 80, 81, 83 une fois, puis 84 et le couple"), g_lastDrive >= 0,
+                 wl_tr("Trames de servoboard Sega faites de la force du jeu"), g_lastDrive >= 0,
                  g_lastDrive);
     for (int i = 0; i < g_valueCount; i++)
         list_add(out, max, &n, g_values[i].name, g_values[i].type, g_values[i].about, g_values[i].known, g_values[i].value);

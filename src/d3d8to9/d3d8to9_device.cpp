@@ -34,8 +34,8 @@ static void log_texture(const char *what, D3DFORMAT Format, UINT Width, UINT Hei
 // Nicktoons Nitro Racing) and on an NVIDIA one (RTX 3060: The Fast and the Furious' hills striped
 // black where their grass takes its lower levels, its own dynamic textures). A managed texture is
 // made instead, its content kept in memory by Direct3D and sent to the GPU (Direct3DTexture8::LockRect
-// then leaves out the flags of dynamic textures): on Intel each dynamic one, elsewhere those the game
-// made dynamic itself, and only with D3DX (a managed texture is filled by UpdateTexture and CopyRects
+// then leaves out the flags of dynamic textures): on Intel each dynamic one, elsewhere, for the games
+// that asked it (wl_d3d8_picture_fixes), those the game made dynamic itself, and only with D3DX (a managed texture is filled by UpdateTexture and CopyRects
 // through D3DXLoadSurfaceFromSurface)
 static bool levels_lost(IDirect3D9 *d3d, UINT Adapter, bool gameDynamic)
 {
@@ -45,9 +45,9 @@ static bool levels_lost(IDirect3D9 *d3d, UINT Adapter, bool gameDynamic)
 		D3DADAPTER_IDENTIFIER9 id;
 		intel = SUCCEEDED(d3d->GetAdapterIdentifier(Adapter, 0, &id)) && id.VendorId == 0x8086;
 		wl_log("d3d8to9: the dynamic textures with mip levels made managed ones: %s",
-		       intel ? "each (an Intel GPU)" : D3DXLoadSurfaceFromSurface ? "those the game makes dynamic" : "none (d3dx9_43.dll missing)");
+		       intel ? "each (an Intel GPU)" : !wl_rs_fixes() ? "none" : D3DXLoadSurfaceFromSurface ? "those the game makes dynamic" : "none (d3dx9_43.dll missing)");
 	}
-	return intel || (gameDynamic && D3DXLoadSurfaceFromSurface != nullptr);
+	return intel || (gameDynamic && wl_rs_fixes() && D3DXLoadSurfaceFromSurface != nullptr);
 }
 
 struct VertexShaderInfo

@@ -106,7 +106,7 @@ static int refused_dll(const char *path, const void *caller)
     return 1;
 }
 
-// A DLL the game's module plays itself (wl_system_virtual_dll): a handle of ours for it, its
+// A DLL the game's module plays itself (wl_system_virtual_dll): a made-up handle for it, its
 // functions given by GetProcAddress
 #define VIRTUAL_DLL ((HMODULE)(ULONG_PTR)0x5EF00000u)
 static char g_virtualDll[64];
@@ -160,9 +160,9 @@ static const wchar_t *written_dll(const char *name, wchar_t *w, wchar_t *buf)
 }
 
 // A Windows component named alone (LoadLibrary("d3d9.dll")) whose proxy another loader left in the
-// game's folder (dgVoodoo's or ReShade's d3d9.dll next to Dirty Drivin' and H2Overdrive, which drew
-// its menus in a corner of the screen): Windows' own is loaded, as the launcher does for the static
-// imports. NULL for any other name
+// game's folder (dgVoodoo's or ReShade's d3d9.dll next to Dirty Drivin' and H2Overdrive, with which
+// H2Overdrive draws its menus in a corner of the screen): Windows' own is loaded, as the launcher does
+// for the static imports. NULL for any other name
 static const wchar_t *system_component(const char *name, wchar_t *buf)
 {
     static const char *names[] = {"d3d8.dll", "d3d9.dll", "d3d11.dll", "dxgi.dll", "ddraw.dll", "dinput8.dll", "dinput.dll", "opengl32.dll",
@@ -567,9 +567,9 @@ void wl_system_exit_code(unsigned code)
     InterlockedExchange(&g_exitCode, (LONG)code);
 }
 
-// Ended as the cabinet's Windows does at its forced reboot, at once: ExitProcess ran the game's and its
-// DLLs' end, which it never goes through there (Cars: an access violation in ntdll.dll while they
-// were unloaded, the process left standing behind Windows' error box, never started again)
+// Ended as the cabinet's Windows does at its forced reboot, at once: ExitProcess would run the game's
+// and its DLLs' end, which it never goes through there (Cars: an access violation in ntdll.dll while
+// they are unloaded, the process left standing behind Windows' error box, never started again)
 void wl_system_reboot(void)
 {
     TerminateProcess(GetCurrentProcess(), WL_EXIT_REBOOT); // hTerminateProcess: the wheel's effects and the outputs stopped
@@ -649,7 +649,7 @@ static BOOL WINAPI hSetTimeZoneInformation(const TIME_ZONE_INFORMATION *tz)
 
 // Keys a game's module makes up under HKEY_LOCAL_MACHINE (wl_registry_add_key): an ALLS cabinet's
 // SYSTEM\SEGA\SystemProperty. Opened by path from HKLM or from one of them, their handles are
-// ours (never the registry's); values read and written in memory, for this run only.
+// made up (never the registry's); values read and written in memory, for this run only.
 #define VKEYS 16
 #define VVALUES 24
 
@@ -702,7 +702,7 @@ static int vkey_of(HKEY key)
     return (int)((k & 0xFFFF) >> 2);
 }
 
-// The key at that path, from HKLM or from one of ours; -1 when not one of ours
+// The made-up key at that path, from HKLM or from another made-up key; -1 when there is none
 static int vkey_find(HKEY key, const char *sub)
 {
     if (!g_vkeyCount || (key != HKEY_LOCAL_MACHINE && vkey_of(key) < 0))
@@ -1303,7 +1303,7 @@ static UINT WINAPI hSendInput(UINT count, LPINPUT inputs, int size)
 // ------------------------------------------------------------------------------
 
 // The 2000 first messages; those holding one of the module's quiet strings are left out and not
-// counted (Daytona's thousands of asset loads, "....nrfc, QueSize 529", hid its network messages)
+// counted (Daytona's thousands of asset loads, "....nrfc, QueSize 529", would hide its network messages)
 static const char *const *g_quietDebug;
 
 void wl_system_quiet_debug(const char *const *strings)
@@ -1599,8 +1599,8 @@ static void hook_filter_graph(IUnknown *object)
 // ------------------------------------------------------------------------------
 // XAudio2 2.0 to 2.7, made through COM by the games (Mario Kart DX, Wangan Midnight, SWDC). Asked
 // for the default rate, the mastering voice takes the output's; its reverb (XAUDIO2FX_REVERB_MAX_
-// FRAMERATE) stops at 48000 Hz, and a game may not survive the refusal. On a sound output set
-// higher (192000 Hz seen, a linuxloader user's crash with FAudio) the voice asks for 48000 Hz.
+// FRAMERATE) stops at 48000 Hz, and a game may not survive the refusal (a crash at 192000 Hz under
+// linuxloader, with FAudio). On a sound output set higher the voice asks for 48000 Hz.
 // ------------------------------------------------------------------------------
 
 static const GUID g_xaudio2[] = {
@@ -1873,7 +1873,7 @@ static int lan_refused(const struct sockaddr *a, int len, const char *what, cons
 }
 
 // A font the game adds stays the game's (FR_PRIVATE): Windows removes it when the game ends. Added
-// for the whole session (Let's Go Safari's dat\font), it stayed loaded after the game, its file
+// for the whole session (Let's Go Safari's dat\font), it would stay loaded after the game, its file
 // locked until logoff
 #define WL_FR_PRIVATE 0x10
 
@@ -1949,9 +1949,9 @@ int wl_system_udp_probe(UINT_PTR s, const struct sockaddr *a, int len)
     return udp_probe(s, a, len);
 }
 
-// A probe's socket closed, its handle comes back as another socket's (Wangan's
-// on port 50765, shown on 50000 by getsockname, the terminal's packets then not known as such:
-// E0505 at 31 s): a socket bound, or connected again, is no longer a probe
+// A probe's socket closed, its handle comes back as another socket's, which getsockname would show on
+// port 50000 (Wangan Midnight's on 50765: the terminal's packets not known as such, error E0505): a
+// socket bound, or connected again, is not a probe any more
 static void probe_forget(UINT_PTR s)
 {
     for (int i = 0; i < 8; i++)
@@ -2016,7 +2016,17 @@ static int WINAPI hconnect(UINT_PTR s, const struct sockaddr *a, int len)
 {
     int game = !wl_busy() && !wl_is_system_caller(WL_CALLER);
     probe_forget(s);
-    if (game && udp_probe(s, a, len))
+    // Not a real peer's: the socket must be connected to it for its sends (this PC, a server the user
+    // named, a cabinet of LINK)
+    struct sockaddr_in probed;
+    int real = 0;
+    if (game && a && len >= (int)sizeof probed && ((const unsigned short *)a)[0] == 2 /* AF_INET */)
+    {
+        memcpy(&probed, a, sizeof probed);
+        unsigned long ip = probed.sin_addr.s_addr;
+        real = ((const unsigned char *)a)[4] == 127 || wl_system_address_allowed(ip) || (g_lanPeers && wl_link_pc_of(wl_link_to_real(ip)));
+    }
+    if (game && !real && udp_probe(s, a, len))
         return 0;
     unsigned char routed[16];
     if (game && a && len >= 16 && g_server.caller)
@@ -2132,13 +2142,9 @@ void wl_system_lan_peers(int on)
 
 static int(WINAPI *osendto)(UINT_PTR, const char *, int, int, const struct sockaddr *, int);
 
-// The game's datagram to the other cabinets (g_lanPeers): to a cabinet's address (the game's,
-// net.k, or its PC's) its PC, the port as it is (not mapped: the other cabinet runs the same game);
-// a broadcast (x.x.x.255) to each other cabinet's PC, then on as before (to broadcast_to's server).
-// 1 when it is done with (*r the game's result), 0 to go on
 // Initial D 6 to 8's cabinet packets ("IDB" and the game's letter, 0x400 or 0x480 bytes) to another
 // cabinet: the sender's address at +0x24 (host order), which the shop's server box writes in when it
-// passes them on, and where the twin seat answers. The cabinet leaves it 0 here (its answers went to
+// passes them on, and where the twin seat answers. The cabinet leaves it 0 (the answers would go to
 // 0.0.0.0): its address of the game's network, which the other's sockets take to this PC. In copy
 static const char *stamp_sender(const char *buf, int n, char *copy)
 {
@@ -2153,6 +2159,10 @@ static const char *stamp_sender(const char *buf, int n, char *copy)
     return copy;
 }
 
+// The game's datagram to the other cabinets (g_lanPeers): to a cabinet's address (the game's,
+// net.k, or its PC's) its PC, the port as it is (not mapped: the other cabinet runs the same game);
+// a broadcast (x.x.x.255) to each other cabinet's PC, then on to broadcast_to's server.
+// 1 when it is done with (*r the game's result), 0 to go on
 static int peers_sendto(UINT_PTR s, const char *buf, int n, int flags, const struct sockaddr *a, int len, int *r)
 {
     char copy[0x480];

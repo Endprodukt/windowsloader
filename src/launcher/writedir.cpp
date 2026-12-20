@@ -196,8 +196,8 @@ int wl_write_dir_file(const wchar_t *root, const wchar_t *name, wchar_t *path, s
     swprintf(there, MAX_PATH, L"%s\\%s", root, name);
     int older = 0;
     WIN32_FILE_ATTRIBUTE_DATA first, copy;
-    // An empty copy (left by a script, a disk full): it holds nothing, the first file copied over it,
-    // not its defaults read in place of the first file's settings
+    // An empty copy (left by a script, a disk full) would give the defaults in place of the first
+    // file's settings: that file is copied over it
     int empty = path[0] && _wcsicmp(path, there) && GetFileAttributesExW(there, GetFileExInfoStandard, &copy) && !copy.nFileSizeLow &&
                 !copy.nFileSizeHigh && GetFileAttributesExW(path, GetFileExInfoStandard, &first) && (first.nFileSizeLow || first.nFileSizeHigh);
     if (empty)

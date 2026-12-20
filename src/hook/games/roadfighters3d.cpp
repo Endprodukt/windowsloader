@@ -22,8 +22,8 @@
 //
 // Here the cabinet's libraries stay, and the game's calls are answered:
 // - libacio.dll, the first ACIO bus (imported by jgt.dll): the HBHI I/O board (switches, coins,
-//   security plugs, lamps) and the ICCA card reader. jgt.dll's 34 imports of it pointed at our
-//   functions (its import table, when the host calls dll_entry_init).
+//   security plugs, lamps) and the ICCA card reader. jgt.dll's 34 imports of it pointed at
+//   windowsloader's functions (its import table, when the host calls dll_entry_init).
 // - libacioEx.dll, the second bus (LoadLibraryA, then GetProcAddress of 70 functions, every one
 //   needed): the HGTH board, the wheel, the pedals and the wheel's motor (and the HBHI and HDXS
 //   functions of that bus). The DLL is played by windowsloader (wl_system_virtual_dll): the dump's
@@ -39,9 +39,11 @@
 // (an H pattern of 6 gears: 1 up-left, 2 down-left, 3 up, 4 down, 5 up-right, 6 down-right). No
 // START: the accelerator starts and confirms, the wheel selects. Test menu: the lever up and down
 // move, VIEW executes. The HGTH board's 32-byte receive buffer: the wheel at +2, the accelerator at
-// +4, the brake at +6, 16 bits each at full range (the wheel's centre 0x7FFF). Its motor's 4 bytes:
-// bytes 0-1 a 12-bit torque centred on 0x800 (0 the motor off), 0x8F8 with the wheel at full right
-// and 0x708 at full left at low speed: the force, against the wheel (bytes 2-3 unused).
+// +4, the brake at +6, 16 bits each at full range (the wheel's centre 0x7FFF). Its motor's bytes
+// (rva 0x7D2BB8): bytes 0-1 a signed 12-bit torque, -0x7FF..0x7FF around 0 (the game's own limits,
+// rva 0x18C890), 0x8F8 (-1800) with the wheel at full right and 0x708 (+1800) at full left at low
+// speed: the force, against the wheel. Byte 2's 6 low bits and byte 3 are by all appearances its
+// vibration's power and frequency (VPOWER and VHZ in its test menu), not played.
 //
 // The card reader's keypad (its TEN KEY) is the PC's numeric keypad.
 //
@@ -252,25 +254,69 @@ static int __cdecl hbhi_get_softwareid(char *out)
     return wl_acio_plug_id(out, id);
 }
 
-// The lamps (8, a bit each; on and off kept only out of the brightness mode, mode 1), for the
-// network outputs ([Outputs] OUTPUTS_NETWORK)
+// The lamps (8, a bit each), for the network outputs ([Outputs] OUTPUTS_NETWORK). The game puts the
+// board in its brightness mode (ac_io_hbhi_control_lamp_mode 1, +0x18c83f), where libacio keeps on
+// no more, only _bright's levels, 0..31 (more counts as 0), and off, a level of 0: each frame it sends six of them
+// (+0x947194), in this order the view button's (lamp 6), the 3D/2D button's (7), the front LED's red,
+// green and blue (0 to 2) and a last one its LAMP CHECK does not name (4). lamp<n> is lit at any
+// level, the named one (LampView1) from half of it on, beside its brightness (brightView1, 0..255)
 #define RF3D_LAMPS 8
+static const char *const g_lampNames[RF3D_LAMPS] = {"FRONT LED RED", "FRONT LED GREEN", "FRONT LED BLUE", NULL, NULL, NULL,
+                                                    "VIEW BUTTON", "3D/2D BUTTON"};
+static const char *const g_lampUse[RF3D_LAMPS] = {"FrontRed", "FrontGreen", "FrontBlue", NULL, NULL, NULL, "View1", "3D"};
+static int g_litNamed[RF3D_LAMPS], g_brightNamed[RF3D_LAMPS]; // the values' numbers
 static volatile LONG g_lampMask;
 static int g_lampBrightMode;
+
+static void lamps_declare(void)
+{
+    wl_outputs_name_lamps(WL_N("la carte HBHI (libacio.dll)"), g_lampNames, RF3D_LAMPS);
+    for (int i = 0; i < RF3D_LAMPS; i++)
+    {
+        char value[32];
+        g_litNamed[i] = g_brightNamed[i] = -1;
+        if (!g_lampUse[i])
+            continue;
+        snprintf(value, sizeof value, "Lamp%s", g_lampUse[i]);
+        g_litNamed[i] = wl_outputs_declare_value(value, "bit (0/1)", g_lampNames[i]);
+        snprintf(value, sizeof value, "bright%s", g_lampUse[i]);
+        g_brightNamed[i] = wl_outputs_declare_value(value, wl_tr("intensité (0-255)"), g_lampNames[i]);
+    }
+}
+
+static void lamps_set(int mask, int level)
+{
+    mask &= 0xFF;
+    if (level)
+        InterlockedOr(&g_lampMask, mask);
+    else
+        InterlockedAnd(&g_lampMask, ~mask);
+    wl_outputs_lamps((unsigned)g_lampMask, RF3D_LAMPS);
+    int scaled = (level * 255 + 15) / 31;
+    for (int i = 0; i < RF3D_LAMPS; i++)
+        if (mask >> i & 1)
+        {
+            wl_outputs_value(g_litNamed[i], scaled >= 128);
+            wl_outputs_value(g_brightNamed[i], scaled);
+        }
+}
 
 static int __cdecl hbhi_control_lamp_on(int mask)
 {
     if (!g_lampBrightMode)
-        InterlockedOr(&g_lampMask, mask & 0xFF);
-    wl_outputs_lamps((unsigned)g_lampMask, RF3D_LAMPS);
+        lamps_set(mask, 31);
     return 1;
 }
 
 static int __cdecl hbhi_control_lamp_off(int mask)
 {
-    if (!g_lampBrightMode)
-        InterlockedAnd(&g_lampMask, ~mask & 0xFF);
-    wl_outputs_lamps((unsigned)g_lampMask, RF3D_LAMPS);
+    lamps_set(mask, 0);
+    return 1;
+}
+
+static int __cdecl hbhi_control_lamp_bright(int mask, int level)
+{
+    lamps_set(mask, (unsigned char)level > 31 ? 0 : (unsigned char)level);
     return 1;
 }
 
@@ -304,28 +350,33 @@ static void __cdecl hgth_get_recvdata(unsigned char *out)
     memcpy(out, buf, sizeof buf);
 }
 
-// The motor's bytes: a 12-bit torque centred on 0x800 (0: off), larger with the wheel turned right
-// (pushed back to the centre: to the left, wl_ffb_set's > 0), 0x708..0x8F8 its full travel
+// The motor's bytes: a signed 12-bit torque, negative with the wheel turned right (pushed back to
+// the centre: to the left, wl_ffb_set's > 0), 0x7FF the motor's full force
 static int __cdecl hgth_set_senddata(const unsigned char *data)
 {
     if (!data)
         return 1;
-    static DWORD last = 0xFFFFFFFF;
-    static int logged;
+    static DWORD last = 0xFFFFFFFF, loggedAt;
+    static int logged, traced;
     DWORD packed;
     memcpy(&packed, data, 4);
     if (packed != last)
     {
         last = packed;
-        if (logged < 30)
+        int torque = (data[0] | data[1] << 8) & 0xFFF;
+        if (torque & 0x800)
+            torque -= 0x1000;
+        // The first ones, then those with a torque, ten a second at most
+        DWORD now = GetTickCount();
+        bool first = logged < 30, trace = !first && torque && traced < 900 && now - loggedAt >= 100;
+        if (first || trace)
         {
-            logged++;
-            wl_log("road fighters 3d: motor %02x %02x %02x %02x", data[0], data[1], data[2], data[3]);
+            first ? logged++ : traced++;
+            loggedAt = now;
+            wl_log("road fighters 3d: motor %02x %02x %02x %02x: torque %+d, wheel %04x", data[0], data[1], data[2], data[3], torque,
+                   (unsigned)wl_input_get(&g_inputs[IN_STEERING]) & 0xFFFF);
         }
-        // The game's torque stays within 0x708..0x8F8 (full left .. full right, seen on the
-        // cabinet): that range is the motor's full force (over the 12 bits' 0x7FF it peaked at 12%)
-        int raw = data[0] | data[1] << 8;
-        double f = raw ? (raw - 0x800) / 248.0 : 0;
+        double f = -torque / 2047.0;
         wl_ffb_set(f < -1 ? -1 : f > 1 ? 1 : f);
     }
     return 1;
@@ -536,7 +587,7 @@ static const WlVirtualDllFunction g_acio[] = {
     FN(ac_io_hbhi_control_lamp_mode, hbhi_control_lamp_mode),
     FN(ac_io_hbhi_control_lamp_on, hbhi_control_lamp_on),
     FN(ac_io_hbhi_control_lamp_off, hbhi_control_lamp_off),
-    FN(ac_io_hbhi_control_lamp_bright, wl_acio_true),
+    FN(ac_io_hbhi_control_lamp_bright, hbhi_control_lamp_bright),
     FN(ac_io_hbhi_get_softwareid, hbhi_get_softwareid),
     FN(ac_io_hbhi_get_systemid, wl_acio_get_systemid),
     FN(ac_io_hbhi_get_watchdog_status, wl_acio_true),
@@ -582,7 +633,7 @@ static const WlVirtualDllFunction g_acioEx[] = {
     FN(ac_io_hbhi_control_lamp_mode, hbhi_control_lamp_mode),
     FN(ac_io_hbhi_control_lamp_on, hbhi_control_lamp_on),
     FN(ac_io_hbhi_control_lamp_off, hbhi_control_lamp_off),
-    FN(ac_io_hbhi_control_lamp_bright, wl_acio_true),
+    FN(ac_io_hbhi_control_lamp_bright, hbhi_control_lamp_bright),
     FN(ac_io_hbhi_control_parallel_on, wl_acio_true),
     FN(ac_io_hbhi_control_parallel_off, wl_acio_true),
     FN(ac_io_hbhi_control_reset, wl_acio_true),
@@ -732,8 +783,8 @@ static wchar_t g_dllName[MAX_PATH]; // the game DLL's file name ("jgt.dll")
 // there yet. Each view object, as the game makes them (the attract's, the car choice's, the
 // race's...), so made 2D at its creation: its byte 0 (RVA 0x465D). Its update hooked: before its
 // first one (the label index still the creation's -1) and while the renderer is missing, the last
-// index made -1, so that the 2D is sent. Both builds the same. (Making only the first object 2D,
-// later, left the others in 3D and the game crashed on a second game.)
+// index made -1, so that the 2D is sent. Both builds the same. (With only the first object made 2D,
+// the others stay in 3D and the game crashes on a second game.)
 static const unsigned RF_VIEW_CREATE_STEREO = 0x465D;
 static const unsigned RF_VIEW_UPDATE = 0x4770, RF_RENDERER = 0x94709C;
 static unsigned char *g_game;
@@ -801,11 +852,10 @@ static DWORD WINAPI cabinet_keeper(void *p)
 // The game watches its own frame rate (+0x49370, every 16 frames in a race): with more than 40
 // readings and more than one in ten under 53 frames a second, it asks for its device to be made
 // again when the scene ends (+0x4935e: [+0x970347] = 1; +0xfa2c9, then the framework's Reset,
-// +0x183480): its effects and declarations released, Reset, then made again. The cabinets run it at
-// 47-49 frames a second: at each end of a game, and at the second one its effects could no longer
-// be made (D3DXCreateEffect: E_OUTOFMEMORY), then the crash (+0x1d3804). That request is not made;
-// a device really lost is still reset (TestCooperativeLevel, +0x183fa0). Checked here with its
-// 53 made 1000 (every reading slow): the Reset at the end of a game without this, none with it
+// +0x183480): its effects and declarations released, Reset, then made again. On a PC that runs it
+// under 53 frames a second, that is at each end of a game, and its effects can then fail to be made
+// (D3DXCreateEffect: E_OUTOFMEMORY), which crashes it (+0x1d3804). That request is not made; a
+// device really lost is still reset (TestCooperativeLevel, +0x183fa0)
 static void perf_reset_off(HMODULE game)
 {
     unsigned char *at = (unsigned char *)game + 0x4935e;
@@ -827,9 +877,9 @@ static void perf_reset_off(HMODULE game)
 // (+0x192113, QueryPerformanceCounter), the scene drawn, then Sleep for 16.64 ms less the time
 // since and 3 ms (+0x1920c8), and a wait until 16.667 ms have passed or the screen is in its
 // vertical blank (+0x192510), then the next Present. Present's own time is outside that timer:
-// a frame lasts 16.67 ms plus Present's, 4 ms on a cabinet's PC (48 fps; 7 ms on a laptop, 42 fps;
-// [Display] FRAME_STATS). The timer starts as the Present began instead: 60 fps
-// while the frame's work and its Present fit in 16.67 ms
+// a frame lasts 16.67 ms plus Present's (48 fps with a Present of 4 ms, 42 with 7 ms; [Display]
+// FRAME_STATS). The timer starts as the Present began instead: 60 fps while the frame's work and
+// its Present fit in 16.67 ms
 static HMODULE g_jgt;
 static BOOL(WINAPI *oQueryPerformanceCounter)(LARGE_INTEGER *);
 
@@ -912,7 +962,7 @@ static void rf_settings(void)
 }
 
 // The game's effects (D3DXCreateEffect, d3dx9_41.dll): made again after each Reset of its device
-// (at the end of a game); one that fails is used anyway (jgt.dll+0x1d3804 read 0). A failure is
+// (at the end of a game); one that fails is used anyway (jgt.dll+0x1d3804 reads 0). A failure is
 // logged with its compiler's messages and tried again, a short wait between two attempts (none
 // after the last): the caller is given the last attempt's messages only, the others released
 typedef HRESULT(WINAPI *CreateEffectFn)(void *dev, const void *src, UINT len, const void *defines, void *include, DWORD flags, void *pool,
@@ -970,9 +1020,9 @@ static HRESULT WINAPI rf_CreateEffect(void *dev, const void *src, UINT len, cons
 // e-Amusement's boot check (ea3_get_boot_status, libavs-win32-ea3.dll: 0 while it runs, else done,
 // its code in *code): without Konami's servers it ends on EA3_BOOT_CODE_SERVICES_ERROR (2002), which
 // the game shows at each start as "ERROR MODE 5-2002-0000" (WARNING, "CANNOT CONNECT ROUTER."),
-// waiting for SERVICE: a cabinet without an attendant stood there. That code is read as OK: the
+// waiting for SERVICE: a cabinet without an attendant stays there. That code is read as OK: the
 // boot check passes, e-Amusement stays offline (ea3_get_status not online), the game goes on to its
-// attract in its local mode, as SERVICE made it. Any other code is left as it is
+// attract in its local mode, as SERVICE makes it. Any other code is left as it is
 #define EA3_BOOT_SERVICES_ERROR 2002
 static int(__cdecl *oea3_get_boot_status)(int *, int *);
 static int __cdecl rf_ea3_get_boot_status(int *code, int *sub)
@@ -1071,8 +1121,8 @@ int wl_game_roadfighters3d(const wchar_t *exePath, const char **name, const char
                        "Motor board: Konami ACIO board \"HGTH\" (libacioEx.dll, the torque the game sends)");
     wl_inputs_set_table(g_inputs, IN_COUNT);
     wl_game_use_options("rf3d");
-    // its Reset at the end of a game (the device's own settings), after which its effects failed
-    // (D3DXCreateEffect: E_OUTOFMEMORY, the cabinets) and it crashed (+0x1d3804): not made
+    // its Reset at the end of a game (the device's own settings), after which its effects can fail
+    // (D3DXCreateEffect: E_OUTOFMEMORY) and crash it (+0x1d3804): not made
     wl_d3d9_keep_same_reset();
     wl_files_read_filter("rfs.dat", rfs_read);
     // Windows' timer at 1 ms: the game sleeps about 7 ms a frame once its frame timer starts with its
@@ -1080,9 +1130,13 @@ int wl_game_roadfighters3d(const wchar_t *exePath, const char **name, const char
     if (timeBeginPeriod(1) == TIMERR_NOERROR)
         wl_log("road fighters 3d: Windows' timer at 1 ms (timeBeginPeriod)");
     wl_game_on_settings(rf_settings);
-    wl_outputs_name_lamps(WL_N("la carte HBHI, ac_io_hbhi_control_lamp_on et _off (libacio.dll)"), NULL, RF3D_LAMPS);
+    lamps_declare();
     wl_system_virtual_dll("libacioEx.dll", g_acioEx, (int)(sizeof g_acioEx / sizeof g_acioEx[0]));
     wl_dinput_quiet_keyboard();
+    // It also opens the PC's first DirectInput game controller, exclusively, as GTI Club 3 does: a
+    // vJoy device opened at the same time by windowsloader can make both wait for its driver for ever
+    // (a black screen at the start). Its controls are the boards': the PC's controllers hidden from it
+    wl_dinput_hide_controllers();
     g_hooks[0].module = g_dllName;
     wl_hooks_add(g_hooks, (int)(sizeof g_hooks / sizeof g_hooks[0]));
     return 1;

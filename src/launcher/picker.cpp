@@ -134,7 +134,7 @@ static void find_games_dir(void)
     swprintf(g_gamesDir, MAX_PATH, L"%s\\games", g_selfDir);
 }
 
-// The shallowest program of the table under dir, depth levels down at most (e->depth: the levels
+// The shallowest program of the table under dir, a supported version first, depth levels down at most (e->depth: the levels
 // that were left where it was found, so the larger the shallower)
 static void find_program(const wchar_t *dir, int depth, Entry *e)
 {
@@ -152,8 +152,8 @@ static void find_program(const wchar_t *dir, int depth, Entry *e)
         swprintf(path, MAX_PATH, L"%s\\%s", dir, fd.cFileName);
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         {
-            // Below: only when it can still give a shallower one
-            if (depth > 1 && (!e->game || depth - 1 > e->depth) &&
+            // Below: only when it can still give a better one
+            if (depth > 1 && (!e->game || e->otherVersion || depth - 1 > e->depth) &&
                 !(fd.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_REPARSE_POINT)))
                 find_program(path, depth - 1, e);
         }
@@ -161,8 +161,8 @@ static void find_program(const wchar_t *dir, int depth, Entry *e)
         {
             int other;
             const WlKnownGame *g = wl_known_game(path, &other);
-            // A supported version before another one
-            if (g && (!e->game || depth > e->depth || (e->otherVersion && !other)))
+            // A supported version before another one, however deep; then the shallowest
+            if (g && (!e->game || (e->otherVersion && !other) || (!e->otherVersion == !other && depth > e->depth)))
             {
                 e->game = g;
                 e->otherVersion = other;
@@ -498,13 +498,35 @@ static void own_ini(const Entry *e, wchar_t *out)
     swprintf(out, MAX_PATH, L"%.*s%S.ini", slash ? (int)(slash + 1 - g_ini) : 0, g_ini, e->game->name);
 }
 
-// A file beside this program, named after the game, that starts it as the picker does (play): a
-// batch file, its paths in UTF-8 (chcp 65001), this program found beside it. Another game's file
+// A path in a batch file's text: % doubled, else read as a variable
+static void batch_text(const wchar_t *path, char *out, size_t size)
+{
+    char text[MAX_PATH * 3];
+    wl_utf8(path, text, sizeof text);
+    size_t k = 0;
+    for (size_t i = 0; text[i] && k < size - 3; i++)
+    {
+        out[k++] = text[i];
+        if (text[i] == '%')
+            out[k++] = '%';
+    }
+    out[k] = 0;
+}
+
+// A file beside windowsloader.ini (this program's folder, or the write folder, [Paths] WRITE_DIR),
+// named after the game, that starts it as the picker does (play): a batch file, its paths in UTF-8
+// (chcp 65001), this program found beside it, or by its whole path from a write folder. Nothing is
+// written when the write folder cannot be (g_iniReadOnly). Another game's file
 // of that name, or one changed by hand, is kept: "<name> (2).bat" and so on; the same game's own,
 // unchanged, is written again.
 static void write_launch_file(const Entry *e, int index)
 {
     g_launchStatusFor = index;
+    if (g_iniReadOnly)
+    {
+        snprintf(g_launchStatus, sizeof g_launchStatus, "%s", wl_tr("Rien n'est sauvegardé : le dossier d'écriture ne peut pas être écrit"));
+        return;
+    }
     char name[300] = "";
     size_t n = 0;
     for (const char *c = e->title; *c && n < sizeof name - 1; c++)
@@ -515,20 +537,28 @@ static void write_launch_file(const Entry *e, int index)
     name[n] = 0;
     if (!n)
         snprintf(name, sizeof name, "game");
-    // % doubled: a batch file would read it as a variable
-    char exe[MAX_PATH * 3], self[MAX_PATH * 3], quotedExe[MAX_PATH * 6] = "";
-    wl_utf8(e->exe, exe, sizeof exe);
-    const wchar_t *selfName = wcsrchr(g_selfPath, L'\\');
-    wl_utf8(selfName ? selfName + 1 : g_selfPath, self, sizeof self);
-    for (size_t i = 0, k = 0; exe[i] && k < sizeof quotedExe - 3; i++)
+    wchar_t folder[MAX_PATH];
+    wcscpy_s(folder, MAX_PATH, g_ini);
+    wchar_t *iniName = wcsrchr(folder, L'\\');
+    if (iniName)
+        *iniName = 0;
+    const int beside = !_wcsicmp(folder, g_selfDir);
+    char exe[MAX_PATH * 6], self[MAX_PATH * 6], dir[MAX_PATH * 6] = "%~dp0";
+    batch_text(e->exe, exe, sizeof exe);
+    if (beside)
     {
-        quotedExe[k++] = exe[i];
-        if (exe[i] == '%')
-            quotedExe[k++] = '%';
-        quotedExe[k] = 0;
+        const wchar_t *selfName = wcsrchr(g_selfPath, L'\\');
+        char file[MAX_PATH * 6 - 8];
+        batch_text(selfName ? selfName + 1 : g_selfPath, file, sizeof file);
+        snprintf(self, sizeof self, "%%~dp0%s", file);
     }
-    char body[MAX_PATH * 8];
-    snprintf(body, sizeof body, "@echo off\r\nchcp 65001 >nul\r\ncd /d \"%%~dp0\"\r\nstart \"\" \"%%~dp0%s\" \"%s\"\r\n", self, quotedExe);
+    else
+    {
+        batch_text(g_selfPath, self, sizeof self);
+        batch_text(g_selfDir, dir, sizeof dir);
+    }
+    char body[MAX_PATH * 20];
+    snprintf(body, sizeof body, "@echo off\r\nchcp 65001 >nul\r\ncd /d \"%s\"\r\nstart \"\" \"%s\" \"%s\"\r\n", dir, self, exe);
     size_t bodyLen = strlen(body);
     wchar_t file[MAX_PATH];
     for (int k = 1; k < 100; k++)
@@ -539,7 +569,7 @@ static void write_launch_file(const Entry *e, int index)
         else
             snprintf(u8, sizeof u8, "%s (%d).bat", name, k);
         wchar_t w[MAX_PATH];
-        swprintf(file, MAX_PATH, L"%s\\%s", g_selfDir, wide(u8, w, MAX_PATH));
+        swprintf(file, MAX_PATH, L"%s\\%s", folder, wide(u8, w, MAX_PATH));
         HANDLE h = CreateFileW(file, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
         if (h == INVALID_HANDLE_VALUE)
             break;
@@ -683,8 +713,8 @@ static int create_device(HWND wnd)
 static LRESULT CALLBACK wnd_proc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     // A binding's input being captured (bindui.cpp): the keys are the capture's, not the buttons'
-    // (Enter would press one); Escape cancels it
-    int captured = wlbind::g_captureKeys && msg >= WM_KEYFIRST && msg <= WM_KEYLAST && wp != VK_ESCAPE;
+    // (Enter would press one); Escape cancels it. A key let go is told (the Enter that began it)
+    int captured = wlbind::g_captureKeys && msg >= WM_KEYFIRST && msg <= WM_KEYLAST && wp != VK_ESCAPE && msg != WM_KEYUP && msg != WM_SYSKEYUP;
     if (captured && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN))
         wl_pads_key_down(wp, lp);
     if (!captured && ImGui_ImplWin32_WndProcHandler(wnd, msg, wp, lp))
@@ -795,7 +825,7 @@ static void field(const char *name, const char *value)
 struct IniRow
 {
     char key[64];
-    char value[256], was[256]; // as edited, as read
+    char value[1024], was[1024]; // as edited, as read (as much as the game reads)
 };
 
 // display.cpp's names, in the order of its enums
@@ -831,6 +861,8 @@ static struct
     int aspect, mode, cropPosition, cropBarrel, barrelCenter, barrelRadius, showFrame, keepActive, vsync, width, height, gdi;
     // [Input], [Outputs]
     bool buttonsFromOne, keyboardBackground, outputs;
+    int outputsWindows; // OUTPUTS_MODE
+    char game[64];      // its short name
     // controls.ini: [Config] but the force feedback's, the bindings of [Common] and [Driving]
     int controlsFound, padsOpen; // padsOpen: the controllers read for the bindings (pads.h)
     IniRow config[32], bindings[2][PICKER_ROWS];
@@ -870,10 +902,10 @@ static int ini_int(const wchar_t *file, const char *section, const char *key, in
 
 static int ini_put(const wchar_t *file, const char *section, const char *key, const char *value)
 {
-    wchar_t s[80], k[64], v[WL_OPTION_VALUE_SIZE];
+    wchar_t s[80], k[64], v[1024]; // as long as a binding's row (IniRow)
     wide(section, s, 80);
     wide(key, k, 64);
-    wide(value, v, WL_OPTION_VALUE_SIZE);
+    wide(value, v, 1024);
     return WritePrivateProfileStringW(s, k, v, file) != 0;
 }
 
@@ -904,7 +936,7 @@ static int ini_rows(const wchar_t *file, const char *section, IniRow *rows, int 
         const wchar_t *eq = wcschr(p, L'=');
         if (!eq || *p == L'#' || *p == L';')
             continue;
-        wchar_t key[64], value[256];
+        wchar_t key[64], value[1024];
         int len = (int)(eq - p);
         while (len && iswspace(p[len - 1]))
             len--;
@@ -914,13 +946,28 @@ static int ini_rows(const wchar_t *file, const char *section, IniRow *rows, int 
         const wchar_t *v = eq + 1;
         while (iswspace(*v))
             v++;
-        wcsncpy_s(value, 256, v, _TRUNCATE);
+        wcsncpy_s(value, 1024, v, _TRUNCATE);
         for (size_t n = wcslen(value); n && iswspace(value[n - 1]);)
             value[--n] = 0;
         wl_utf8(key, rows[count].key, sizeof rows[count].key);
         wl_utf8(value, rows[count].value, sizeof rows[count].value);
         memcpy(rows[count].was, rows[count].value, sizeof rows[count].was);
         count++;
+    }
+    return count;
+}
+
+// A section's bindings as the game uses them: its own ([Driving.<short name>]) in place of the others'
+static int binding_rows(const char *section, IniRow *rows, int max)
+{
+    int count = ini_rows(g_controls, section, rows, max);
+    for (int i = 0; i < count; i++)
+    {
+        wchar_t v[1024];
+        if (!wl_ctl_own_value(g_controls, section, g_opt.game, rows[i].key, v, 1024))
+            continue;
+        wl_utf8(v, rows[i].value, sizeof rows[i].value);
+        memcpy(rows[i].was, rows[i].value, sizeof rows[i].was);
     }
     return count;
 }
@@ -941,6 +988,7 @@ static void options_open(const Entry *e)
         g_opt.count = PICKER_OPTIONS;
     snprintf(g_opt.title, sizeof g_opt.title, "%s", e->title);
     swprintf(g_opt.section, 80, L"Game.%S", e->game->name);
+    snprintf(g_opt.game, sizeof g_opt.game, "%s", e->game->name);
     own_ini(e, g_opt.own);
     wcscpy_s(g_opt.file, MAX_PATH, GetFileAttributesW(g_opt.own) != INVALID_FILE_ATTRIBUTES ? g_opt.own : g_ini);
     options_file_shown();
@@ -983,17 +1031,19 @@ static void options_open(const Entry *e)
     g_opt.keyboardBackground = wl_parse_bool(v, 0) != 0;
     ini_get(f, "Outputs", "OUTPUTS_NETWORK", "", v, sizeof v);
     g_opt.outputs = wl_parse_bool(v, 0) != 0;
+    ini_get(f, "Outputs", "OUTPUTS_MODE", "NETWORK", v, sizeof v);
+    g_opt.outputsWindows = !_stricmp(v, "WINDOWS");
     // controls.ini, as controls.cpp reads it
     g_opt.controlsFound = GetFileAttributesW(g_controls) != INVALID_FILE_ATTRIBUTES;
     if (g_opt.controlsFound)
     {
-        IniRow all[48];
+        static IniRow all[48];
         int n = ini_rows(g_controls, "Config", all, 48);
         for (int i = 0; i < n && g_opt.configCount < 32; i++)
             if (_strnicmp(all[i].key, "FFB_", 4))
                 g_opt.config[g_opt.configCount++] = all[i];
         for (int s = 0; s < 2; s++)
-            g_opt.bindingCount[s] = ini_rows(g_controls, g_bindingSections[s], g_opt.bindings[s], PICKER_ROWS);
+            g_opt.bindingCount[s] = binding_rows(g_bindingSections[s], g_opt.bindings[s], PICKER_ROWS);
     }
     g_opt.ffbStrength = g_opt.ffbStrengthWas = clamp_int(ini_int(g_controls, "Config", "FFB_Strength", 100), 0, 200);
     g_opt.ffbInvert = g_opt.ffbInvertWas = ini_int(g_controls, "Config", "FFB_Invert", 0) != 0;
@@ -1047,6 +1097,7 @@ static void options_save(int forGame)
     ok &= ini_put(f, "Input", "BUTTONS_FROM_ONE", g_opt.buttonsFromOne ? "true" : "false");
     ok &= ini_put(f, "Input", "KEYBOARD_BACKGROUND", g_opt.keyboardBackground ? "true" : "false");
     ok &= ini_put(f, "Outputs", "OUTPUTS_NETWORK", g_opt.outputs ? "true" : "false");
+    ok &= ini_put(f, "Outputs", "OUTPUTS_MODE", g_opt.outputsWindows ? "WINDOWS" : "NETWORK");
     char section[96];
     wl_utf8(g_opt.section, section, sizeof section);
     for (int i = 0; i < g_opt.count; i++)
@@ -1060,7 +1111,10 @@ static void options_save(int forGame)
     for (int s = 0; s < 2; s++)
         for (int i = 0; i < g_opt.bindingCount[s]; i++)
             if (strcmp(g_opt.bindings[s][i].value, g_opt.bindings[s][i].was))
-                controlsOk &= ini_put(g_controls, g_bindingSections[s], g_opt.bindings[s][i].key, g_opt.bindings[s][i].value);
+            {
+                int own;
+                controlsOk &= wl_ctl_write_row(g_controls, g_bindingSections[s], g_opt.game, g_opt.bindings[s][i].key, g_opt.bindings[s][i].value, &own);
+            }
     if (g_opt.ffbStrength != g_opt.ffbStrengthWas)
     {
         snprintf(n, sizeof n, "%d", g_opt.ffbStrength);
@@ -1304,7 +1358,7 @@ static void bindings_written(void)
     for (int s = 0; s < 2; s++)
     {
         static IniRow fresh[PICKER_ROWS];
-        int n = ini_rows(g_controls, g_bindingSections[s], fresh, PICKER_ROWS);
+        int n = binding_rows(g_bindingSections[s], fresh, PICKER_ROWS);
         for (int k = 0; k < n; k++)
         {
             int i = 0;
@@ -1332,7 +1386,7 @@ static void page_controls(void)
     {
         if (!g_opt.padsOpen)
         {
-            wl_pads_open(g_controls, (HWND)ImGui::GetMainViewport()->PlatformHandleRaw, g_iniReadOnly);
+            wl_pads_open(g_controls, g_opt.game, (HWND)ImGui::GetMainViewport()->PlatformHandleRaw, g_iniReadOnly);
             g_opt.padsOpen = 1;
             wlbind::g_rowsRead = 0;
         }
@@ -1456,9 +1510,16 @@ static void page_ffb(void)
 // The menu's "Sorties réseau": the server's switch, the values being the running game's
 static void page_outputs(void)
 {
-    if (ImGui::Checkbox(wl_tr("Envoyer les sorties réseau (OUTPUTS_NETWORK)"), &g_opt.outputs))
+    if (ImGui::Checkbox(wl_tr("Envoyer les sorties (OUTPUTS_NETWORK)"), &g_opt.outputs))
         g_opt.status[0] = 0;
-    help_text(wl_tr("Lignes « nom = valeur » terminées par \\r, comme MAME (BackForceFeeder, MAMEHooker)."));
+    const char *modes[] = {wl_tr("Réseau (TCP/UDP)"), wl_tr("Windows (messages de fenêtre MAME)")};
+    ImGui::SetNextItemWidth(list_width());
+    if (ImGui::Combo(wl_tr("Sorties envoyées par (OUTPUTS_MODE)"), &g_opt.outputsWindows, modes, 2))
+        g_opt.status[0] = 0;
+    help_text(wl_tr("Windows : les sorties comme la version Windows de MAME les envoie, pour les outils plus anciens qui ne "
+                    "lisent que celles-là (MAMEHooker...). L'un ou l'autre, pas les deux."));
+    if (!g_opt.outputsWindows)
+        help_text(wl_tr("Lignes « nom = valeur » terminées par \\r, comme MAME (BackForceFeeder, MAMEHooker)."));
 }
 
 static void page_about(void)
@@ -1477,9 +1538,12 @@ static void page_about(void)
 // The settings' window over the picker; 1 while it is open
 static int options_draw(void)
 {
-    if (!g_opt.open)
-        return 0;
     ImGuiIO &io = ImGui::GetIO();
+    if (!g_opt.open)
+    {
+        io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad; // closed with a capture's button still held
+        return 0;
+    }
     if (!ImGui::IsPopupOpen("###options"))
         ImGui::OpenPopup("###options");
     ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x * 0.85f, io.DisplaySize.y * 0.9f));
@@ -1489,10 +1553,11 @@ static int options_draw(void)
     if (!ImGui::BeginPopupModal(name, NULL, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
         return 1;
     wl_pads_update();
-    // A capture going on: the gamepad's buttons are its, not the buttons' of the window
+    // A capture going on: the gamepad's buttons are its, not the buttons' of the window, until the
+    // one it took is let go
     if (wlbind::g_captureKeys)
         io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
-    else
+    else if ((io.ConfigFlags & ImGuiConfigFlags_NavEnableGamepad) || !wl_pads_buttons_held())
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
     char where[MAX_PATH * 4];
     snprintf(where, sizeof where, wl_tr("Réglages : %s"), g_opt.fileShown);
@@ -1914,7 +1979,7 @@ int wl_picker_run(void)
     }
     wl_lang_init(g_selfDir, setting, NULL);
 
-    // Started from the Explorer, the console is ours alone: it goes away
+    // Started from the Explorer, the console is this program's alone: it goes away
     DWORD consoles[2];
     if (GetConsoleProcessList(consoles, 2) == 1)
         FreeConsole();

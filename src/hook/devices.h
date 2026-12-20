@@ -42,6 +42,6 @@ void wl_dev_track(HANDLE h, const char *path);
 // wait for the lock (CloseHandle can be called while MinHook holds the other threads frozen).
 int wl_dev_untrack(HANDLE h, WlDevice *out, int tryOnly);
 
-// Copy of the entry for h with that counter incremented. Returns 0 when h is not a device we
-// follow, or when the counter is past its limit (the first time, a line says so).
+// Copy of the entry for h with that counter incremented. Returns 0 when h is not a followed
+// device, or when the counter is past its limit (the first time, a line says so).
 int wl_dev_count(HANDLE h, WlDevCounter counter, WlDevice *out);

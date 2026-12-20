@@ -46,7 +46,7 @@ struct WlVirtualHid
 void wl_vhid_register(const WlVirtualHid *device);
 int wl_vhid_active(void);
 
-// For the hooks in files.cpp and devices.cpp
+// For the hooks in files.cpp, devices.cpp and vdev.cpp
 int wl_vhid_is_path(const char *path);
 HANDLE wl_vhid_open(void);
 int wl_vhid_is_handle(HANDLE h);

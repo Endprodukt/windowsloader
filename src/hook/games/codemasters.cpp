@@ -24,7 +24,7 @@
 //   launcher). GRID's is the Europa-R's port 0x1020, Showdown's the parallel port's 0x378, both
 //   coded as Sega Rally 3's: the low nibble 15 - |f| * 14 (0x0F no force), bit 4 the direction.
 // - They render at the desktop's size (GRID's hardware_settings_config.xml does not parse: a quote
-//   is missing), 3072x1920 on a laptop's panel, too much for a 32-bit game (GRID ran out of memory
+//   is missing), too much for a 32-bit game on a large panel (at 3072x1920, GRID runs out of memory
 //   in races): EnumDisplaySettings tells them windowsloader's [Display] WIDTH x HEIGHT, at most
 //   1920x1080 for AUTO.
 // - Showdown's audio: its OpenAL takes the Rapture3D driver (rapture3d_oal.dll), which crashes
@@ -158,8 +158,8 @@ static void damper_apply(const char *value)
     wl_ffb_set_conditions(0, 0, 0, percent / 100.0);
 }
 
-// [Game.showdown] FFB_STRENGTH: the game's force scaled (percent), for its own spring the stiffer
-// the stronger: the wheel's own motor, much stronger for its wheel than a cabinet's, swung it
+// [Game.showdown] FFB_STRENGTH: the game's force scaled (percent). The stronger the motor, the
+// stiffer the game's own spring: a motor much stronger for its wheel than a cabinet's makes it swing
 static volatile LONG g_strength = 100;
 
 static void strength_apply(const char *value)
@@ -218,16 +218,35 @@ static void port_write(unsigned short port, unsigned short value)
     wl_ffb_set(f);
 }
 
-// [Network] of ShellData.ini: alone, cabinet 1 of 1; linked (link.h), LINK's count and CABINET
+// [Network] of ShellData.ini: alone, cabinet 1 of 1, whatever the file says (a second
+// cabinet's would be number 2 of 1); linked (link.h),
+// LINK's count and CABINET
+static int g_showdown;
+
 static int ini_override(const char *file, const char *section, const char *key, char *value, size_t size)
 {
     size_t n = strlen(file);
+    // Showdown checks every value of the file against a maximum and crashes at its launch when one is
+    // past it: [Audio] AttractMusic is 0 to 3 for it, a volume (20, 40) in the files of later shells
+    // (windowsarcadeloader's finding, GPL v3). Absent, the game's own default is 800: past it too
+    static __declspec(thread) int reading;
+    if (g_showdown && !reading && n >= 13 && !_stricmp(file + n - 13, "ShellData.ini") && !_stricmp(section, "Audio") &&
+        !_stricmp(key, "AttractMusic"))
+    {
+        reading = 1;
+        int music = (int)GetPrivateProfileIntA(section, key, 800, file);
+        reading = 0;
+        if (music >= 0 && music <= 3)
+            return 0;
+        snprintf(value, size, "2");
+        return 1;
+    }
     if (n < 13 || _stricmp(file + n - 13, "ShellData.ini") || _stricmp(section, "Network"))
         return 0;
     if (!_stricmp(key, "NumCabinets"))
         snprintf(value, size, "%d", wl_link_count() ? wl_link_count() : 1);
-    else if (!_stricmp(key, "CabinetID") && wl_link_count())
-        snprintf(value, size, "%d", wl_link_cabinet());
+    else if (!_stricmp(key, "CabinetID"))
+        snprintf(value, size, "%d", wl_link_count() ? wl_link_cabinet() : 1);
     else
         return 0;
     return 1;
@@ -236,8 +255,12 @@ static int ini_override(const char *file, const char *section, const char *key, 
 // Showdown's link between cabinets (link.h): its "linked_group_mode", the sessions it finds on
 // its network
 
+static wchar_t g_sega[MAX_PATH]; // the copy's C:\Sega
+static void read_calibration(void);
+
 static void showdown_settings(void)
 {
+    read_calibration();
     wl_link_settings(GetModuleHandleW(NULL));
     char v[16];
     wl_game_option("FFB_DAMPER", v, sizeof v);
@@ -250,10 +273,10 @@ static void showdown_settings(void)
 
 // GRID linked: its LAN discovery server (its port 12001, +0x66ca40) answers a cabinet's search only
 // when every field read matches its own; the searches say territory 0 and track pack 0, its server
-// holds 0xFFFFFFFF for both (ShellData.ini's Territory and TrackPack empty): no search was answered
-// between two cabinets. The server's are made the searches' (0), the reply then
-// carrying what its searcher expects. Its reads traced (its server's, its searcher's of the answers,
-// +0x66c680): each value read and whether the read held, and the server's values once
+// holds 0xFFFFFFFF for both (ShellData.ini's Territory and TrackPack empty): left so, no search is
+// answered between two cabinets. The server's are made the searches' (0), the reply then carrying
+// what its searcher expects. Its reads traced (its server's, its searcher's of the answers,
+// +0x66c680): each value read and whether the read held, and the server's values
 static int(__fastcall *oGridReadU32)(void *reader, void *edx, DWORD *value);
 static int(__fastcall *oGridReadBool)(void *reader, void *edx, unsigned char *value);
 static int(__fastcall *oGridServerPoll)(void *server, void *edx, int arg);
@@ -322,6 +345,7 @@ static void grid_trace(void)
 
 static void grid_settings(void)
 {
+    read_calibration();
     if (wl_link_settings(GetModuleHandleW(NULL)))
         grid_trace();
 }
@@ -369,25 +393,31 @@ static WlHook g_hooks[] = {
     WL_HOOK(L"user32.dll", EnumDisplaySettingsA),
 };
 
-// The ranges follow the cabinet's calibration ([CalibrationData] of ShellData.ini)
-static void read_calibration(const char *sega)
+// The ranges follow the cabinet's calibration ([CalibrationData] of ShellData.ini). With the settings:
+// the write folder, where the game may have saved it, is known then
+static void read_calibration(void)
 {
-    char ini[MAX_PATH];
-    snprintf(ini, MAX_PATH, "%s\\ShellData\\ShellData.ini", sega);
+    static int done; // once: the settings may be read again (the menu's saving)
+    if (done++)
+        return;
+    wchar_t first[MAX_PATH], buf[MAX_PATH * 2];
+    if (_snwprintf_s(first, MAX_PATH, _TRUNCATE, L"%s\\ShellData\\ShellData.ini", g_sega) < 0)
+        return;
+    const wchar_t *ini = wl_files_read_path(first, buf, MAX_PATH * 2);
     struct
     {
         int input;
-        const char *low, *high;
+        const wchar_t *low, *high;
     } cal[] = {
-        {IN_STEERING, "SteeringLeft", "SteeringRight"},
-        {IN_ACCEL, "AccelUp", "AccelDown"},
-        {IN_BRAKE, "BrakeUp", "BrakeDown"},
+        {IN_STEERING, L"SteeringLeft", L"SteeringRight"},
+        {IN_ACCEL, L"AccelUp", L"AccelDown"},
+        {IN_BRAKE, L"BrakeUp", L"BrakeDown"},
     };
     for (int i = 0; i < 3; i++)
     {
         WlInput *in = &g_inputs[cal[i].input];
-        in->rawLow = GetPrivateProfileIntA("CalibrationData", cal[i].low, in->rawLow, ini);
-        in->rawHigh = GetPrivateProfileIntA("CalibrationData", cal[i].high, in->rawHigh, ini);
+        in->rawLow = GetPrivateProfileIntW(L"CalibrationData", cal[i].low, in->rawLow, ini);
+        in->rawHigh = GetPrivateProfileIntW(L"CalibrationData", cal[i].high, in->rawHigh, ini);
         in->rawRest = in->type == WL_INPUT_AXIS ? (in->rawLow + in->rawHigh + 1) / 2 : in->rawLow;
         wl_log("  %s: %d..%d, rest %d", in->name, in->rawLow, in->rawHigh, in->rawRest);
     }
@@ -424,18 +454,16 @@ int wl_game_codemasters(const wchar_t *exePath, const char **name, const char **
                             : "Motor board: Sega PC parallel-port driver (port 0x378 through inpout32: strength nibble, direction bit)");
 
     // The copy's C:\Sega: the parent of the game's folder
-    char sega[MAX_PATH];
-    WideCharToMultiByte(CP_ACP, 0, exePath, (int)(base - exePath), sega, MAX_PATH, NULL, NULL);
-    sega[base - exePath] = 0;
-    char *end = sega + strlen(sega);
-    if (end > sega && end[-1] == '\\')
-        *--end = 0;
-    char *parent = strrchr(sega, '\\');
+    wchar_t segaW[MAX_PATH];
+    wcsncpy_s(segaW, MAX_PATH, exePath, base > exePath ? base - exePath - 1 : 0);
+    wchar_t *parent = wcsrchr(segaW, L'\\');
     if (parent)
         *parent = 0;
+    char sega[MAX_PATH * 2];
+    WideCharToMultiByte(CP_ACP, 0, segaW, -1, sega, sizeof sega, NULL, NULL);
     wl_files_redirect("C:\\Sega", sega);
 
-    read_calibration(sega);
+    wcscpy_s(g_sega, MAX_PATH, segaW);
     codemasters_inputs();
     wl_inputs_set_table(g_inputs, IN_COUNT);
     wl_vdinput_register(&g_board);
@@ -443,6 +471,7 @@ int wl_game_codemasters(const wchar_t *exePath, const char **name, const char **
     HANDLE stale = CreateThread(NULL, 0, stale_thread, NULL, 0, NULL);
     if (stale)
         CloseHandle(stale);
+    g_showdown = showdown;
     wl_files_set_ini_override(ini_override);
     wl_display_set_internal_supported(1);
     wl_hooks_add(g_hooks, sizeof g_hooks / sizeof g_hooks[0]);

@@ -12,8 +12,8 @@
 // its own project; such code is marked with its origin.
 
 // Taito Type X, X+ and X2: Battle Gear 4 (Tuned and the first edition), Chase H.Q. 2, D1GP
-// (game.exe) and Valve Limit R (launcher.exe), x86, Direct3D 9. The game finds its settings and
-// saves on D:\ (and Battle Gear 4 its data in E:\data): its own folder. Its JVS I/O board is on
+// (game.exe), Valve Limit R and Wacky Races (launcher.exe), x86, Direct3D 9. The game finds its
+// settings and saves on D:\ (and Battle Gear 4 its data in E:\data): its own folder. Its JVS I/O board is on
 // COM2; Battle Gear 4's and Valve Limit R's wheel drive board on COM1; D1GP's wheel is a DirectInput
 // one.
 
@@ -33,6 +33,7 @@
 #include "agent.h"
 #include "display.h"
 #include "ffb.h"
+#include "ffbdirect.h"
 #include "game.h"
 #include "hooks.h"
 #include "inputs.h"
@@ -107,7 +108,7 @@ enum
     BG4_TUNED = 1,
     BG4_ORIGINAL // the first edition, 2006
 };
-static int g_bg4; // the edition, 0 for Chase H.Q. 2 and D1GP
+static int g_bg4; // the edition, 0 for the other games
 static int g_d1gp;
 static int g_vlimitr;
 static int g_wacky;
@@ -116,8 +117,8 @@ static void bg4_tick(void);
 static int g_pro;            // Battle Gear 4 Pro's cabinet ([Game] CABINET = PRO)
 static unsigned char g_lever; // its second board's inputs: the H shifter's columns
 
-// Both games read 3 switch bytes for one player and 10 analog channels (Chase H.Q. 2; Battle Gear
-// 4 asks 8); the accelerator is channel 3 and the brake 4 in both
+// The games read 3 switch bytes for one player and up to 10 analog channels (Chase H.Q. 2; Battle Gear
+// 4 asks 8); the accelerator is channel 3 and the brake 4, but for Valve Limit R
 static void jvs_state(WlJvsState *s)
 {
     static int coinWas, low;
@@ -141,8 +142,8 @@ static void jvs_state(WlJvsState *s)
         if (wl_input_get(&g_inputs[IN_START]))
             s->player[0] |= 0x8000;
         // The NESYS entry key's sensor, bit 10, active low: set, no key in the reader (as
-        // TeknoParrotUI starts it, its "Key", GPL v3; left at 0 before, a key the reader could
-        // not read: "エントリーキーは使用できません"). EntryKey puts it in, then takes it out
+        // TeknoParrotUI starts it, its "Key", GPL v3); left at 0 without a key, the game says the
+        // key cannot be used ("エントリーキーは使用できません"). EntryKey puts it in, then takes it out
         if (g_bg4 == BG4_TUNED)
         {
             static int held;
@@ -251,18 +252,18 @@ static void jvs_state(WlJvsState *s)
     s->analog[2] = (unsigned short)(wl_input_get(&g_inputs[IN_STEERING]) << 8);
 }
 
-// Chase H.Q. 2's analog outputs (its I/O test): 0 the START button's lamp, 3 the PATO button's
-// lamp (red), dimmed through 0..255 (the high byte); 4 lit during its attract; sent as values to the
+// Chase H.Q. 2's analog outputs (its I/O test): 0 the START button's lamp, 3 and 1 the PATO button's
+// red and blue, dimmed through 0..255 (the high byte); 4 lit during its attract; sent as values to the
 // network outputs. Its general outputs (RawLamps, RawLamps1) hold the six PATO LIGHT (1 to 6:
 // lamp11, lamp5, lamp6, lamp8, lamp12, lamp7), the motor (lamp2 to lamp4, lamp9, lamp10) and lamp1,
 // always lit
 static int g_chq2Analog = -1;
-static int g_chq2Lamp = -1; // LampStart's number, then LampBoost's: lit from half on
+static int g_chq2Lamp = -1; // LampStart's number, then LampBoost's (the button's red or blue): lit from half on
 
 static void chq2_declare_outputs(void)
 {
     static const char *const names[6] = {"start_lamp", "analog1", "analog2", "pato_lamp_r", "analog4", "analog5"};
-    static const char *const about[6] = {WL_N("Lampe du bouton START, 0 éteinte à 255"), WL_N("Sortie analogique JVS 1"),
+    static const char *const about[6] = {WL_N("Lampe du bouton START, 0 éteinte à 255"), WL_N("Lampe du bouton PATO (bleu), 0 éteinte à 255"),
                                          WL_N("Sortie analogique JVS 2"), WL_N("Lampe du bouton PATO (rouge), 0 éteinte à 255"),
                                          WL_N("Sortie analogique JVS 4 (allumée pendant l'attente)"), WL_N("Sortie analogique JVS 5")};
     for (int i = 0; i < 6; i++)
@@ -287,7 +288,7 @@ static void chq2_declare_outputs(void)
     wl_outputs_name_lamps(NULL, lamps, 16);
     wl_outputs_lamp_outputs(own, 16);
     g_chq2Lamp = wl_outputs_declare_value("LampStart", "bit (0/1)", wl_tr("Lampe du bouton START"));
-    wl_outputs_declare_value("LampBoost", "bit (0/1)", wl_tr("Lampe du bouton PATO (rouge)"));
+    wl_outputs_declare_value("LampBoost", "bit (0/1)", wl_tr("Lampe du bouton PATO (rouge ou bleu)"));
 }
 
 // Valve Limit R's lamps, as its test menu's I/O CHECK lights and names them; 9 and 10 change in the
@@ -295,8 +296,68 @@ static void chq2_declare_outputs(void)
 static const char *const g_vlimitrLampNames[9] = {NULL, NULL, "REV LAMP", "START LAMP", "VIEW LAMP", "NITRO LAMP", NULL, NULL, "PANEL LAMP"};
 static const char *const g_vlimitrLampOutputs[9] = {NULL, NULL, "LampRev", "LampStart", "LampView1", "LampBoost", NULL, NULL, "LampPanel"};
 
-// The outputs logged on change, to work out Chase H.Q. 2's steering motor (I/O test: "STEERING
-// MOTOR", both nitro buttons held)
+// Wacky Races' lamps, as its test menu's OUTPUT CHECK lights and names them; its SEAT 1 to 6 light
+// none. lamp2 to lamp4, lamp9 and lamp10 are the motor's, as Chase H.Q. 2's (jvs_output)
+static const char *g_wackyLampNames[13] = {NULL, "SEAT 7", NULL, NULL, NULL, "SLOT1, SEAT CENTER1", "SLOT3",
+                                                 "VIEW", "START", NULL, NULL, "SLOT2, SEAT CENTER2", "PANEL"};
+static const char *const g_wackyLampOutputs[13] = {NULL, "LampSeat7", NULL, NULL, NULL, "LampSlot1", "LampSlot3",
+                                                   "LampView1", "LampStart", NULL, NULL, "LampSlot2", "LampPanel"};
+
+// Battle Gear 4 Tuned's lamps, as its I/O TEST's LAMP TEST lights and names them (+0x10ad60): lamp2 and
+// lamp3 in the general outputs, the others in the analog ones, channels 1 to 7, 0 to 32 times 0x400
+// (+0x1f42b, Pro +0x1f160), so 0x8000 at most. What RED, GREEN and BLUE light is not known. The first edition's test
+// has VIEW, HAZARD, START and OVERREV, on the same channels and lamp3
+static const char *const g_bg4LampNames[4] = {NULL, NULL, "ONLINE", "OVERREV"};
+static const char *const g_bg4LampOutputs[4] = {NULL, NULL, "LampOnline", "LampRev"};
+static const char *const g_bg4AnalogLamps[8][2] = {{NULL, NULL}, {"View1", "VIEW"}, {"Hazard", "HAZARD"}, {"Key", "KEY"},
+                                                   {"Start", "START"}, {"Red", "RED"}, {"Green", "GREEN"}, {"Blue", "BLUE"}};
+static const char *const g_bg4FirstAnalogLamps[5][2] = {{NULL, NULL}, {"View1", "VIEW"}, {"Hazard", "HAZARD"}, {NULL, NULL}, {"Start", "START"}};
+
+// D1GP Arcade's, as its I/O TEST's LAMP-TEST lights them: START-BUTTON lamp8, the others analog, 0 or
+// 0xFFFF
+static const char *const g_d1gpLampNames[9] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, "START-BUTTON"};
+static const char *const g_d1gpLampOutputs[9] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, "LampStart"};
+static const char *const g_d1gpAnalogLamps[6][2] = {{"View1", "VIEW-CHANGE"}, {NULL, NULL}, {NULL, NULL}, {"Red", "LED R"}, {"Green", "LED G"}, {"Blue", "LED B"}};
+
+// The analog outputs that are lamps: the values' numbers by channel, -1 for the others; a lamp's full
+// brightness there
+static int g_analogLit[8], g_analogBright[8], g_analogLamps, g_analogFull;
+
+static void analog_lamps_declare(const char *const (*lamps)[2], int count, int full)
+{
+    for (int ch = 0; ch < count; ch++)
+    {
+        g_analogLit[ch] = g_analogBright[ch] = -1;
+        if (!lamps[ch][0])
+            continue;
+        char name[32];
+        snprintf(name, sizeof name, "Lamp%s", lamps[ch][0]);
+        g_analogLit[ch] = wl_outputs_declare_value(name, "bit (0/1)", lamps[ch][1]);
+        snprintf(name, sizeof name, "bright%s", lamps[ch][0]);
+        g_analogBright[ch] = wl_outputs_declare_value(name, wl_tr("intensité (0-255)"), lamps[ch][1]);
+    }
+    g_analogFull = full;
+    g_analogLamps = count;
+}
+
+static void bg4_declare_outputs(int tuned)
+{
+    static const char *names[4], *own[4];
+    for (int i = tuned ? 2 : 3; i < 4; i++)
+    {
+        names[i] = g_bg4LampNames[i];
+        own[i] = g_bg4LampOutputs[i];
+    }
+    wl_outputs_name_lamps(NULL, names, 4);
+    wl_outputs_lamp_outputs(own, 4);
+    if (tuned)
+        analog_lamps_declare(g_bg4AnalogLamps, 8, 0x8000);
+    else
+        analog_lamps_declare(g_bg4FirstAnalogLamps, 5, 0x8000);
+}
+
+// Logged when a channel starts or stops being lit, to find which lamp it is (not at each value: a
+// fading lamp's steps would use up the lines)
 static void jvs_analog_output(const unsigned short *values, int channels)
 {
     for (int ch = 0; g_chq2Analog >= 0 && ch < channels && ch < 6; ch++)
@@ -304,11 +365,20 @@ static void jvs_analog_output(const unsigned short *values, int channels)
     if (g_chq2Lamp >= 0 && channels > 3)
     {
         wl_outputs_value(g_chq2Lamp, values[0] >> 15);
-        wl_outputs_value(g_chq2Lamp + 1, values[3] >> 15);
+        wl_outputs_value(g_chq2Lamp + 1, (values[3] | values[1]) >> 15);
     }
-    static unsigned short last[16];
+    for (int ch = 0; ch < channels && ch < g_analogLamps; ch++)
+    {
+        int value = values[ch] < g_analogFull ? values[ch] : g_analogFull;
+        wl_outputs_value(g_analogBright[ch], value * 255 / g_analogFull); // nothing for -1
+        wl_outputs_value(g_analogLit[ch], value >= (g_analogFull + 1) / 2); // from half on
+    }
+    static unsigned last;
     static int logged;
-    if (memcmp(last, values, channels * sizeof values[0]) && logged++ < 400)
+    unsigned lit = 0;
+    for (int ch = 0; ch < channels; ch++)
+        lit |= (values[ch] ? 1u : 0u) << ch;
+    if (lit != last && logged++ < 400)
     {
         char line[160];
         int n = 0;
@@ -316,14 +386,14 @@ static void jvs_analog_output(const unsigned short *values, int channels)
             n += snprintf(line + n, sizeof line - n, " %04x", values[ch]);
         wl_log("jvs: analog outputs%s", line);
     }
-    memcpy(last, values, channels * sizeof values[0]);
+    last = lit;
 }
 
 // [Game.chasehq2] FFB_STRENGTH: the motor's torque scaled (100: 15 is the wheel's full force).
 // FFB_AVERAGE: the torque averaged over that many milliseconds. Beside a soft centring torque (1 to
 // 5 as the wheel turns), the game gives full torques one frame in two (15, 0, 15, 0 at its 30 frames
-// a second: bumps, crashes): their mean can be given instead (0 by default: a simulated cabinet's
-// wheel swung more, the mean coming later).
+// a second: bumps, crashes): their mean can be given instead (0 by default: the mean comes later than
+// the torques, and the wheel swings more).
 // FFB_DAMPER: a damper the wheel plays against its own speed
 static volatile LONG g_chq2Strength = 100, g_chq2Average = 0;
 
@@ -389,7 +459,7 @@ static double chq2_mean_torque(int torque)
             sum += (double)(end - start) * held[i].torque;
         if (held[i].at <= from)
         {
-            memmove(held, held + i, (count - i) * sizeof held[0]); // older ones no longer needed
+            memmove(held, held + i, (count - i) * sizeof held[0]); // the older ones are out of the mean
             count -= i;
             break;
         }
@@ -399,8 +469,8 @@ static double chq2_mean_torque(int torque)
 }
 
 // Chase H.Q. 2's steering motor is in its general outputs: a torque of 0..15 in four bits (byte 0
-// 0x10, byte 1 0x40, byte 0 0x08, byte 1 0x20, lowest first) and its direction (byte 0 0x20), seen
-// in its I/O test's motor test (both nitro buttons held: 0 to 15 and back, then the other way)
+// 0x10, byte 1 0x40, byte 0 0x08, byte 1 0x20, lowest first) and its direction (byte 0 0x20), as
+// its I/O test's motor test drives them (both nitro buttons held: 0 to 15 and back, then the other way)
 static void jvs_output(const unsigned char *data, int length)
 {
     static unsigned char last[8];
@@ -507,13 +577,12 @@ static HWND WINAPI hGetForegroundWindow(void)
 // GetSpeakerConfig gives, in a plain WAVEFORMATEX that DirectSound refuses past 2 channels
 // (SetFormat: DSERR_ALLOCATED, on a PC set to 5.1 or 7.1); the boot then waits for the sound
 // forever, black. The first edition is told stereo: its mixer makes two mono buffers, side left
-// and right. Tuned told stereo plays its effects but not its music (the same with other loaders,
-// music back with 5.1 speakers): [Game.bg4] SPEAKERS = CABINET (the
-// default) gives it the speakers it asks for (7.1), and each format of more than 2 channels it
+// and right. Tuned told stereo plays its effects but not its music: [Game.bg4] SPEAKERS = CABINET
+// (the default) gives it the speakers it asks for (7.1), and each format of more than 2 channels it
 // gives in a plain WAVEFORMATEX is given to DirectSound as a WAVEFORMATEXTENSIBLE, which it takes
-// whatever the PC's speakers and mixes down to them (this laptop, stereo: 6 and 8 channels plain
-// refused, DSERR_ALLOCATED for the primary buffer, E_INVALIDARG for the others; extensible taken
-// and played). STEREO: as before.
+// whatever the PC's speakers and mixes down to them (on stereo speakers, 6 and 8 channels plain are
+// refused, DSERR_ALLOCATED for the primary buffer, E_INVALIDARG for the others). STEREO: told
+// stereo, as the first edition.
 // ------------------------------------------------------------------------------
 
 static int g_bg4Cabinet71;    // Tuned, SPEAKERS = CABINET
@@ -628,10 +697,10 @@ static WlHook g_bg4Hooks[] = {
 // Chase H.Q. 2's 3D sound: each frame it moves the DirectSound 3D listener (deferred), then
 // commits the deferred settings; its sounds' places it gives at once, in the world's coordinates
 // (a race: some hundreds of units from the origin, their distances 5 to 50). Where DirectSound 3D
-// goes through the audio service for each buffer (this laptop's Windows 11: about 0.3 s to create a
-// 3D buffer, a second for a commit with the game's forty; 170 to 250 ms on a cabinet), the game
-// draws a frame a second: once a commit has taken more than 100 ms, the next ones are skipped. The
-// listener then stayed at the origin and every sound past its largest distance, far quieter (the
+// goes through the audio service for each buffer (Windows 11 on some PCs: about 0.3 s to create a
+// 3D buffer, 170 ms to a second for a commit with the game's forty), the game draws as little as a
+// frame a second: once a commit has taken more than 100 ms, the next ones are skipped. The
+// listener then stays at the origin and every sound past its largest distance, far quieter (the
 // effects barely heard, the voices lost). So the sounds are made head-relative: each place the
 // game gives (position, velocity) is turned into the listener's frame with the listener the game
 // last set (its position, velocity, orientation), whatever DirectSound has committed.
@@ -865,8 +934,8 @@ static HRESULT STDMETHODCALLTYPE hCreateSoundBuffer(IDirectSound *ds, LPCDSBUFFE
 }
 
 // Its volume: from its test menu's setting it sets its own volume by winmm (waveOutSetVolume or a
-// mixer's control), which Windows makes the game's volume in its mixer (10 % on a cabinet, set back
-// within seconds when put back to 100 %): with [Game.chasehq2] SOUND_VOLUME (percent, 0: the game's
+// mixer's control), which Windows makes the game's volume in its mixer (as low as 10 %, and set again
+// within seconds when changed there): with [Game.chasehq2] SOUND_VOLUME (percent, 0: the game's
 // own) its calls are answered done and left out, and the game's volume in Windows' mixer is that one
 static volatile LONG g_chq2Volume; // percent, 0: the game's
 
@@ -1014,16 +1083,9 @@ static WlHook g_chq2Hooks[] = {
 };
 
 // ------------------------------------------------------------------------------
-// Battle Gear 4's steering board on COM1 (as OpenParrot's TypeX2Generic.cpp gives it, GPL v3):
-// 2-byte commands, each answered by 2 bytes. 0x20 (reset) → A0 00, and the position is no longer
-// reported; 0x11 → the position, reported from then on for every command; 0x1F (motor off) → 1F 00
-// while it is not reported; any other command → 8C A0 while it is not. The position: the steering
-// 0..255 (left to right) as 1024..2044, big-endian (the car turns the way the wheel does, seen in a
-// race); Valve Limit R wants it the other way: its steering is (0x200 - the position's ten bits) * 64
-// (+0x1c3db), positive to the right as its keyboard's and its joystick's (+0x1b590). Its constant
-// torque (01) goes against that steering: above 0x80, to the left, when it is to the right.
-// 0x0D is the motor's torque, 0x80 none, above it pushing left (a centering spring against
-// the wheel turned right, seen in a race); the others set it up (logged).
+// Battle Gear 4's steering board on COM1 (as OpenParrot's TypeX2Generic.cpp gives it, GPL v3).
+// Valve Limit R reads the position the other way round from Battle Gear 4: its steering (+0x1c3db) is
+// positive to the right as its keyboard's and its joystick's (+0x1b590).
 // ------------------------------------------------------------------------------
 
 static CRITICAL_SECTION g_wheelLock;
@@ -1038,12 +1100,9 @@ static void wheel_answer(unsigned char a, unsigned char b)
     g_wheelOut[g_wheelCount++] = b;
 }
 
-// Valve Limit R drives the board as Battle Gear 3 does, the board making the forces from their
-// parameters (BackForceFeeder's DRIVEBOARD.md, Taito board): 01 a constant torque (0x80 none,
-// above to the left), 03 a spring, 05 and 06 a vibration's frequency (Hz) and amplitude; 02 and 04,
-// friction and damper, are left out (the wheel's speed is not known). Played at each command (the
-// game polls about 30 times a second). The spring's and the vibration's scales are guesses.
-// Battle Gear 4 streams its own torque (0x0D) instead.
+// Valve Limit R drives the board as Battle Gear 3 does, the board making the forces; Battle Gear 4
+// streams its own torque. Friction and damper are left out (the wheel's speed is not known here). The
+// spring's and the vibration's scales are guesses.
 static void vlr_effects(unsigned char cmd, unsigned char arg)
 {
     static int constant = 0x80, spring, sineHz, sineAmp;
@@ -1069,7 +1128,7 @@ static void wheel_command(unsigned char cmd, unsigned char arg)
         wl_log("steering board: command %02x %02x (steering %d)", cmd, arg, wl_input_get(&g_inputs[IN_STEERING]));
     seen[cmd] = 1;
     last[cmd] = arg;
-    if (cmd == 0x0D) // the motor's torque, 0x80 none
+    if (cmd == 0x0D)
         wl_ffb_set((arg - 0x80) / 127.0);
     if (g_vlimitr)
         vlr_effects(cmd, arg);
@@ -1148,9 +1207,10 @@ static void bg4_tick(void)
 }
 
 // Its options ([Game.bg4], the menu's "Options du jeu"): CABINET = PRO, the Professional
-// edition's cabinet (wide monitor, clutch, H shifter), its second I/O board on the bus. The game counts the boards at each start (+0x60cb37, +0x600d8c):
-// two, a "WIDE MONITOR & CLUTCH TYPE" cabinet (+0x50f464); after a change it rewrites its
-// config.bin and closes once. HOLD_GEAR: the gear stays engaged once the shifter leaves it
+// edition's cabinet (wide monitor, clutch, H shifter), its second I/O board on the bus. The game
+// counts the boards at each start (+0x60cb37, +0x600d8c): two, a "WIDE MONITOR & CLUTCH TYPE"
+// cabinet (+0x50f464); after a change it rewrites its config.bin and closes once. HOLD_GEAR: the
+// gear stays engaged once the shifter leaves it
 // (OpenParrot's "Hold Gear", TypeX2Generic.cpp, GPL v3: the neutral's store at +0x8adff taken
 // out), for shifters whose positions do not stay.
 
@@ -1159,7 +1219,7 @@ static void bg4_tick(void)
 // (+0x2800c0 to +0x280219): 0x6A (8 bytes, the tag chosen), 0x6B (the tag's 44 bytes read: a
 // space, the key's 7 characters, 0xFF, "W_OK" at the end), 0x6C (8 + 44 bytes written: taken),
 // 0x6D (status 0), 0x6E, 0x6F, 0x70 (the tag's serial, its last byte not 0). The key's 7 bytes
-// are read at each 0x6B from <game>\OpenParrot\KeyId.txt (its copy in the write folder first),
+// are read at each 0x6B from <game>\OpenParrot\KeyId.txt (else its copy in the write folder),
 // as TeknoParrotUI does, the file the NESYS Revival Project's KeyManager keeps; without one, a key
 // made as TeknoParrotUI makes it (two letters, T, four digits) is written there
 // [Game.bg4] KEY_ID, the key's 7 characters given in the game's options (in place of KeyId.txt):
@@ -1417,8 +1477,8 @@ static int bg4_key_reader(const unsigned char *p, int n, unsigned char *r, int *
 // to siru4cc.battlegear.net:80 (172.18.18.8, the arcade's NESYS router, its default), a name that
 // still resolves to 210.148.144.82, where nothing answers. [Game.bg4] NESYS_SERVER =
 // host[:port] (80 by default) sends each of them to that server, past the refusal of any address
-// off the PC (system.cpp) and the link's; 124.146.156.106 by default. OFF or empty: refused as before,
-// NESYS offline
+// off the PC (system.cpp) and the link's; 124.146.156.106 by default. OFF or empty: refused as any
+// other address, NESYS offline
 static int g_bg4NesysType; // NESYS_SERVER set: the NETWORK SETTING TYPE made 1 at each read of the settings (bg4_load)
 static void bg4_load_hook(void);
 
@@ -1543,8 +1603,8 @@ static void bg4_link(void)
 }
 
 // The Pro cabinet's settings and saves apart (WRITE_DIR\bg4pro): the game keeps its cabinet type
-// in its config.bin, rewrites it and closes when the boards it counts differ. Pro and Standard in
-// one folder (the same game.exe, CABINET apart), each start after a change of cabinet closed by
+// in its config.bin, rewrites it and closes when the boards it counts differ. With Pro and Standard in
+// one folder (the same game.exe, CABINET apart), each start after a change of cabinet would close by
 // itself 3.5 s in
 static const char *bg4_write_name(void)
 {
@@ -1989,8 +2049,8 @@ static int __cdecl d1gp_connect(void)
 // Its settings' read (d:\config00.bin, +0xa4120) and their factory values (+0xa3fa0, which its start
 // also sets when the file is not there: a new write folder): linked, CONNECTION METHOD (+0x5e of its
 // settings, 0 HOST, 1 CLIENT) is LINK's (cabinet 1 hosts) after each, and when Mode Select asks.
-// Mode Select offers LINK BATTLE only when the other cabinet says the other method (+0x8e6e0): both
-// HOST by default, it never did
+// Mode Select offers LINK BATTLE only when the other cabinet says the other method (+0x8e6e0): never
+// with the factory values, both HOST
 static void d1gp_method(void)
 {
     if (wl_link_count())
@@ -2039,8 +2099,14 @@ static int __cdecl d1gp_players(void)
     return r;
 }
 
+static void d1gp_direct_apply(const char *value)
+{
+    wl_ffb_direct(!_stricmp(value, "true"));
+}
+
 static void d1gp_settings(void)
 {
+    wl_ffb_direct(wl_game_option_bool("FFB_DIRECT"));
     if (!wl_link_settings(GetModuleHandleW(NULL)))
         return;
     static const unsigned char printWas[5] = {0xC3, 0xCC, 0xCC, 0xCC, 0xCC};
@@ -2067,9 +2133,9 @@ static void d1gp_settings(void)
     else
     {
         wl_patch_code((void *)0x484CB9, was, always, sizeof always, "linked: this cabinet is the client (CONNECTION METHOD = CLIENT)");
-        // Its Connect to the host it found failed in 47 ms (0x80158080) once DirectPlay had opened
-        // and closed its port 55555 twice: the client's own port left to
-        // DirectPlay (2302 and up, as its search had), its "port" not added (+0x84b6e: to +0x84bae)
+        // Its Connect to the host it found fails at once (0x80158080) when DirectPlay has already
+        // opened and closed its port 55555 twice: the client's own port left to DirectPlay (2302 and
+        // up, as its search has), its "port" not added (+0x84b6e: to +0x84bae)
         static const unsigned char portWas[5] = {0xA1, 0x00, 0xF6, 0x61, 0x00}, skip[2] = {0xEB, 0x3E};
         wl_patch_code((void *)0x484B6E, portWas, skip, sizeof skip, "linked: the client's own port left to DirectPlay");
     }
@@ -2258,9 +2324,13 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
     if (d1gp)
     {
         wl_vdinput_register(&g_d1gpWheel);
-        wl_game_use_options("link2");
+        wl_game_use_options("d1gp");
+        wl_game_option_hooks("FFB_DIRECT", d1gp_direct_apply, NULL);
         wl_game_on_settings(d1gp_settings);
         g_d1gp = 1;
+        wl_outputs_name_lamps(NULL, g_d1gpLampNames, 9);
+        wl_outputs_lamp_outputs(g_d1gpLampOutputs, 9);
+        analog_lamps_declare(g_d1gpAnalogLamps, 6, 0xFFFF);
         return 1;
     }
     if (wacky)
@@ -2295,6 +2365,9 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
         wl_game_use_options("wacky");
         wl_game_on_settings(wacky_settings);
         g_wacky = 1;
+        g_wackyLampNames[2] = g_wackyLampNames[3] = g_wackyLampNames[4] = g_wackyLampNames[9] = g_wackyLampNames[10] = wl_tr("Moteur du volant");
+        wl_outputs_name_lamps(NULL, g_wackyLampNames, 13);
+        wl_outputs_lamp_outputs(g_wackyLampOutputs, 13);
         wacky_fit_2d();
         return 1;
     }
@@ -2315,6 +2388,7 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
     // No menu bar on the window (its LoadMenu, Tuned +0x1f21b0, the first edition +0x1b8030,
     // returns at once: OpenParrot's "windowed off", TypeX2Generic.cpp, GPL v3)
     int tuned = bg4 == BG4_TUNED;
+    bg4_declare_outputs(tuned);
     static const unsigned char menuWas[3] = {0x0F, 0xB7, 0x44}, ret4[3] = {0xC2, 0x04, 0x00};
     wl_patch_code((void *)(ULONG_PTR)(tuned ? 0x5F21B0 : 0x5B8030), menuWas, ret4, 3, "no menu bar");
     // The intro, black and stuck without it: a field the game leaves unset is set to 1.0 where it
@@ -2330,15 +2404,16 @@ int wl_game_taito(const wchar_t *exePath, const char **name, const char **title)
         wl_patch_code((void *)(ULONG_PTR)(tuned ? 0x457F01 : 0x4471B5), storeWas, tuned ? toCaveTuned : toCaveFirst, 6, "intro fix, jump");
     // Tuned's music and effects on the right side 46 dB down: its master volume (+0x256e00, for
     // each of the mixer's first six buffers) goes to DirectSound as a pan, 5420 - 10000 x volume,
-    // -4580 at full volume (measured: STEREO's right side 45 dB down, CABINET's mixed down 10 dB
-    // down, here and on a cabinet). Given as 0, the middle (mov eax, 5420; sub eax, [ebp+0xc]
-    // to xor eax, eax); the volume was never applied
+    // -4580 at full volume (STEREO's right side 45 dB down, CABINET's mixed down 10 dB down). Given
+    // as 0, the middle (mov eax, 5420; sub eax, [ebp+0xc] to xor eax, eax); nothing is lost, the
+    // game applying it as a volume nowhere
     static const unsigned char panWas[8] = {0xB8, 0x2C, 0x15, 0x00, 0x00, 0x2B, 0x45, 0x0C};
     static const unsigned char panMiddle[8] = {0x31, 0xC0, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};
     if (tuned)
         wl_patch_code((void *)(ULONG_PTR)0x656E41, panWas, panMiddle, 8, "its volume given as a pan: the middle");
     wl_hooks_add(g_bg4Hooks, sizeof g_bg4Hooks / sizeof g_bg4Hooks[0]);
-    // The game takes the first DirectInput game controller, exclusively (vJoy on the test PC)
+    // The game takes the first DirectInput game controller, exclusively: the controls' own (vJoy...)
+    // would be taken from windowsloader
     wl_dinput_hide_controllers();
     InitializeCriticalSection(&g_wheelLock);
     wl_vdev_register(&g_wheel);

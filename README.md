@@ -131,13 +131,13 @@ reads (its `<short name>.ini` when it has one, else `windowsloader.ini`), "Sauve
 own `<short name>.ini`; controls and force feedback go to `controls.ini`, shared by all games. The controls
 page lists the keyboard and the controllers connected, each with "Lier": the Tab menu's own page (bind by
 pressing the key, button or axis, add, unbind, default, the live input values), written to `controls.ini` at
-once. The JOY numbers are the game's ([ControllerGUIDs] first, then Windows' order); a real IO4 board is
+once, in the game's own section (`[Driving.<short name>]`) for a key it has there. The JOY numbers are the game's ([ControllerGUIDs] first, then Windows' order); a real IO4 board is
 found by the game only. Every game's rows are listed there (the game's own table is only known once it
 runs). The bindings can also be typed in `controls.ini`'s syntax, written by "Sauvegarder". The live values
 of what the game gets, the boards' serial ports and the outputs list are only in the game's Tab menu.
 
-A right click on a game opens its menu: game settings, create a launch file (`<title>.bat` beside the
-launcher, which starts the game as the picker does), launch, open the game's folder, open its own
+A right click on a game opens its menu: game settings, create a launch file (`<title>.bat` beside
+`windowsloader.ini`, so in the write folder when there is one, which starts the game as the picker does), launch, open the game's folder, open its own
 `<short name>.ini` when there is one.
 
 "Afficher les jeux absents" above the list (`[Launcher] SHOW_MISSING_GAMES`) also lists the games

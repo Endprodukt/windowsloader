@@ -33,6 +33,7 @@ struct Pad
 
 static Pad g_pads[WL_CTL_MAX_PLAYERS];
 static wchar_t g_ini[MAX_PATH];
+static char g_game[64];
 static HWND g_window;
 static int g_open, g_readOnly, g_written;
 
@@ -82,10 +83,11 @@ static void open_pads(void)
     g_base.started = 0; // a capture going on notes the controllers again
 }
 
-void wl_pads_open(const wchar_t *ini, HWND window, int readOnly)
+void wl_pads_open(const wchar_t *ini, const char *game, HWND window, int readOnly)
 {
     wl_pads_close();
     wcsncpy_s(g_ini, MAX_PATH, ini, _TRUNCATE);
+    snprintf(g_game, sizeof g_game, "%s", game);
     g_window = window;
     g_readOnly = readOnly;
     // The picker in front reads them, as the game: its window has the focus anyway
@@ -143,6 +145,15 @@ void wl_pads_update(void)
     }
 }
 
+int wl_pads_buttons_held(void)
+{
+    for (int p = 0; p < WL_CTL_MAX_PLAYERS; p++)
+        for (int b = 0; g_pads[p].pad && b < SDL_GetNumJoystickButtons(g_pads[p].joy); b++)
+            if (SDL_GetJoystickButton(g_pads[p].joy, b))
+                return 1;
+    return 0;
+}
+
 int wl_pads_written(void)
 {
     int w = g_written;
@@ -153,6 +164,8 @@ int wl_pads_written(void)
 void wl_pads_key_down(WPARAM vk, LPARAM lp)
 {
     if (!g_capturing || g_captureDevice >= 0 || vk == VK_ESCAPE)
+        return;
+    if (lp & 0x40000000) // held since before (the Enter that pressed "Lier"), repeated by Windows
         return;
     // The left or right one, as the capture's polling names them
     int extended = (lp & 0x01000000) != 0;
@@ -204,6 +217,7 @@ int wl_controls_devices(WlControlDevice *out, int max)
 int wl_controls_rows(const char *section, WlControlRow *rows, int max)
 {
     int n = wl_ctl_read_rows(g_ini, section, rows, max);
+    wl_ctl_own_rows(g_ini, section, g_game, rows, n);
     wl_ctl_sort_rows(section, rows, n);
     return n;
 }
@@ -212,11 +226,8 @@ void wl_controls_set_row(const char *section, const char *key, const char *value
 {
     if (g_readOnly || !g_ini[0])
         return;
-    wchar_t ws[64], wk[96], wv[1024];
-    MultiByteToWideChar(CP_UTF8, 0, section, -1, ws, 64);
-    MultiByteToWideChar(CP_UTF8, 0, key, -1, wk, 96);
-    MultiByteToWideChar(CP_UTF8, 0, value, -1, wv, 1024);
-    if (WritePrivateProfileStringW(ws, wk, wv, g_ini))
+    int own;
+    if (wl_ctl_write_row(g_ini, section, g_game, key, value, &own))
         g_written = 1;
 }
 

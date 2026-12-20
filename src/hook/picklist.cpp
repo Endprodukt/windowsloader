@@ -68,7 +68,7 @@ static void keep_visible(Pick *p)
 
 static void move(Pick *p, int by)
 {
-    p->selected = (p->selected + by + p->count) % p->count;
+    p->selected = ((p->selected + by) % p->count + p->count) % p->count; // by: a page may be more than the list
     keep_visible(p);
 }
 

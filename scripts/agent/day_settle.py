@@ -102,7 +102,7 @@ with WLAgent(LAUNCHER, GAME, log=os.path.join(OUT, "settle.log"), extra_args=("-
         tap(game, "Accelerator", 0.4)
         time.sleep(2.5)
     time.sleep(10)  # the race loading, the rolling start
-    game.release()  # the steering is the real wheel's from now on
+    game.release()  # the steering goes back to the real wheel
     print("hands off the wheel", flush=True)
     game.set("Accelerator", 1)
     time.sleep(2)

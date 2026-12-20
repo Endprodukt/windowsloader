@@ -23,8 +23,8 @@ static const WlVirtualHid *g_device;
 
 #define QUEUE_MAX 32 // Windows' HID driver keeps this many input reports
 
-// The handles the game holds on the device: real event handles, so that whatever we do not
-// emulate (CloseHandle, WaitForSingleObject...) still sees a valid handle
+// The handles the game holds on the device: real event handles, so that whatever is not
+// emulated (CloseHandle, WaitForSingleObject...) still sees a valid handle
 static HANDLE g_handles[8];
 static SRWLOCK g_lock = SRWLOCK_INIT;
 
@@ -99,10 +99,10 @@ int wl_vhid_is_handle(HANDLE h)
     return found;
 }
 
-// The overlapped reads in flight (pendingReads): answered ERROR_IO_PENDING and done by a thread
-// of ours after the board's period, as a device's are; their buffer and OVERLAPPED are the game's
-// until then. A game that reads until a read is left pending (an ALLS's amdaemon empties the
-// board's queue so) needs them so.
+// The overlapped reads in flight (pendingReads): answered ERROR_IO_PENDING and done by
+// pending_thread after the board's period, as a device's are; the game keeps their buffer and
+// OVERLAPPED valid until then. A game that reads until a read is left pending (an ALLS's amdaemon
+// empties the board's queue so) needs them so.
 #define PENDING_READS 8
 #define STATUS_PENDING_ 0x103
 #define STATUS_CANCELLED_ 0xC0000120

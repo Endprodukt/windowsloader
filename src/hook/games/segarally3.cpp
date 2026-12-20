@@ -20,8 +20,8 @@
 //   byte 1      steering, against [CalibrationData] SteeringLeft..SteeringRight of ShellData.ini
 //   byte 3, 4   the pedals, against BrakeUp..BrakeDown and AccelUp..AccelDown
 //   bytes 6-8   24 switches, bit 0 of byte 6 first (the game's buttons 18 to 41): bit 0 Start,
-//               1 view change, 2 handbrake, 3 gear up, 4 gear down (seen in the game); 5 to 7
-//               do nothing in a race, the others nothing on the title screen (not tried in a race)
+//               1 view change, 2 handbrake, 3 gear up, 4 gear down; 5 to 7 do nothing in a race,
+//               the others nothing on the title screen (their effect in a race is not known)
 // Nothing is written back to the board. The serial ports COM1 and COM2 (38400 8E1, +0x22ded0)
 // are only opened with the motion base ([gamesettings] MotionBaseOK=1 of ShellData.ini).
 //
@@ -123,9 +123,8 @@ static const WlVirtualHid g_board = {
     fill_input,
 };
 
-// Port 0x1020 back to the force -1..1, > 0 pushing left. Bit 4 pushes the wheel to the right:
-// measured with scripts/agent/sr3_ffb.py, the wheel held right gets bit 4 clear, the centring
-// force pushing it back to the left.
+// Port 0x1020 back to the force -1..1, > 0 pushing left. Bit 4 pushes the wheel to the right: held
+// right, the wheel gets bit 4 clear, the centring force pushing it back to the left.
 #define FFB_PORT 0x1020
 #define FFB_SIGN -1.0
 
@@ -144,8 +143,8 @@ static void port_write(unsigned short port, unsigned short value)
 // it reads its own: [Graphics] HorizontalResolution / VerticalResolution of Rally\config.ini.
 // The cabinet's number: [Network] CabinetID, which Rally.exe reads in its own Rally\config.ini
 // (+0x252dd7: GetPrivateProfileString("Network", "CabinetID", "1", .., "./config.ini")), not in
-// ShellData.ini ("For Link play: must be on same LAN and change CabinetID to 1..4"), which
-// windowsloader answered alone until 3 December 2026 (each cabinet's own config.ini was taken).
+// ShellData.ini, though that file's comment says so ("For Link play: must be on same LAN and change
+// CabinetID to 1..4"): answered in both.
 // Linked, its number in the link (LINK = AUTO: the one it chose); alone, 1: the lowest number hosts
 // at once (+0x2598d0), the others wait (number + 3) s for a session of a lower number (+0x259bf3)
 // and join only those (+0x259540). Enabled, linked, in either file
@@ -178,13 +177,14 @@ static int ini_override(const char *file, const char *section, const char *key, 
 
 // The analogue ranges follow the calibration the game itself reads, so the full travel of a
 // controller covers what it expects: [CalibrationData] of Rally\config.ini, 0 to 255 for the keys
-// missing there (the game's own defaults). Not ShellData\ShellData.ini's: a copy whose ShellData
-// says 39..211 and whose config.ini has none had its brake held at 16 % at rest (42 of 255), the
-// accelerator doing nothing and the brake reversing (a cabinet, 1 December 2026)
+// missing there (the game's own defaults). Not ShellData\ShellData.ini's: with its 39..211 and no
+// key in config.ini, the game has the brake held at 16 % at rest (42 of 255), the accelerator does
+// nothing and the brake reverses
 static void read_calibration(const wchar_t *gameDir)
 {
-    wchar_t ini[MAX_PATH];
-    swprintf(ini, MAX_PATH, L"%sconfig.ini", gameDir);
+    wchar_t first[MAX_PATH], buf[MAX_PATH * 2];
+    swprintf(first, MAX_PATH, L"%sconfig.ini", gameDir);
+    const wchar_t *ini = wl_files_read_path(first, buf, MAX_PATH * 2); // the write folder's, as the game's own reading
     g_inputs[IN_STEERING].rawLow = g_inputs[IN_ACCEL].rawLow = g_inputs[IN_BRAKE].rawLow = 0;
     g_inputs[IN_STEERING].rawHigh = g_inputs[IN_ACCEL].rawHigh = g_inputs[IN_BRAKE].rawHigh = 255;
     struct
@@ -246,7 +246,7 @@ enum
 static const struct
 {
     const char *lang;   // its name on the page (Sega Rally 3's texts)
-    int sr3;            // the Sega Rally 3 track standing for it: its card, its time limits
+    int sr3;            // the Sega Rally 3 track standing for it: its time limits
     unsigned surface;   // the cars' texture pack
     const char *events; // its audio events
     int own;            // Sega Rally 3's own track of that environment on the list (-1 none)
@@ -293,15 +293,15 @@ static volatile LONG g_dbDone;
 // The page's entries: their name, the id whose card they show, the environment or track they are
 static struct
 {
-    const char *lang; // its name's text id (the game's, or one of ours, WL_REVO_...)
+    const char *lang; // its name's text id (the game's, or one of windowsloader's, WL_REVO_...)
     int card, value;
     const char *help; // the game's text id whose help it shows
 } g_items[REVO_MAX + ENV_COUNT];
 static int g_itemCount;
 static volatile LONG g_pass; // 0: the environments, 1: an environment's tracks, 2: the championships
 static int g_env;
-static volatile LONG g_menuActive; // the page's list is ours
-static volatile LONG g_champPage; // the championships' list shown (state 3 to our page, then 4)
+static volatile LONG g_menuActive; // the page's list is windowsloader's
+static volatile LONG g_champPage; // the championships' list shown (state 3 to the track page, then 4)
 
 static void revo_champs(void);
 
@@ -315,7 +315,7 @@ static int all_zero(const unsigned char *p, size_t n)
 
 // A difficulty's times (0x74 bytes, dwords): the laps' count, then 7 a lap: its number, the seconds
 // at its start, then those added at its checkpoints 1 to 5 (0 past the track's last). A Revo track
-// has its own checkpoints, often more than its model's: one past the model's added nothing, the
+// has its own checkpoints, often more than its model's: one past the model's would add nothing, the
 // time over before the lap's end (Safari's championship on Canyon4's). Those 0 after the lap's
 // last given are given the mean of its checkpoints; a lap with none given is left. The laps filled
 static int fill_checkpoints(unsigned char *node)
@@ -410,7 +410,7 @@ static int revo_database(void)
         n[2] = g_envs[e].surface;
         n[3] = 1; // hidden: the game's own lists leave it out
         n[4] = fifty;
-        n[5] = (unsigned)g_envs[e].lang; // the environment's: a text id of ours here stops the race's loading (read as a hash)
+        n[5] = (unsigned)g_envs[e].lang; // the environment's: a WL_REVO_ text id here stops the race's loading (read as a hash)
         n[6] = (unsigned)g_revo[i].base;
         n[7] = (unsigned)g_envs[e].events;
         strncpy_s((char *)(n + 8), 20, g_envs[e].lang, _TRUNCATE);
@@ -428,7 +428,7 @@ static int revo_database(void)
 
 // The names: Revo's own are in its language files (encoded, not read); the environment's name in the
 // game's language (its text id's) and the route's number instead (Alpine 6 for alpine6), Arctic and
-// Safari in English (the game has no text for them). Our text ids (WL_REVO_...) are answered by the
+// Safari in English (the game has no text for them). The WL_REVO_... text ids are answered by the
 // language's text lookup (its method 4, +0x1bb2d0: the text id -> its text, NULL when unknown)
 static const char *const g_envTextIds[ENV_COUNT] = {NULL, NULL, NULL, NULL, "WL_REVO_ENV_SAFARI", "WL_REVO_ENV_ARCTIC"};
 static const wchar_t *const g_envEnglish[ENV_COUNT] = {L"Tropical", L"Canyon", L"Alpine", L"Lakeside", L"Safari", L"Arctic"};
@@ -437,7 +437,7 @@ typedef const wchar_t *(__fastcall *TextFn)(void *language, void *, const char *
 static TextFn g_textOriginal;
 
 // Its method 5 (+0x1b9570: a text by its id's hash, from method 3, +0x1bb2a0; NULL for a hash it does
-// not know) is the one the menu and the race's loading use: our ids' hashes answered there too (an
+// not know) is the one the menu and the race's loading use: the WL_REVO_ ids' hashes answered there too (an
 // unknown one leaves the race's loading waiting)
 static const wchar_t *__fastcall revo_text(void *language, void *edx, const char *id);
 typedef unsigned(__fastcall *HashFn)(void *language, void *, const char *id);
@@ -541,9 +541,9 @@ static const wchar_t *__fastcall revo_text(void *language, void *edx, const char
     return g_textOriginal(language, edx, id);
 }
 
-// One card per node: two entries of the same node stop the menu when it makes its cards (seen with
-// Alpine4 for Alpine and Arctic): an environment of Sega Rally 3's own shows its track's card, the
-// others the card of their first Revo track (none drawn) or of the Sega Rally 3 track standing for them
+// One card per node: two entries of the same node stop the menu when it makes its cards (Alpine4 for
+// Alpine and Arctic): an environment of Sega Rally 3's own shows its track's card, the others the
+// card of their first Revo track
 static void revo_env_items(void)
 {
     g_itemCount = 0;
@@ -630,11 +630,11 @@ static const void *lang_help(const char *lang)
 // The cards: their pictures are textures named TRACKSLIDE_<base name in capitals> (+0x228f60);
 // Sega Rally 3's tracks' in arcade pack1 resources, Revo's (all 24) in frontend track cards, the
 // same file as Revo's, which the game never loads. The game's resource manager holds 16 libraries
-// (+0x14b310 refuses more): that pack loaded with the menu's (+0x247189) left the championship's race
+// (+0x14b310 refuses more): that pack loaded with the menu's (+0x247189) leaves the championship's race
 // loading forever. So it is loaded only while Quick Race's track select is shown (+0x245840, the
 // menu's packs' loader, with a flag of its own, 7) and released when the choice is made (+0x231c20
 // releases a flag's packs), the cards' pictures taken off it first. The cards are made once, with
-// the menu (+0x22d1c0, one per entry, +0x22aa30 giving each its picture); ours noted there, in
+// the menu (+0x22d1c0, one per entry, +0x22aa30 giving each its picture): noted there, in
 // order, and given the pictures of the list shown when it changes (+0x2271c0)
 #define CARDS_FLAG 7
 static void *g_cardOriginal;
@@ -727,12 +727,10 @@ static void call_fill(void *selector)
 
 static void __cdecl fill_list(void *selector, void *caller)
 {
-    // The menu's cards are made once, when the menu is (+0x22d710), one per entry of this list: the
-    // environments' then, at least as many as an environment's tracks
-    // A selection left half way (linked: back to the lobby from a track select, the other cabinet
-    // gone) left an environment's tracks listed, 1 for Lakeside: the menu made again then had 1 card,
-    // and the next environments' page (6) went past it (+0x228ea9). The menu's new
-    // cards always from the longest lists, the cards pack of the last page released (its cards gone)
+    // The menu's cards are made once, when the menu is (+0x22d710), one per entry of this list, and a
+    // longer list shown later goes past them (+0x228ea9): the longest one is given then, whatever the
+    // last page listed (linked, a track select left half way, the other cabinet gone, leaves an
+    // environment's tracks: 1 for Lakeside). The last page's cards pack is released, its cards gone
     int making = caller == VA(0x62d22a);
     if (making)
     {
@@ -859,7 +857,7 @@ static void champ_apply(int k)
 // sorted down), each list completed 150 segments apart when the track has fewer than 5. A Revo
 // track has none, and that completion starts at the count less one, unsigned: from 0 nothing is
 // written, the 10 places left as the stack had them (the cars' laps counted from them, +0x1a9f00,
-// then read past their tables, +0x1ac4a5). Ours: the lists the game left empty filled the same
+// then read past their tables, +0x1ac4a5). The lists the game leaves empty are filled the same
 // way, 150, 300... segments ahead and behind (a track with points of its own unchanged: the
 // game writes all 5 places then)
 typedef void(__stdcall *StartsFn)(int *ahead, int *behind);
@@ -887,7 +885,7 @@ static void __stdcall champ_starts(int *ahead, int *behind)
 typedef int(__cdecl *StateFn)(int *machine);
 static StateFn g_state3, g_state9, g_state10;
 
-// State 3 waits for the championship's gearbox, then (4) the race: our page first, the championships'
+// State 3 waits for the championship's gearbox, then (4) the race: the track page first, with the championships'
 // list, when there are Revo ones (else the game's stages back)
 static int __cdecl state3(int *machine)
 {
@@ -986,7 +984,7 @@ static int __cdecl state10(int *machine)
 // on its stack, +0x28 + 8 n, n < [+0x10], kept when their +0x2d8/+0x2dc are [+0x20]/[+0x24]),
 // each car's track at +0x2e8 (sent by its cabinet as an id, +0x1afd80); the game's counts only
 // Tropical4, Canyon4 and Alpine4 (by name), the most voted, Tropical4 first on a tie, then Canyon4,
-// Tropical4 without a vote. Ours at its end (+0x24efca, its result in eax), when a Revo track is
+// Tropical4 without a vote. link_vote at its end (+0x24efca, its result in eax), when a Revo track is
 // among the choices: every track counted by its id, the most voted, on a tie the game's order then
 // the lowest id (the same on every cabinet, as their data); Sega Rally 3's tracks only: the game's
 // result, unchanged; no vote: the track chosen here when it is a Revo one (alone), else the game's
@@ -1084,8 +1082,8 @@ __declspec(naked) static void vote_hook(void)
 // The tracks' unlock flags: 6 words, one per track of the database's list (+0x28 of the player's
 // state), set by +0x195130 (the track's id on the stack, the state in edi) for every node of the
 // list (+0x1952a0, +0x195720) and read by +0x1950b0 (the id in edx): for the Revo tracks, past the 6,
-// they wrote over what follows (the number of cars, 22 in the championship: its race's loading then
-// waited forever). A Revo track's: nothing written, always available
+// they would write over what follows (the number of cars, 22 in the championship: its race's loading
+// then waits forever). A Revo track's: nothing written, always available
 static void *g_unlockSetOriginal, *g_unlockGetOriginal;
 
 __declspec(naked) static void unlock_set_hook(void)
@@ -1158,6 +1156,8 @@ static void revo_setup(const wchar_t *gameDir)
     }
     char folder[MAX_PATH * 2];
     WideCharToMultiByte(CP_UTF8, 0, full, -1, folder, sizeof folder, NULL, NULL);
+    char folderA[MAX_PATH * 2]; // the redirections' paths are the ANSI code page's
+    WideCharToMultiByte(CP_ACP, 0, full, -1, folderA, sizeof folderA, NULL, NULL);
     int perEnv[ENV_COUNT] = {0};
     for (int i = 0; i < REVO_MAX; i++)
     {
@@ -1167,7 +1167,7 @@ static void revo_setup(const wchar_t *gameDir)
             continue;
         char from[MAX_PATH], to[MAX_PATH * 2];
         snprintf(from, sizeof from, ".\\main_release\\tracks\\%s\\", g_revoTracks[i].base);
-        snprintf(to, sizeof to, "%s\\Main_release\\tracks\\%s\\", folder, g_revoTracks[i].base);
+        snprintf(to, sizeof to, "%s\\Main_release\\tracks\\%s\\", folderA, g_revoTracks[i].base);
         wl_files_redirect_prefix(from, to);
         g_revo[g_revoCount].base = g_revoTracks[i].base;
         snprintf(g_revo[g_revoCount].text, sizeof g_revo[0].text, "WL_REVO_%s", g_revoTracks[i].base);
@@ -1186,7 +1186,7 @@ static void revo_setup(const wchar_t *gameDir)
            perEnv[ENV_TROPICAL], perEnv[ENV_CANYON], perEnv[ENV_ALPINE], perEnv[ENV_LAKESIDE], perEnv[ENV_SAFARI], perEnv[ENV_ARCTIC], g_revoMask);
     // The network id (Demonware's title id, +0x197de0: 1 at +0x30caa4, else NetworkTitleID.txt, + 1000
     // for a twin cabinet; the game info screen's "NETWORK ID"): the local network's sessions of
-    // another id are not listed (+0x2655xx, "discovery/gameinfo"). Ours from the Revo tracks found:
+    // another id are not listed (+0x2655xx, "discovery/gameinfo"). Made here from the Revo tracks found:
     // a cabinet links only with those that have the same ones (the tracks sent by their ids), never
     // with Sega Rally 3 alone or another list
     {
@@ -1778,6 +1778,11 @@ static void damper_apply(const char *value)
 
 static void sr3_settings(void)
 {
+    static int calibrated; // once the write folder is known; the settings may be read again (the menu's saving)
+    if (!calibrated++)
+    {
+        read_calibration(g_gameDir);
+    }
     wl_link_settings(GetModuleHandleW(NULL));
     char v[16];
     wl_game_option("FFB_DAMPER", v, sizeof v);
@@ -1825,7 +1830,6 @@ int wl_game_segarally3(const wchar_t *exePath)
     coin->rawLow = 0;
     coin->rawHigh = 1;
     coin->rawRest = 0;
-    read_calibration(dir);
     wl_inputs_set_table(g_inputs, IN_COUNT);
     wl_vhid_register(&g_board);
     wl_ioports_set_writer(port_write);
@@ -1835,8 +1839,8 @@ int wl_game_segarally3(const wchar_t *exePath)
     wl_files_set_ini_override(ini_override);
     wl_display_set_internal_supported(1);
     // Its window procedure (+0x158770) pauses the game on WM_ACTIVATEAPP (inactive): another program's
-    // window in front (another emulator's, the desktop's) froze a race or its loading until the game's
-    // was clicked; [Display] KEEP_ACTIVE (true by default, display.cpp) keeps that message from it
+    // window in front (another emulator's, the desktop's) freezes a race or its loading until the game's
+    // is clicked; [Display] KEEP_ACTIVE (true by default, display.cpp) keeps that message from it
     wl_game_use_options("segarally3");
     wl_game_option_hooks("CHASE_CAM", chase_apply, NULL);
     wl_game_option_hooks("HIDDEN_CAMERAS", hidden_apply, NULL);

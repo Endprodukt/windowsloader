@@ -27,16 +27,57 @@ struct WlVirtualJoystick
     unsigned short vid, pid; // for DIPROP_VIDPID and the product GUID
     int buttons;             // up to 32
     // The state now: axes X, Y, Z, Rx, Ry, Rz in 0..65535 (scaled to the range the game sets),
-    // buttons 0 or 1
+    // buttons 0 or 1. With ffb, asked by the controls thread too
     void (*fill)(unsigned short axes[WL_VDINPUT_AXES], unsigned char *buttons);
     // 1: a force feedback wheel (X its steering, low values to the left): the effects the game
-    // creates on it are played as windowsloader's force (wl_ffb_set)
+    // creates on it are played as windowsloader's force (wl_ffb_set_parts), or by the player's wheel
+    // itself (ffbdirect.h)
     int ffb;
 };
 
 void wl_vdinput_register(const WlVirtualJoystick *joy);
 int wl_vdinput_active(void);
 int wl_vdinput_ffb(void); // the joystick is a force feedback wheel
+void wl_vdinput_tick(int paused); // from the controls thread: the force of the game's effects now
+
+// The game's effects as it describes them, for a wheel that plays them by itself
+enum
+{
+    WL_PLAYED_CONSTANT,
+    WL_PLAYED_RAMP,
+    WL_PLAYED_SQUARE,
+    WL_PLAYED_SINE,
+    WL_PLAYED_TRIANGLE,
+    WL_PLAYED_SAWTOOTH_UP,
+    WL_PLAYED_SAWTOOTH_DOWN,
+    WL_PLAYED_SPRING,
+    WL_PLAYED_DAMPER,
+    WL_PLAYED_INERTIA,
+    WL_PLAYED_FRICTION
+};
+
+struct WlPlayedEffect
+{
+    unsigned id; // never given twice
+    int kind;
+    const char *name;
+    unsigned starts;   // how many times the game started it
+    int playing, over; // started and not stopped by the game; its duration past
+    unsigned durationMs, iterations; // INFINITE possible
+    unsigned delayMs;                // from its start by the game to its force
+    double gain;                     // 0 to 1, for all its levels
+    // The way a constant, a ramp or a periodic force pushes: 1 right, -1 left, 0 neither. Apart from its
+    // levels, -1 to 1: a shock of level 0 is all in its envelope, which has no sign
+    int push;
+    double level, levelEnd, offset; // a constant's, a wave's, a ramp's start; a ramp's end; a wave's middle
+    int phase, periodMs;            // a wave's, hundredths of a degree
+    double attackLevel, fadeLevel;  // 0 to 1, the envelope (both times 0: none)
+    unsigned attackMs, fadeMs;
+    // The conditions, the wheel's half travel 1, > 0 its right
+    double centre, deadBand, rightCoefficient, leftCoefficient, rightMost, leftMost;
+};
+
+int wl_vdinput_effects(WlPlayedEffect *out, int most);
 
 // For dinputhook.cpp
 #ifdef DIRECTINPUT_VERSION

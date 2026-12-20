@@ -33,7 +33,7 @@
 //   UsbIO_SetPWMLightStatu(s)  the 6 PWM lights' brightness, s[0]..s[5] (0..255): pwm0..pwm5
 // The seat's shakes, the road and the collisions are logged only. usb_cam.dll (a camera
 // taking the players' pictures) is answered "not connected": the PC's own camera is never opened.
-// Which button is which is still to be seen in the game's test menu ("Button Testing").
+// Of the buttons, only Start's role is known: the actions of the others are guesses.
 
 #include <windows.h>
 #include <stdarg.h>
@@ -304,6 +304,10 @@ static void __cdecl io_SetRoadType(int type)
 }
 
 #define SR_LAMPS 6
+// As its Light Testing page lights them, on a picture of the cabinet (no names there): lamp4 and lamp3
+// are two round ones side by side at the panel's left, the left one first; lamp5 lights nothing in it;
+// pwm1 the large chevrons, pwm3 the small ones
+static const char *const g_lampOutputs[SR_LAMPS] = {"LampTop", NULL, "LampPanel"};
 static int g_pwmValue = -1; // pwm0's number in the network outputs
 
 static void __cdecl io_SetLedLightStatu(void *data)
@@ -364,9 +368,9 @@ static int __cdecl cam_QueryData(void *a, void *b, void *c)
 }
 
 // NetDbSync.dll: the game's records (track records, incomes, selections) kept on Wahlap's servers
-// (netdbsync.xml: srg-s1.wahlap.hk:7001); trying them, the game stood still before its first frame.
-// Offline here: each task fails at once (BeginTask other than 0, NetDbGetError 2), as the game
-// already takes it ("ReadTrackRecord Error: 2"). All cdecl: the caller pops the arguments.
+// (netdbsync.xml: srg-s1.wahlap.hk:7001); trying them, the game stands still before its first frame.
+// Answered offline: each task fails at once (BeginTask other than 0, NetDbGetError 2), which the
+// game takes ("ReadTrackRecord Error: 2"). All cdecl: the caller pops the arguments.
 static int __cdecl db_Init(int flag)
 {
     wl_log("storm racer: the network database (NetDbSync.dll) answered offline");
@@ -467,7 +471,7 @@ static const struct
 
 // The game's console (racing.exe is a console program; windowsloader gives it NUL): what it prints
 // in the log; its failed checks (+0x4c0000) print a message on stderr and ask "c: continue s: stack
-// a: abort i: ignore" with _getch, the main thread waiting: answered c
+// a: abort i: ignore" with _getch, the main thread waiting: answered c.
 // Some of its lines are given an argument that is not what the format says (a %s of 2, after a
 // video): formatted under a guard, the format itself kept when that fails
 static void format_line(char *line, size_t size, const char *format, va_list args)
@@ -578,7 +582,7 @@ static PVOID WINAPI video_open(PVOID stream, LPBITMAPINFOHEADER wanted)
 
 static int black_frames(PVOID frames)
 {
-    // Ours are calloc'd: a BITMAPINFOHEADER at their start (Windows' are a COM object)
+    // windowsloader's are calloc'd: a BITMAPINFOHEADER at their start (Windows' are a COM object)
     return frames && ((BlackFrames *)frames)->header.biSize == sizeof(BITMAPINFOHEADER) && ((BlackFrames *)frames)->header.biBitCount == 32 &&
            ((BlackFrames *)frames)->header.biPlanes == 1;
 }
@@ -598,8 +602,8 @@ static HRESULT WINAPI video_close(PVOID frames)
 
 // The race's checkpoint signs on the HUD (+0x1bb20, stdcall, the HUD first): this executable looks
 // for "checkPoint", "finishPoint" and "checkPole" in the "hud" menu (+0x416a94), which this copy's
-// ui/hud_en.urc and hud2_en.urc do not have (older than the executable); then the race's start
-// read a null element (+0x1bf77). Without them, no signs
+// ui/hud_en.urc and hud2_en.urc do not have (older than the executable); the race's start then
+// reads a null element (+0x1bf77). Without them, no signs
 static void(__stdcall *oCheckpointHud)(unsigned char *hud, int a, int b, int c, int d, int e);
 static void __stdcall checkpoint_hud(unsigned char *hud, int a, int b, int c, int d, int e)
 {
@@ -648,6 +652,7 @@ int wl_game_stormracer(const wchar_t *exePath, const char **name, const char **t
     wl_game_set_boards("Controls on USB I/O board (through usb_io.dll)", "Motor board: the same board (position servo: strength and window)");
     wl_inputs_set_table(g_inputs, IN_COUNT);
     wl_outputs_name_lamps(WL_N("la carte USB d'E/S, UsbIO_SetLedLightStatu (usb_io.dll)"), NULL, SR_LAMPS);
+    wl_outputs_lamp_outputs(g_lampOutputs, SR_LAMPS);
     for (int i = 0; i < SR_LAMPS; i++)
     {
         char value[16], about[128];
@@ -674,18 +679,17 @@ int wl_game_stormracer(const wchar_t *exePath, const char **name, const char **t
     if (!memcmp((unsigned char *)exe + 0x1BB20, hudWas, sizeof hudWas))
         wl_hook_code((unsigned char *)exe + 0x1BB20, (void *)checkpoint_hud, (void **)&oCheckpointHud, "the HUD's checkpoint signs (racing.exe+0x1bb20)");
     // Its scene's render target and depth buffer are asked multisampled, 4 samples at quality 2
-    // (CreateRenderTarget +0xa7412, CreateDepthStencilSurface +0xa7448): refused here
-    // (D3DERR_INVALIDCALL, "dx9SurfaceCreate: Error"), then a null pointer. Without multisampling,
-    // as TeknoParrot's "Disable MSAA"
+    // (CreateRenderTarget +0xa7412, CreateDepthStencilSurface +0xa7448): a graphics driver without
+    // that quality refuses them (D3DERR_INVALIDCALL, "dx9SurfaceCreate: Error") and the game then
+    // uses a null pointer. Without multisampling, as TeknoParrot's "Disable MSAA"
     static const unsigned char msaa[4] = {0x6A, 0x02, 0x6A, 0x04}, none[4] = {0x6A, 0x00, 0x6A, 0x00};
     unsigned char *code = (unsigned char *)exe; // relocatable: the offsets from its base
     wl_patch_code(code + 0xA7412, msaa, none, 4, "no multisampling (render target)");
     wl_patch_code(code + 0xA7448, msaa, none, 4, "no multisampling (depth buffer)");
     wl_log("storm racer: %d of %d functions of usb_io.dll, usb_cam.dll, NetDbSync.dll and the console given by windowsloader", n, (int)(sizeof g_io / sizeof g_io[0]));
     wl_game_use_options("srg");
-    // On a screen of 1920x240 (a cabinet's CRT in super resolution) its race ran at 8 to 12 frames/s,
-    // a track texture loaded each frame; told 1360x768 (its own size), 60 (vscreen.h; checked on a
-    // cabinet with VIRTUAL_DISPLAY = 1360x768 by hand)
+    // On a screen of 1920x240 (a cabinet's CRT in super resolution) its race runs at 8 to 12 frames/s,
+    // a track texture loaded each frame; told 1360x768 (its own size), at 60 (vscreen.h)
     wl_vscreen_minimum(1360, 768);
     wl_game_on_settings(settings);
     return 1;

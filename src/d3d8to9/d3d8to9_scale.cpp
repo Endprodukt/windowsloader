@@ -70,6 +70,30 @@ void wl_d3d8_render_scale(int gameW, int gameH, int width, int height, int (*rac
 		wl_log("d3d8to9: render scale: the game's %dx%d drawn at %ux%u", gameW, gameH, w, h);
 }
 
+static bool g_fixes;
+
+void wl_d3d8_picture_fixes(void)
+{
+	g_fixes = true;
+}
+
+bool wl_rs_fixes()
+{
+	return g_fixes;
+}
+
+// Its 2D is placed by shaders assembled by D3DX (make_program): without it, it would stay at the
+// game's coordinates in a larger picture
+void wl_rs_no_d3dx()
+{
+	if (!g_w)
+		return;
+	wl_log("d3d8to9: render scale: d3dx9_43.dll missing: the game drawn at its own %ux%u, no %ux%u nor wide screen "
+	       "(install the DirectX End-User Runtimes of June 2010)", g_gameW, g_gameH, g_w, g_h);
+	g_w = g_h = 0;
+	g_race = nullptr;
+}
+
 bool wl_rs_active()
 {
 	return g_w != 0;

@@ -36,8 +36,9 @@
 //                          (0..1), centre (the spring's centre, -1..1, > 0 to the left)
 //   ffb's lines and tel's keys are linuxloader's: a change under 0.0005 is not a line.
 //   tel [KEY,KEY...]       one JSON line, linuxloader's telemetry: frame, fps (since the previous
-//                          tel at least 250 ms before, whatever its keys), game (short name), title, switches, analog and coins (null: the JVS
-//                          board's own, linuxloader's), inputs ({"NAME": RAW...}, as get),
+//                          tel at least 250 ms before, whatever its keys), game (short name),
+//                          title, switches, analog and coins (null: the JVS board's own,
+//                          linuxloader's), inputs ({"NAME": RAW...}, as get),
 //                          ffb ({"constant", "selfcenter", "damper", "vibrate", "centre"}: constant is
 //                          the force played as a constant one, a game's own spring or sine made of
 //                          forces included), outputs

@@ -73,7 +73,7 @@ static void round_flips(int k, int flip[4])
     }
 }
 
-// Undoes rounds k down to 2 (k counts down as the game's rounds do); returns 1 with the
+// Undoes the game's rounds from k = round up to 13 (its k counts down to 2); returns 1 with the
 // state before them. A round has 0, 1 or 2 states before it: the top bit of byte 0 is unknown.
 static int undo_rounds(const unsigned char n[4], int round, unsigned char out[4])
 {

@@ -313,7 +313,8 @@ cabinets.
 | `LINK` | addresses, `AUTO` or `OFF` (empty) | Outside the options page: the cabinets' addresses, the same list on each. Empty: alone. |
 | `LINK_WAIT`, `LINK_NET` | ms (2500), address prefix (empty) | Outside the options page, for `LINK = AUTO`: the time it listens, the network card to use. |
 
-The render size follows `[Display] WIDTH` / `HEIGHT`.
+The render size follows `[Display] WIDTH` / `HEIGHT`: 640x480, 800x600, 1024x768 or 1280x1024; the game takes any
+other as 1600x1200.
 
 **Controls**:
 
@@ -457,7 +458,7 @@ Read from an emulated DirectInput joystick named "SEGA IO Controller", after the
 `sega_controller.xml`; it is also shown as a HID device, without which the game drops it. The ranges come
 from `[CalibrationData]` of `ShellData\ShellData.ini`. No gear, pause, replay or look-back button. The Sega
 shell's messages (TCP 127.0.0.1:18888) are answered by windowsloader, which announces one credit in free
-play.
+play. `[Audio] AttractMusic` of that file above 3, left by a later shell, is read as 2: the game crashed on it.
 
 **Force feedback**: computed by the game. It is made for a heavy wheel: at full scale and without damper, a quick wheel
 swings by itself. `FFB_STRENGTH` and `FFB_DAMPER` adjust it.
@@ -485,7 +486,7 @@ Online: none.
 ### Sonic & Sega All-Stars Racing (`ssasr`)
 
 Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x720. Service menu:
-`gametest.exe`, started separately. Plays; raced alone, and linked with two real cabinets.
+`gametest.exe`, opened by the Test button. Plays; raced alone, and linked with two real cabinets.
 
 **Native resolution**: 1280x720.
 
@@ -495,7 +496,7 @@ Sega RingWide, 2011, 32 bits, Direct3D 9, `game.exe` (CRC32 `CEDBD852`), 1280x72
 |---|---|---|
 | `FREE_PLAY` | true, false (true) | Free play; false: one game a coin |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `CABINET` | 0 to 8 (0) | Number in the link; 0: from the PC's address in `LINK` |
 | `VIRTUAL_DISPLAY` | `AUTO`, `<width>x<height>`, `OFF` (`AUTO`) | Screen size told to the game; `AUTO`: 1280x720 when the real screen is smaller |
 | `LINK` | empty, `AUTO`, addresses (empty) | The linked PCs, cabinet 1 first; in the file, not in the menu's table |
@@ -526,17 +527,20 @@ strength.
   each cabinet to join the race. Raced with two real cabinets.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps`, not named.
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps` and `RawLamps1`, with the
+names of `gametest.exe`'s OUTPUT TEST: `LampStart`, `LampLeader` (`lamp0`, `lamp1`), `LampItemRed`, `LampItemGreen`,
+`LampItemBlue` (`lamp4`, `lamp2`, `lamp5`), `LampSideRed`... (`lamp6` to `lamp8`), `LampWooferRed`... (`lamp9` to
+`lamp11`), `LampSeatRed`... (`lamp12` to `lamp14`), red, green, blue.
 
 **Known limits**
-- The Test button closes the game without opening `gametest.exe`.
-- The force's direction at a real wheel is not recorded as confirmed.
+- The Test button opens `gametest.exe` and its EXIT goes back to the game.
+- The force's direction is right in the test menu (a simulated wheel); at a real wheel it is not recorded as confirmed.
 - More than two cabinets never checked.
 
 ### K.O. Drive (`kodrive`)
 
 Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B0515`; service menu:
-`TestMode.exe`, with `-t`). Plays; raced alone, and linked with two real cabinets.
+`TestMode.exe`, with `-t`, opened by the Test button). Plays; raced alone, and linked with two real cabinets.
 
 **Native resolution**: 1024x600, that of `M-DriveR_RingWide original.exe`; the other programs are changed to 1920x1080.
 
@@ -545,7 +549,7 @@ Sega RingWide, 2013, 32 bits, Direct3D 9, `M-DriveR_RingWide.exe` (CRC32 `0C2B05
 | Option | Values (default) | What it does |
 |---|---|---|
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `CABINET` | 0 to 6 (0) | Number in the link; 0: from the PC's address in `LINK`. Cabinet 1 leads the race |
 | `LINK` | empty, `AUTO`, addresses (empty) | The linked PCs, cabinet 1 first; in the file, not in the menu's table |
 
@@ -574,18 +578,21 @@ strength.
   Cabinet 1 leads. Raced with two real cabinets.
 - Online: none.
 
-**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps`, not named.
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps` and `RawLamps1`, with the
+names of `TestMode.exe`'s OUTPUT TEST: `LampMarquee` (BILLBOARD, `lamp1`), `LampStartRed`, `LampStartGreen`,
+`LampStartBlue` (START/WEAPON: `lamp4`, `lamp2`, `lamp5`), `LampSideLRed`... (the left side: `lamp6` to `lamp8`) and
+`LampSideRRed`... (the right one: `lamp9` to `lamp11`), red, green, blue.
 
 **Known limits**
 - The "1080P" program (CRC32 `9B1CC57C`) draws its 2D screens in the top left corner only; the original one
   draws at 1024x600.
-- The force's direction at a real wheel is not recorded as confirmed.
+- The force's direction is right in the test menu (a simulated wheel); at a real wheel it is not recorded as confirmed.
 - More than two cabinets never checked.
 
 ### Let's Go Safari (`lgs`)
 
 Sega RingWide, 2014, 32 bits, Direct3D 9, `GameSampR_RingWide.exe` (CRC32 `02E0DDB6`), 1280x720. Service menu:
-`GameTestR_RingWide.exe`. Plays on a PC (course choice, driving, quiz, next zone). On a real cabinet it starts
+`GameTestR_RingWide.exe`, opened by the Test button. Plays on a PC (course choice, driving, quiz, next zone). On a real cabinet it starts
 and its key bindings were read in the log; a game played there is not recorded.
 
 **Native resolution**: 1280x720.
@@ -657,7 +664,7 @@ keep their files' sizes.
 | `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); device (empty) | Emulated card or real reader (MIFARE, FeliCa); device: PC/SC name or serial port, `COM5:38400` |
 | `FREE_PLAY` | true, false (true) | Free play, written to the board's settings (`wl_eeprom.bin`); on an empty save, from the next start |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `FFB_PHYSICS` | `true`, `false` (`false`) | 8 Infinity only: physics force feedback, effects read from the car added to the game's force (see Force feedback) |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
 | `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
@@ -721,13 +728,17 @@ still being tuned.
 - Online: an ArcServer named by `TITLE_HOST`. It brings ALL.Net and the player's card (HTTP, `TITLE_PORT`),
   the events and the matching (51783, 51784), the shop's server box (UDP 51457) and billing (8443). Without it
   the games run offline, as a guest or with the card's file kept in the write folder (`cards\<number>.bin`).
+  A card written while the server was away is sent at its next insertion; if it was also played elsewhere
+  meanwhile, the server's is used and the file kept as `<number>.old.bin`.
 
-**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as
-`RawLamps`, not named.
+**Lamps and outputs**: `RawDrive` (the servoboard); the JVS board's outputs as `RawLamps` and `lamp<n>`, named
+from the OUTPUT TEST: `LampStart`, `LampView1` (`lamp0`, `lamp1`), `LampUp`, `LampDown`, `LampLeft`, `LampRight`
+(`lamp6` to `lamp9`). 8 Infinity's colour LED is not sent.
 
 **Known limits**
 - No linked race played to its end; no complete race checked without a server.
-- The force's direction at a real wheel is not recorded as confirmed for these three games.
+- The force's direction is right in the test menu's FORCE FEEDBACK of 6 AA and 7 AAX (a simulated wheel); not recorded
+  as checked in 8 Infinity, nor at a real wheel for the three.
 - 7 AAX: CLEAN STOCKER and CLEAN ROLLER of the card unit never end; ViewChange leaves them. The effect of
   `FREE_PLAY` is not recorded as checked in this game.
 - 8 Infinity's `..._dumped_.exe` does not start: it lacks the Visual C++ 2008 manifest.
@@ -754,7 +765,7 @@ guest on a PC and start without a server on real cabinets; 2.30's in-store battl
 | `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); device (empty) | Emulated card or real reader (MIFARE, FeliCa); device: PC/SC name or serial port, `COM5:38400` |
 | `FREE_PLAY` | true, false (true) | Free play, written to the board's EEPROM; on an empty save, from the next start |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `LINK` | empty or addresses (empty) | The PCs of the in-store battle, cabinet 1 first; no `AUTO` for this game |
 | `CABINET` | 0 to 8 (0) | Number in the link; 0: from the PC's address |
 
@@ -793,15 +804,18 @@ strength. The direction was checked with the game's FORCE FEEDBACK TEST.
   database (10000). It brings the cards and the players' profiles. Without it ALL.Net and Aime are played on
   the PC and the game runs as a guest.
 
-**Lamps and outputs**: `RawDrive` (the servoboard). The LED board (837-15070, COM11) is answered, its
-colours are not exported.
+**Lamps and outputs**: the JVS board's outputs as `RawLamps` and `lamp<n>`, named from the OUTPUT TEST (1.31):
+`LampStart`, `LampView1` (`lamp0`, `lamp1`), `LampUp`, `LampDown`, `LampLeft`, `LampRight` (`lamp6` to `lamp9`). The LED
+board's (837-15070, COM11) first nine LEDs, `led0_r` to `led8_b`: LEFT UP 0, LEFT CENTER 1 and 2, LEFT DOWN 3, RIGHT UP 5,
+RIGHT CENTER 6 and 7, RIGHT DOWN 8; `fet0` and `fet1`, SEAT LEFT and SEAT RIGHT, and `fet2` (0 to 255). `RawDrive`: the
+servoboard.
 
 **Known limits**
 - 1.31 with a server: "ERROR 8008" (the ALL.Net router) shows, then the game goes on to its attract mode; not
   without a server. Cause not known.
 - Cards and profiles need a server.
-- 1.31: the Test button did not confirm a line in GAME TEST MODE. A passing "ERROR 8304" may show when the
-  save of an earlier run is there; the game starts again by itself.
+- The game may crash as Test opens GAME TEST MODE: start it again.
+- 1.31: a passing "ERROR 8304" may show when the save of an earlier run is there; the game starts again by itself.
 - SYSTEM TEST MODE quits the game: the Nu's system menu is not in the copies. `FREE_PLAY` sets what it would.
 
 ### Initial D THE ARCADE (`idac`)
@@ -893,7 +907,7 @@ cabinet. The game's texts are Japanese.
 | `CARD_READER`, `CARD_READER_DEVICE` | `EMULATED`, `PCSC`, `PN532`, `SEGA`, `PICO` (`EMULATED`); device (empty) | Emulated card or real reader (MIFARE, FeliCa); device: PC/SC name or serial port, `COM5:38400` |
 | `FREE_PLAY` | true, false (true) | Free play, written to amdaemon's `sysfile.dat` |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
-| `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
 | `LINK` | empty, `AUTO`, addresses (empty) | The shop's PCs, main cabinet first |
 | `VIRTUAL_DISPLAY` | `AUTO`, `<width>x<height>`, `OFF` (`AUTO`) | Screen size told to the game; `AUTO`: 1280x720 when the real screen is smaller |
 
@@ -929,14 +943,17 @@ strength.
   and profiles. Without it ALL.Net, Aime and the title server are played on the PC and the game runs as a
   guest. The matching server is a local stand-in that finds no opponent: no online race.
 
-**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps` (`lamp0` is `LampStart`, it seems). Full cabinet: `speed`,
-`gear`, `rpm`, `dash_lamp0` to `dash_lamp7`, `led0_r` to `led8_b` (0 to 255), `fet0` to `fet2`. `RawDrive`:
+**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps`, with `LampStart`, `LampView1` (`lamp0`, `lamp1`),
+`LampUp`, `LampDown`, `LampLeft`, `LampRight` (`lamp6` to `lamp9`). Full cabinet: `speed`, `gear`, `rpm`, `dash_lamp0` to
+`dash_lamp7`; `led0_r` to `led8_b` (0 to 255), which the OUTPUT TEST names LEFT UP (0), LEFT CENTER (1 to 3), LEFT DOWN
+(4 to 6) and RIGHT UP (7, 8); `fet0` to `fet2`. Its RIGHT CENTER, RIGHT DOWN and SEAT LEDs are not sent yet. `RawDrive`:
 the servoboard.
 
 **Known limits**
 - No network race: the matching answers one player only.
 - The wheel's buttons and paddles do nothing with `CABINET = MINI`.
-- The service menu's force feedback test stays on "CHECKING...".
+- The service menu's force feedback test shows "CHECKING..." for up to 20 seconds before it opens.
+- As a guest, "Continue?" starts on No: the left paddle goes to Yes, Start confirms.
 - STEER ADJUSTMENTS appears about two minutes after the first start of an empty write folder: hold Start.
 - The LED board's blinking and fading are not played, the colour is sent as it is.
 
@@ -994,7 +1011,9 @@ Online: the game kept its records (tracks, incomes, selections) on Wahlap's serv
 No server replaces them: every request is answered offline, and the game plays without them.
 
 **Lamps and outputs**: `RawLamps` with `lamp0` to `lamp5`, the USB board's six lamps; `pwm0` to `pwm5` (0 to
-255), its PWM lights. What each one lights is not known. `RawDrive` gives the force.
+255), its PWM lights. From the picture of its Light Testing page: `LampTop` (the round lamps at the top, `lamp0`),
+`LampPanel` (the panel's buttons, `lamp2`), two round ones side by side at the panel's left (`lamp4`, then `lamp3`), the
+large and the small chevrons (`pwm1`, `pwm3`). `lamp5` lights nothing on that picture. `RawDrive` gives the force.
 
 **Known limits**:
 
@@ -1093,9 +1112,15 @@ Reaction force (French 1.10), STEERING WHEEL REACTION (1.05 and 1.06, turned ON 
 - Without a server the game stays offline, shows its offline banner and plays normally: its 36-hour offline
   limit is taken as not reached in 1.10 and 1.18 (no such change is made for 1.05 and 1.06).
 
-**Lamps and outputs**: the JVS board's outputs as `RawLamps`, `RawLamps1` and `lamp0` to `lamp15`; the
-cabinet's 27 RGB LEDs as `led0_r`, `led0_g`, `led0_b` to `led26_b` (0 to 15, the order of the colours is
-supposed).
+**Lamps and outputs**: the JVS board's outputs as `RawLamps`, `RawLamps1` and `lamp0` to `lamp15`, with
+`LampMario` (`lamp4`) and `LampItem` (`lamp5`); the cabinet's RGB LEDs, nine a group, as `led0_r`, `led0_g`, `led0_b`
+to `led44_b` (0 to 15). As the LAMP TEST lights them:
+
+| | 1.18 | 1.06 |
+|---|---|---|
+| SIGN | `led0` to `led8` | `led36` to `led44` |
+| MONITOR SIDE | `led9` to `led17` | `led0` to `led8` |
+| UNDER LAMP | `led18` to `led26` | `led27` to `led35` |
 
 **Known limits**
 
@@ -1183,8 +1208,10 @@ test menu: ステアリング反力の使用 in ゲーム設定 (5), STEERING PO
 - Without a server, the three games play offline as a guest. 6's server checks and its 36-hour offline limit
   are passed.
 
-**Lamps and outputs**: the JVS board's outputs as `RawLamps`, `RawLamps1` and `lamp0` to `lamp15`. `lamp0`
-is the steering motor's power, not a lamp; what the others are is not known.
+**Lamps and outputs**: the JVS board's outputs as `RawLamps`, `RawLamps1` and `lamp0` to `lamp15`, with, from the
+LAMP TEST: `LampView1`, `LampIntrude` (`lamp4`, `lamp5`), `LampCabinet1` to `LampCabinet3` (`lamp8` to `lamp10`: SIGN,
+SEAT BACK and GROUND EFFECT, which it lights together) and `LampMonitorSide` (`lamp11`). `lamp0` is the steering
+motor's power, not a lamp; what the others are is not known.
 
 **Known limits**
 
@@ -1236,7 +1263,9 @@ keys of its own.
   Tuned.
 - Online: none supported.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: `LampView1` (1 from half the brightness on) with its brightness, `brightView1` (0 to 255), and
+`LampRev` (`lamp3`, OVERREV), as the I/O TEST's LAMP TEST names them. `LampHazard` and `LampStart`, with `brightHazard`
+and `brightStart`, the same way. The JVS board's other outputs are sent raw (`lamp<n>`).
 
 **Known limits**
 
@@ -1301,7 +1330,11 @@ Buttons and pedals are read on an emulated JVS board (COM2); steering on the emu
   sends its results; play with the real server has not been checked here. Without it the game plays, with a
   network error shown at the start.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: `LampView1`, `LampHazard`, `LampKey` (the entry key's), `LampStart`, `LampRed`, `LampGreen`,
+`LampBlue` (1 from half the brightness on), and their brightness, `brightView1` to `brightBlue` (0 to 255), as the
+I/O TEST's LAMP TEST names them; what the three colours light is not known. `LampOnline` (`lamp2`) and `LampRev`
+(`lamp3`, OVERREV). The JVS board's other outputs are sent raw: `lamp4`, `lamp6` and `lamp7` stay lit, for what is not
+known. Pro's second board only drives the shifter's gate: not sent. Seen in the LAMP TEST on a PC, not on a cabinet yet.
 
 **Known limits**
 
@@ -1354,7 +1387,8 @@ result is kept in `rtc.dat`. The steering's calibration at each start is skipped
 - Online: none.
 
 **Lamps and outputs**: `LampStart`, `LampBoost` (the PATO-NITRO button; 0 or 1), and `LampPato1` to `LampPato6`, the PATO LIGHT.
-As brightness, `start_lamp`, `pato_lamp_r` and `analog1`, `analog2`, `analog4`, `analog5` (0 to 255);
+As brightness (0 to 255), `start_lamp`, the PATO-NITRO button's red `pato_lamp_r` and blue `analog1`, and `analog2`, `analog4`,
+`analog5`, not known;
 `LampPato1` to `LampPato6` are `lamp11`, `lamp5`, `lamp6`, `lamp8`, `lamp12`, `lamp7`. `lamp2` to `lamp4`, `lamp9`
 and `lamp10` are the motor's bits.
 
@@ -1376,6 +1410,7 @@ and a linked battle. The link has not been tried again since DirectPlay runs wit
 | Option | Values (default) | What it does |
 |---|---|---|
 | `CABINET` | 0 to 2 (0) | This cabinet's number in the link; 0: its PC's place in `LINK` |
+| `FFB_DIRECT` | true, false (false) | The effects sent to the wheel, which plays them by itself; see Force feedback. Taken at once |
 
 **Controls**
 
@@ -1394,7 +1429,10 @@ Buttons are read on an emulated JVS board (COM2). The wheel and the pedals are r
 windowsloader shows one virtual "Immersion TouchSense Steering Wheel" (X: wheel, Y: accelerator, Z: brake).
 The game does not run without a mouse: a still one is given when the PC has none. No keys of its own.
 
-**Force feedback**: the game's own DirectInput effects, each kind under its general gain. The dampers are not played.
+**Force feedback**: the game's own DirectInput effects (shocks, vibrations, springs, dampers), each kind under its
+general gain. By default, windowsloader works out their sum and sends one force, which suits any wheel; the dampers are
+then left out, and the fastest vibrations (14 ms) are only approximate. With `FFB_DIRECT`, each effect is sent to
+the player's wheel, which plays it by itself, as the cabinet's did: for a DirectInput wheel that handles effects.
 
 **Link**
 
@@ -1404,14 +1442,17 @@ The game does not run without a mouse: a still one is given when the PC has none
   known to be needed. Raced with two cabinets.
 - Online: none supported.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: `LampStart` (`lamp8`); `LampView1`, `LampRed`, `LampGreen`, `LampBlue` (1 from half the brightness on)
+and their brightness, `brightView1` to `brightBlue` (0 to 255), as the I/O TEST's LAMP-TEST names them. The JVS board's
+other outputs are sent raw (`lamp<n>`).
 
 **Known limits**
 
 - The magnetic card reader and the card vendor (COM1) are not emulated: the game reports their error, and is
   played without a card.
 - Alone, the start waits about 35 s on "Connection: FAILURE".
-- The strength and direction of the constant forces are not confirmed on a wheel; they may be too strong.
+- Up to 20261219-5, all the shocks of a crash fell at once, at full force to their end. Corrected since (their shape,
+  their delays, DirectInput's direction): checked in the game with a simulated wheel, not felt on a real one yet.
 
 ### Valve Limit R (`vlimitr`)
 
@@ -1512,7 +1553,9 @@ the reader on the car's choice opens the password's entry and fills it in.
   cars, also straight after a game played alone.
 - Online: none. `ARCSERVER` only keeps the cards' passwords.
 
-**Lamps and outputs**: the JVS board's outputs are sent raw (`lamp<n>`); which lamp is which is not known.
+**Lamps and outputs**: the JVS board's outputs raw (`lamp<n>`), with `LampStart`, `LampView1`, `LampPanel` (`lamp8`, `lamp7`,
+`lamp12`), `LampSlot1` to `LampSlot3` (`lamp5`, `lamp11`, `lamp6`; the first two are also SEAT CENTER 1 and 2) and `LampSeat7`
+(`lamp1`). The test menu's SEAT 1 to 6 light none. `lamp2` to `lamp4`, `lamp9` and `lamp10` are the motor's bits.
 
 **Known limits**
 
@@ -1576,8 +1619,8 @@ Not checked in the game yet.
 ### Road Fighters 3D (`rf3d`)
 
 Konami PC, 2010, 32 bits, Direct3D 9, `jgt.dll` run by windowsloader's `wl_avsboot.exe`, 60 frames/s.
-`jgt_link_cab2.dll` is accepted too. It plays. Checked on cabinets: full games at 60 frames/s, the force
-feedback and a linked race of two. Start it with `windowsloader "<game folder>\jgt.dll"`; `--avs-log` after it
+`jgt_link_cab2.dll` is accepted too. It plays. Checked on cabinets: full games at 60 frames/s
+and a linked race of two. The vibration the game asks its wheel for is not played. Start it with `windowsloader "<game folder>\jgt.dll"`; `--avs-log` after it
 adds Konami AVS's own log to windowsloader's.
 
 **Native resolution**: 1920x1080, to confirm: the size the known copy draws at on any screen.
@@ -1617,8 +1660,10 @@ ICCA card reader, whose keypad is the PC's numeric keypad. No keys of its own.
   cabinets.
 - Online: none. e-Amusement stays offline: its start error 5-2002 is read as no error and the game starts.
 
-**Lamps and outputs**: the HBHI board's 8 lamps, `lamp0` to `lamp7`, on or off. The LED board (HDXS) is
-absent.
+**Lamps and outputs**: the HBHI board's, as its LAMP CHECK names them: `LampView1` (`lamp6`), `Lamp3D` (the 3D/2D
+button, `lamp7`), `LampFrontRed`, `LampFrontGreen`, `LampFrontBlue` (`lamp0` to `lamp2`), 1 from half the
+brightness on, and their brightness, `brightView1` to `brightFrontBlue` (0 to 255). `lamp<n>` is 1 at any
+brightness; `lamp4` lights with ALL only, for what is not known. The LED board (HDXS) is absent.
 
 **Known limits**
 
@@ -1659,7 +1704,7 @@ start (about 40 s). No option of its own: the general settings apply.
 
 None supported. The game has its own network code, not examined.
 
-**Lamps and outputs**: the PJEI board's 8 lamps, `lamp0` to `lamp7`; the game uses 0, 1, 3 and 4.
+**Lamps and outputs**: the PJEI board's 8 lamps, `lamp0` to `lamp7`, with `LampStart` (`lamp2`); the attract mode lights 0, 1, 3 and 4.
 
 **Known limits**
 
@@ -1712,7 +1757,8 @@ the emulated card on the reader, or `CARD_READER` names a real one. windowsloade
 the card's number and types it when the game accepts one; the card waits 60 s for that. The profile stays in
 the game's files; with `ARCSERVER = host:port` it is also taken from ArcServer when the card is put, and sent
 back each time the game writes it. ArcServer brings the same profile on every cabinet; no rankings, no online
-race. A profile that could not be sent is tried again every 30 s. Checked on a PC; on a cabinet, not known.
+race. A profile that could not be sent is tried again every 30 s, and when the card is next put if the game was
+closed before; played elsewhere meanwhile, the server's is used. Checked on a PC; on a cabinet, not known.
 
 **Not recorded as checked**: the settings menu (Tab) over these games, except Batman.
 
@@ -1768,19 +1814,9 @@ cabinet: solo race, linked race, every input in the game's switch test (simulate
 Read from the JAMMA USB board's reports (0x80 switches, 0xA0 pedals, 0xC0 wheel, buttons and gears, 0xE0 DIP
 switches). The game's developer keyboard is off.
 
-**Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
-the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
-the player's car 100 times a second are added, in the player's race from the start's countdown: the steering's weight
-(a spring and a damper growing with the speed and the cornering, the game's own centring scaled with the speed too,
-lighter on grass and dirt, gone in the air), the counter-steer in a
-slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
-dirt under each wheel, pulling to the side that is in them), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
-rev limiter (a rumble at 12 to 50 Hz by the revs; revving at the start's countdown rocks the wheel to the left and
-shakes it, the wheel heavily damped standing), a knock at each gear change, the
-boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side (a car's or a wall's
-contact a heavy shove, some 200 ms), the things of the track hit (hydrants, lamps, barriers, cones: the game's own count, a thud from their side by their weight), light knocks (brushes), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
-and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
-logged), not yet on a wheel.
+**Force feedback**: computed by the game, a centring of the wheel by its position, the same at any speed.
+`FFB_PHYSICS` adds effects read from the player's car, in groups with a strength each (`FFB_PHYSICS_*`): steering,
+drift, road, engine, kerbs, impacts and the game's own force. Off by default, not tried on a wheel yet.
 
 **Link**: local: up to 8 cabinets, UDP 47916. The machine ID and the networking switch are the JAMMA board's
 DIP switches (1 to 3 and 8), set from `CABINET`. Raced with two cabinets; with four on one PC, the four
@@ -1847,19 +1883,9 @@ linked race, force feedback in the right direction, inputs in the switch test.
 Read from the JAMMA USB board's reports. The lever has 4 positions, as on the cabinet (the program's `-6speed` switch, not used
 by the cabinet, is not supported).
 
-**Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
-the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
-the player's car 100 times a second are added, in the player's race from the start's countdown: the steering's weight
-(a spring and a damper growing with the speed and the cornering, the game's own centring scaled with the speed too,
-lighter on grass and dirt, gone in the air), the counter-steer in a
-slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
-dirt), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
-rev limiter (a rumble at 12 to 50 Hz by the revs; revving at the start's countdown rocks the wheel to the left and
-shakes it, the wheel heavily damped standing), a knock at each gear change, the
-boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side (a car's or a wall's
-contact a heavy shove, some 200 ms), the things of the track hit (hydrants, lamps, barriers, cones: the game's own count, a thud from their side), light knocks (brushes), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
-and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
-logged), not yet on a wheel.
+**Force feedback**: computed by the game, a centring of the wheel by its position, the same at any speed.
+`FFB_PHYSICS` adds effects read from the player's car, in groups with a strength each (`FFB_PHYSICS_*`): steering,
+drift, road, engine, kerbs, impacts and the game's own force. Off by default, not tried on a wheel yet.
 Drift 3.09 (CRC 0xCD0B374B) reads its car elsewhere: no physics force feedback.
 
 **Link**: local: up to 8 cabinets, UDP 46948 (4370 is opened too). The machine ID and the networking switch
@@ -2035,25 +2061,15 @@ cabinet: solo race, linked race, inputs in the switch test.
 
 Given every 4 ms to the game's `SetControl(code, value)` function, in place of its H2O USB board.
 
-**Force feedback**: computed by the game, a centring of the wheel by its position (the same at any speed), nothing of
-the road or the knocks. With `FFB_PHYSICS` (rawthrills_ffb.cpp, as linuxloader's Cruis'n Blast's) effects read from
-the player's car 100 times a second are added, in the player's race from the start's countdown: the steering's weight
-(a spring and a damper growing with the speed and the cornering, the game's own centring scaled with the speed too,
-lighter on grass and dirt, gone in the air), the counter-steer in a
-slide (the spring's centre moved there, the tyres' scrub), the ground (asphalt's grain, other hard ground, grass and
-dirt), each wheel's knocks on kerbs and bumps (a front wheel's jerking the steering to its side), the engine's revs, the
-rev limiter (a rumble at 12 to 50 Hz by the revs; revving at the start's countdown rocks the wheel to the left and
-shakes it, the wheel heavily damped standing), a knock at each gear change, the
-boosts (double gas, the start's: a shake while they last; the nitro: a kick, then a strong shake), the knocks on walls and cars from their side (a car's or a wall's
-contact a heavy shove, some 200 ms), the things of the track hit (hydrants, lamps, barriers, cones: the game's own count, a thud from their side), light knocks (brushes), a car or a wall pushing from the side (the wheel pushed with it), a scrape along a wall
-and the landings. `FFB_PHYSICS_*` set each group's strength. Off by default. Tried in the agent mode only (the effects
-logged), not yet on a wheel.
+**Force feedback**: computed by the game, a centring of the wheel by its position, the same at any speed.
+`FFB_PHYSICS` adds effects read from the player's car, in groups with a strength each (`FFB_PHYSICS_*`): steering,
+drift, road, engine, kerbs, impacts and the game's own force. Off by default, not tried on a wheel yet.
 
 **Link**: local: up to 8 cabinets, UDP 46948. "Current Machine ID" and "Network enabled" of the game's `prefs`
 file are read as `CABINET` gives them, the file left as it is. One cabinet starts, the others join on "JOIN IN
 NOW!". Raced with two cabinets, and with four on one PC. Online: ArcServer, for the card profiles only.
 
-**Lamps and outputs**: its lights, given to the H2O board through `SetControl` (a mask and each light's brightness), named in the menu as its Lamp Test names them: `lamp0` to `lamp15` are View1, View2, View3, Start, Music, Top Lights 1-3, Leader, Seat, Pedestal 1-3, Top Speaker, Keypad and Seatback. Each is also sent as `LampView1`, `LampView2`, `LampView3`, `LampStart`, `LampTunes`, `LampTop1` to `LampTop3`, `LampLeader`, `LampSeat`, `LampPedestal1` to `LampPedestal3`, `LampTopSpeaker`, `LampKeypad`, `LampSeatback` (0 or 1: 1 from half its brightness on, as Super Bikes 2's), and its brightness as `brightView1` … `brightSeatback` (0 to 255). Its tachometer and speedometer LEDs (the serial LED display) are not exported yet. Checked on a PC only.
+**Lamps and outputs**: its lights, given to the H2O board through `SetControl` (a mask and each light's brightness), named in the menu as its Lamp Test names them: `lamp0` to `lamp15` are View1, View2, View3, Start, Music, Top Lights 1-3, Leader, Seat, Pedestal 1-3, Top Speaker, Keypad and Seatback. Each is also sent as `LampView1`, `LampView2`, `LampView3`, `LampStart`, `LampTunes`, `LampTop1` to `LampTop3`, `LampLeader`, `LampSeat`, `LampPedestal1` to `LampPedestal3`, `LampTopSpeaker`, `LampKeypad`, `LampSeatback` (0 or 1: 1 from half its brightness on, as Super Bikes 2's; `LampLeader` at any brightness, lit up to 48 of 255 only in the Lamp Test and the demo; `LampPedestal3` stays 0 on the Lamp Test's Pedestal line, which lights it at 64, the demo and the race going up to 255), and its brightness as `brightView1` … `brightSeatback` (0 to 255). Its tachometer and speedometer LEDs (the serial LED display) are not exported yet. The values compared with the Lamp Test on a cabinet's PC, line by line.
 
 **Known limits**
 
@@ -2258,6 +2274,8 @@ none.
 
 **Known limits**
 
+- The test menu's Steering Wheel Test is only felt as a short kick: the page sets its force once, and the game's own
+  centring force replaces it within 10 ms. The race's force is not concerned.
 - Without gas at the start of a race, the game drives by itself until the pedal is pressed again: its own
   behaviour. The force comes only while the player drives.
 - The direction of the force on a real wheel is not known.
@@ -2313,6 +2331,9 @@ label, and its score. Online: ArcServer, for the card profiles only.
 
 - The game sets Windows' general volume from its test menu's: windowsloader applies it to the game's own
   volume in the mixer instead (checked on cabinets).
+- On a screen whose modes lack 1360x768 (CRT Emudriver), the picture only filled the top left corner: up to 20261219-4,
+  and still in 20261219-5 when `VIRTUAL_DISPLAY` is `OFF` or the screen's own size. With `1360x768`, the default, a user
+  confirms the picture whole on such a screen. Corrected since for any value, checked with a test program.
 
 ### Winter X Games SnoCross (`snocross`)
 
@@ -2360,7 +2381,8 @@ two cabinets. Online: none.
 
 **Known limits**
 
-- The force feedback is only partly checked; its direction on a real wheel is not known.
+- The force feedback is only partly checked: it centres a simulated handlebar in a race, not tried on a real one.
+- The menu's Wheel Test says "Force feedback board not found", then plays its forces all the same.
 - 49 images a second measured in 1920x1080 on an i5-4590; 60 on another cabinet.
 
 ## Other makers
@@ -2419,7 +2441,10 @@ them. The seat shaker is not played.
 
 **Lamps and outputs**: `BoxLight_r`, `_g`, `_b`, `EdgeLight_...`, `SideLight_...`, `MachineSideLight_...` (0
 or 1, the order of the colours is supposed), `SpeedLight`, `StopLight`, `BrakeLight` (0 to 3),
-`GameStateLight` and `StartLight`. Lit or not: `LampSpeed`, `LampStop`, `LampBrake`, `LampStart`.
+`GameStateLight` and `StartLight`. Lit or not: `LampSpeed`, `LampStop`, `LampBrake`, `LampStart`. In its Light
+Test: Monitor Inner is `EdgeLight`, Monitor Outer `SideLight`, Marquee `BoxLight`, Cabinet Side
+`MachineSideLight`, Brake `BrakeLight`, Start Button `SpeedLight`, which `LampStart` follows; Stop Button should be
+`StopLight`. `StartLight` was never seen lit.
 
 **Known limits**
 
@@ -2526,8 +2551,10 @@ windowsloader (`Lock.dll`).
 | Down | `SelectDown` | button | Nothing: no bit of the board is known for it |
 
 Read from Wahlap's board through `motobikeio.dll`, whose functions windowsloader replaces; the board is
-never opened. Its memory (coins per credit, free play, bookkeeping) is kept in `wl_motobikeio.bin`, in the
-write folder when there is one, else beside the game.
+never opened. Its memory (coins per credit, free play, bookkeeping, the handlebar's and the throttle's
+calibration) is kept in `wl_motobikeio.bin`, in the write folder when there is one, else beside the game. A
+memory with no calibration gets the full range at each start: no CONTROL SETTING to do. Without one the
+motorbike always turned left in a race and its throttle was never full (up to 20261219-1).
 
 **Force feedback**: none.
 

@@ -12,9 +12,9 @@
 // its own project; such code is marked with its origin.
 
 // Windows' general volume left to the user. A cabinet's game is alone on its PC and sets it from its own
-// test menu (Batman, IAudioEndpointVolume: 0 as it starts, then 43 %), and it stayed so afterwards. What
-// a game asks of it goes to the game's own volume in Windows' mixer instead; what it reads back is
-// what it asked, or Windows' real one before it asks anything.
+// test menu (Batman, IAudioEndpointVolume: 0 as it starts, then 43 %), and it would stay so after the
+// game. What a game asks of it goes to the game's own volume in Windows' mixer instead; what it reads
+// back is what it asked, or Windows' real one before it asks anything.
 
 #include <windows.h>
 #include <math.h>

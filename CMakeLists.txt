@@ -176,6 +176,7 @@ add_library(wl_hook SHARED
     src/hook/io4in.cpp
     src/hook/ioports.cpp
     src/hook/ffb.cpp
+    src/hook/ffbdirect.cpp
     src/hook/outputs.cpp
     src/hook/pause.cpp
     src/hook/volume.cpp

@@ -29,8 +29,9 @@
 
 static int g_minW, g_minH;             // the game's minimum (wl_vscreen_minimum), 0: none known (AUTO then the real screen)
 static volatile LONG g_w, g_h;          // the screen told, 0 when the real one
-static volatile LONG g_modeW, g_modeH;  // the mode added to the modes' lists: the screen told, or AUTO's
-                                        // minimum on a larger screen that lacks it (0: none)
+static volatile LONG g_modeW, g_modeH;  // the mode added to the modes' lists: the game's picture, else the
+                                        // screen told, or AUTO's minimum on a larger screen (0: none)
+static int g_pictureW, g_pictureH;      // the size the game looks for in the modes' lists (wl_vscreen_picture), 0: none
 static int g_realW, g_realH;
 static wchar_t g_primary[CCHDEVICENAME]; // the primary screen's device name (\\.\DISPLAY1)
 #define WL_D3D9_SIZES 8
@@ -48,7 +49,7 @@ static int game_asks(const void *caller)
     return g_w && game_caller(caller);
 }
 
-// The game given the modes' lists with ours
+// The game given the modes' lists with the added one
 static int game_lists(const void *caller)
 {
     return g_modeW && game_caller(caller);
@@ -69,6 +70,15 @@ void wl_vscreen_minimum(int width, int height)
     {
         g_minW = width;
         g_minH = height;
+    }
+}
+
+void wl_vscreen_picture(int width, int height)
+{
+    if (width > 0 && height > 0)
+    {
+        g_pictureW = width;
+        g_pictureH = height;
     }
 }
 
@@ -118,7 +128,7 @@ int wl_vscreen_metric(int index, const void *caller, int *value)
     return 0;
 }
 
-// The modes of the primary screen: the real ones, then ours when they lack it
+// The modes of the primary screen: the real ones, then the added one when they lack it
 static int g_modeCount = -1, g_modeThere;
 
 static void count_modes(void)
@@ -137,7 +147,7 @@ static void count_modes(void)
     g_modeCount = n;
 }
 
-// iMode: ENUM_CURRENT_SETTINGS / ENUM_REGISTRY_SETTINGS (the size changed), past the real list (ours)
+// iMode: ENUM_CURRENT_SETTINGS / ENUM_REGISTRY_SETTINGS (the size changed), past the real list (the added mode)
 template <typename DM> static int mode_answer(DWORD mode, DM *dm, BOOL (*real)(DWORD, DM *), BOOL *ok)
 {
     if (mode == ENUM_CURRENT_SETTINGS || mode == ENUM_REGISTRY_SETTINGS)
@@ -154,7 +164,7 @@ template <typename DM> static int mode_answer(DWORD mode, DM *dm, BOOL (*real)(D
     }
     count_modes();
     if ((int)mode < g_modeCount || g_modeThere || (int)mode > g_modeCount)
-        return 0; // the real answer (FALSE past ours)
+        return 0; // the real answer (FALSE past the added mode)
     *ok = real(ENUM_CURRENT_SETTINGS, dm);
     if (*ok)
     {
@@ -296,8 +306,10 @@ static void add_hooks(void)
 void wl_vscreen_settings(const char *value)
 {
     static int done; // once: the settings may be read again (the menu's saving)
-    if (done++ || !value || !*value)
+    if (done++ || !value || (!*value && !g_pictureW))
         return;
+    if (!*value)
+        value = "AUTO"; // emptied by hand
     MONITORINFOEXW mi = {0};
     mi.cbSize = sizeof mi;
     if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &mi))
@@ -305,15 +317,30 @@ void wl_vscreen_settings(const char *value)
     g_realW = mi.rcMonitor.right - mi.rcMonitor.left;
     g_realH = mi.rcMonitor.bottom - mi.rcMonitor.top;
     wcscpy_s(g_primary, CCHDEVICENAME, mi.szDevice);
-    int w = 0, h = 0;
-    if (!_stricmp(value, "OFF"))
-        ;
-    else if (sscanf_s(value, "%dx%d", &w, &h) == 2 && w > 0 && h > 0)
+    int w = 0, h = 0, size = sscanf_s(value, "%d %*1[xX*] %d", &w, &h) == 2 && w > 0 && h > 0;
+    if (!size)
+    {
+        w = h = 0; // "1280" alone would leave a screen 0 pixel high
+        if (_stricmp(value, "OFF") && _stricmp(value, "AUTO"))
+            wl_log("vscreen: VIRTUAL_DISPLAY \"%s\" is not a size (1280x720), AUTO nor OFF: taken as AUTO", value);
+    }
+    if (!_stricmp(value, "OFF") || size)
         ;
     else if (g_minW && (g_realW < g_minW || g_realH < g_minH)) // AUTO
         w = g_minW, h = g_minH;
     if (!w || (w == g_realW && h == g_realH))
     {
+        // The size the game cannot do without in the modes' lists: whatever the setting, the real
+        // screen's own size and OFF included
+        if (g_pictureW && !(g_pictureW == g_realW && g_pictureH == g_realH))
+        {
+            InterlockedExchange(&g_modeW, g_pictureW);
+            InterlockedExchange(&g_modeH, g_pictureH);
+            add_hooks();
+            wl_log("vscreen: VIRTUAL_DISPLAY %s: the real screen, %dx%d; the game's picture, %dx%d, added to the modes' lists when they lack it", value,
+                   g_realW, g_realH, g_pictureW, g_pictureH);
+            return;
+        }
         // AUTO on a screen large enough: the game's size added to the modes' lists, for a game that
         // looks for it there (Sonic & Sega All-Stars Racing's 1280x720 at 60 Hz, missing from a
         // cabinet's virtual screen at 1920x1080), the screen's own size told
@@ -331,8 +358,8 @@ void wl_vscreen_settings(const char *value)
     }
     InterlockedExchange(&g_w, w);
     InterlockedExchange(&g_h, h);
-    InterlockedExchange(&g_modeW, w);
-    InterlockedExchange(&g_modeH, h);
+    InterlockedExchange(&g_modeW, g_pictureW ? g_pictureW : w);
+    InterlockedExchange(&g_modeH, g_pictureH ? g_pictureH : h);
     add_hooks();
     wl_log("vscreen: VIRTUAL_DISPLAY %s: the game is told a %dx%d screen (it is %dx%d; the game's minimum %dx%d); its picture put on the "
            "real one by [Display]",
@@ -354,13 +381,13 @@ typedef struct
 } WlMode9;
 #define WL_MODES9 (2 * (1 + WL_D3D9_SIZES))
 
-// The game given Direct3D 9's modes with ours: the virtual screen's, or the sizes its module named
+// The game given Direct3D 9's modes with the added ones: the virtual screen's, or the sizes its module named
 static int game_lists9(const void *caller)
 {
     return (g_modeW || g_d3d9Count) && game_caller(caller);
 }
 
-// Our modes for a format, each one the list lacks; the real count in n. Each size, the virtual screen's
+// The added modes for a format, each one the list lacks; the real count in n. Each size, the virtual screen's
 // then those its module named, at the screen's rate and at 60 Hz: Sonic & Sega All-Stars Racing
 // looks for Settings.ini's SCREEN_WIDTH x SCREEN_HEIGHT at SCREEN_REFRESH, 60, among the X8R8G8B8
 // modes (+0x2ec4: "Invalid Game Resolution"); Need for Speed Underground for its sizes (640x480 to
@@ -420,7 +447,7 @@ static HRESULT STDMETHODCALLTYPE hEnumAdapterModes(IDirect3D9 *d3d, UINT adapter
     int count = d3d9_ours(d3d, adapter, format, &n, ours);
     if (index < n || index >= n + (UINT)count)
         return oEnumAdapterModes(d3d, adapter, format, index, mode);
-    HRESULT hr = oEnumAdapterModes(d3d, adapter, format, 0, mode); // its format, our size and rate
+    HRESULT hr = oEnumAdapterModes(d3d, adapter, format, 0, mode); // its format, the added mode's size and rate
     if (SUCCEEDED(hr))
     {
         const WlMode9 *m = &ours[index - n];
@@ -485,8 +512,11 @@ static HRESULT STDMETHODCALLTYPE hOutputGetDesc(IDXGIOutput *out, DXGI_OUTPUT_DE
     return hr;
 }
 
-// A modes' list (DXGI_MODE_DESC or DXGI_MODE_DESC1, the size first in both) with ours added when
-// it lacks it: modelled on the list's first mode, its rate and its format
+// A modes' list (DXGI_MODE_DESC or DXGI_MODE_DESC1) with the game's mode added when it lacks it, at
+// its rank by size as in the system's lists: Batman (+0x86cb0) takes the first mode wider than its
+// 1360x768 when it meets it before, makes its buffers that large (1600x900) and draws in their corner.
+// Progressive, at 60 Hz and without a scaling named, what games look for: the list's first mode may be
+// interlaced or slower
 template <typename D, typename Out, typename Fn> static HRESULT modes_with_ours(Out *out, DXGI_FORMAT format, UINT flags, UINT *num, D *desc, Fn real)
 {
     UINT n = 0;
@@ -500,16 +530,28 @@ template <typename D, typename Out, typename Fn> static HRESULT modes_with_ours(
     hr = real(out, format, flags, &got, all);
     int there = 0;
     for (UINT i = 0; SUCCEEDED(hr) && i < got && !there; i++)
-        there = (int)all[i].Width == g_modeW && (int)all[i].Height == g_modeH;
+        there = (int)all[i].Width == g_modeW && (int)all[i].Height == g_modeH &&
+                all[i].ScanlineOrdering <= DXGI_MODE_SCANLINE_ORDER_PROGRESSIVE;
     if (FAILED(hr) || there)
     {
         free(all);
         return real(out, format, flags, num, desc);
     }
-    all[got] = all[0];
-    all[got].Width = (UINT)g_modeW;
-    all[got].Height = (UINT)g_modeH;
+    UINT at = 0;
+    while (at < got && ((int)all[at].Width < g_modeW || ((int)all[at].Width == g_modeW && (int)all[at].Height <= g_modeH)))
+        at++;
+    D ours = all[0];
+    ours.Width = (UINT)g_modeW;
+    ours.Height = (UINT)g_modeH;
+    ours.RefreshRate = DXGI_RATIONAL{60, 1};
+    ours.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_PROGRESSIVE;
+    ours.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
+    memmove(all + at + 1, all + at, (got - at) * sizeof(D));
+    all[at] = ours;
     got++;
+    static volatile LONG logged;
+    if (!InterlockedExchange(&logged, 1))
+        wl_log("vscreen: DXGI's modes: %ux%u at 60 Hz added at rank %u of %u", ours.Width, ours.Height, at + 1, got);
     if (!desc)
         *num = got;
     else if (*num < got)

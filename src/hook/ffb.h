@@ -30,6 +30,13 @@ void wl_ffb_set_parts(double constant, double spring, double damper, double sine
 // The gains read (once the settings are known, from DllMain)
 void wl_ffb_settings(void);
 
+// These gains (1 for 100 %), for effects the wheel plays by itself
+struct WlFfbGains
+{
+    double constant, spring, damper, sine;
+};
+void wl_ffb_gains(WlFfbGains *g);
+
 // Effects the wheel holds by itself, beside the constant force, for a game whose cabinet's motor
 // board plays such effects: a spring pulling the wheel to its centre, 0 none to 1 the strongest
 // (below 0 pushing it away from the centre), and a vibration, 0 none to 1 the strongest, of a

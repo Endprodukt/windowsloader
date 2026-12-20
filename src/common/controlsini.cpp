@@ -276,8 +276,9 @@ const char *const g_wlControlsDefaults =
     "# 1 turns the force feedback's direction over, for a wheel that pushes the wrong way. Default: 0\r\n"
     "FFB_Invert = 0\r\n"
     "\r\n"
-    "# The device the force feedback goes to: AUTO (player 1's wheel) or a device's name as the system\r\n"
-    "# gives it (\"vJoy Device\"); while it is not connected, player 1's wheel. Default: AUTO\r\n"
+    "# The device the force feedback goes to: AUTO (player 1's wheel; without a constant force, the first\r\n"
+    "# device that has one) or a device's name as the system gives it (\"vJoy Device\"); while it is not\r\n"
+    "# connected, as AUTO. Default: AUTO\r\n"
     "FFB_Device = AUTO\r\n"
     "\r\n"
     "[Common]\r\n"
@@ -331,10 +332,10 @@ const char *const g_wlControlsDefaults =
     "# Handbrake (Sega Rally 3, Battle Gear 4...). Default: KEY_Space, GC0_BUTTON_X\r\n"
     "Handbrake = KEY_Space, GC0_BUTTON_X\r\n"
     "\r\n"
-    "# Gear up, sequential shifter. Default: KEY_A, GC0_BUTTON_RIGHTSHOULDER\r\n"
+    "# Gear up, sequential shifter. Default: KEY_A, GC0_BUTTON_RIGHTSHOULDER, JOY0_BUTTON_4, JOY1_BUTTON_0\r\n"
     "GearUp = KEY_A, GC0_BUTTON_RIGHTSHOULDER, JOY0_BUTTON_4, JOY1_BUTTON_0\r\n"
     "\r\n"
-    "# Gear down, sequential shifter. Default: KEY_Z, GC0_BUTTON_LEFTSHOULDER\r\n"
+    "# Gear down, sequential shifter. Default: KEY_Z, GC0_BUTTON_LEFTSHOULDER, JOY0_BUTTON_5, JOY1_BUTTON_1\r\n"
     "GearDown = KEY_Z, GC0_BUTTON_LEFTSHOULDER, JOY0_BUTTON_5, JOY1_BUTTON_1\r\n"
     "\r\n"
     "# Hazard lights button (Taito games: Battle Gear 4...). Default: KEY_H\r\n"
@@ -651,8 +652,8 @@ void wl_ctl_assign_players(const SDL_JoystickID *ids, int count, const wchar_t *
 // ------------------------------------------------------------------------------
 
 // The first input of the device asked that changes, a key for the keyboard (-1), else a button, a
-// hat or an axis of player n's device. An axis for the steering is the whole axis (_INVERTED when
-// it was turned right, the left being asked), for a pedal its side from where it rested (or the
+// hat or an axis of player n's device. An axis for the steering is the whole axis (the left is asked,
+// SDL's is negative: _INVERTED when the axis rose), for a pedal its side from where it rested (or the
 // whole axis, _INVERTED when it rested at the top), for a button half of it (_POSITIVE / _NEGATIVE)
 int wl_ctl_capture_step(WlCaptureBase *base, SDL_Joystick *const joys[WL_CTL_MAX_PLAYERS], int device, int kind, int keyboard, char *out,
                         size_t size)
@@ -694,11 +695,18 @@ int wl_ctl_capture_step(WlCaptureBase *base, SDL_Joystick *const joys[WL_CTL_MAX
         if (!j || p != device)
             continue;
         for (int b = 0; b < SDL_GetNumJoystickButtons(j) && b < 64 && !found[0]; b++)
-            if (SDL_GetJoystickButton(j, b) && !base->buttons[p][b])
+        {
+            const int down = SDL_GetJoystickButton(j, b);
+            if (down && !base->buttons[p][b])
                 snprintf(found, sizeof found, "JOY%d_BUTTON_%d", p, b);
+            if (!down)
+                base->buttons[p][b] = 0; // held when the capture began (the A that pressed "Lier"): now free
+        }
         for (int h = 0; h < SDL_GetNumJoystickHats(j) && h < 4 && !found[0]; h++)
         {
-            int now = SDL_GetJoystickHat(j, h) & ~base->hats[p][h];
+            const int hat = SDL_GetJoystickHat(j, h);
+            int now = hat & ~base->hats[p][h];
+            base->hats[p][h] &= hat;
             for (int d = 0; d < 4 && !found[0]; d++)
                 if (now & (1 << d))
                     snprintf(found, sizeof found, "JOY%d_HAT%d_%s", p, h, dirs[d]);
@@ -741,7 +749,7 @@ int wl_ctl_read_rows(const wchar_t *ini, const char *section, WlControlRow *rows
     int n = 0;
     for (const wchar_t *line = all; *line && n < max; line += wcslen(line) + 1)
     {
-        char text[4096]; // a value is cut at 511 bytes (WlControlRow)
+        char text[4096]; // a value is cut at 1023 bytes (WlControlRow)
         if (!WideCharToMultiByte(CP_UTF8, 0, line, -1, text, sizeof text, NULL, NULL))
             continue; // a line of more than 4095 bytes
         char *eq = strchr(text, '=');
@@ -756,6 +764,48 @@ int wl_ctl_read_rows(const wchar_t *ini, const char *section, WlControlRow *rows
             n++;
     }
     return n;
+}
+
+// The game's own section, [Driving.swdc], whose keys replace the section's (controls.cpp's
+// read_binding). [Config] is the same for every game
+int wl_ctl_own_value(const wchar_t *ini, const char *section, const char *game, const char *key, wchar_t *v, int size)
+{
+    v[0] = 0;
+    if (!ini[0] || !game[0] || !_stricmp(section, "Config"))
+        return 0;
+    char own[96];
+    snprintf(own, sizeof own, "%s.%s", section, game);
+    wchar_t ws[96], wk[96];
+    MultiByteToWideChar(CP_UTF8, 0, own, -1, ws, 96);
+    MultiByteToWideChar(CP_UTF8, 0, key, -1, wk, 96);
+    GetPrivateProfileStringW(ws, wk, L"\x01", v, size, ini);
+    return !(v[0] == 1 && !v[1]);
+}
+
+void wl_ctl_own_rows(const wchar_t *ini, const char *section, const char *game, WlControlRow *rows, int n)
+{
+    for (int i = 0; i < n; i++)
+    {
+        wchar_t v[1024];
+        if (!wl_ctl_own_value(ini, section, game, rows[i].key, v, 1024))
+            continue;
+        char text[3 * 1024] = "";
+        WideCharToMultiByte(CP_UTF8, 0, v, -1, text, sizeof text, NULL, NULL);
+        snprintf(rows[i].value, sizeof rows[i].value, "%s", text);
+    }
+}
+
+int wl_ctl_write_row(const wchar_t *ini, const char *section, const char *game, const char *key, const char *value, int *own)
+{
+    wchar_t ws[96], wk[96], wv[1024], was[1024];
+    char s[96];
+    *own = wl_ctl_own_value(ini, section, game, key, was, 1024);
+    snprintf(s, sizeof s, *own ? "%s.%s" : "%s", section, game);
+    MultiByteToWideChar(CP_UTF8, 0, s, -1, ws, 96);
+    MultiByteToWideChar(CP_UTF8, 0, key, -1, wk, 96);
+    if (!MultiByteToWideChar(CP_UTF8, 0, value, -1, wv, 1024))
+        return 0; // too long: nothing written rather than a part of it
+    return WritePrivateProfileStringW(ws, wk, wv, ini) != 0;
 }
 
 void wl_ctl_sort_rows(const char *section, WlControlRow *rows, int n)

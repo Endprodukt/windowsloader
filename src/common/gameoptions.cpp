@@ -99,18 +99,20 @@ static const WlOptionChoice g_titleServers[] = {
 };
 
 // The emulated Sega servoboard's strength for this game (servoboard.cpp): its full strength, and this
-// game's own gain, the default for its torques as measured on the cabinet
+// game's own gain in percent, its default given with each game (0: automatic)
 static const char g_sbFullLabel[] = WL_N("Carte moteur à pleine force");
 static const char g_sbFullHelp[] = WL_N("Coché : la carte moteur émulée donne toute sa force, quel que soit le plafond que le jeu lui "
                                         "règle (la moitié sur une vraie borne récente, trop peu pour une carte Model 2/3 par "
                                         "BackForceFeeder ou un volant du commerce). Décoché : comme njz3. Pris au prochain lancement.");
 static const char g_sbGainLabel[] = WL_N("Force du volant (couple et vibrations)");
 static const char g_sbGainHelp[] = WL_N("La force du couple et des vibrations de la carte moteur pour ce jeu, en %, avant les gains de "
-                                        "[ForceFeedback] et la Force de controls.ini (le ressort et l'amortissement n'en dépendent "
-                                        "pas). Le journal note le couple le plus fort que le jeu demande. Pris au prochain lancement.");
+                                        "[ForceFeedback] et la Force de controls.ini (le ressort et l'amortissement ne suivent pas "
+                                        "ce pourcentage). 0 (Automatique, ou AUTO dans le fichier) : 100 %, et la réduction que le jeu demande "
+                                        "à la carte est compensée, ressort et amortissement compris ; comme 100 à pleine force. Le journal note le couple le plus fort que le jeu demande. Pris au prochain lancement.");
+static const WlOptionChoice g_sbGainAuto[] = {{"0", WL_N("Automatique")}, {NULL, NULL}};
 #define WL_SERVOBOARD_OPTIONS(gain)                                                                \
     {"FFB_FULL", g_sbFullLabel, g_sbFullHelp, WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL, NULL},  \
-    {"FFB_GAIN", g_sbGainLabel, g_sbGainHelp, WL_OPTION_INT, NULL, 0, 400, gain, 1, NULL, NULL}
+    {"FFB_GAIN", g_sbGainLabel, g_sbGainHelp, WL_OPTION_INT, g_sbGainAuto, 0, 400, gain, 1, NULL, NULL}
 
 static const WlGameOption g_swdcOptions[] = {
     {"CABINET", WL_N("Type de borne"),
@@ -121,8 +123,8 @@ static const WlGameOption g_swdcOptions[] = {
      WL_N("Les écrans d'erreur et d'avertissement de la plateforme (Error 4103...). Les textes du jeu restent en japonais."),
      WL_OPTION_CHOICE, g_allsLanguages, 0, 0, "ENGLISH", 1, NULL},
     {"TITLE_SERVER", WL_N("Serveur titre"),
-     WL_N("LOCAL : ABaaS dans windowsloader. ARTEMIS : le jeu et Aime parlent à ton serveur (hôte et port ci-dessous, Aimedb :22345). "
-          "ALL.Net d'amdaemon reste local. Pris au prochain lancement."),
+     WL_N("LOCAL : ABaaS dans windowsloader. ARTEMIS : le jeu, ALL.Net et les cartes Aime passent par ton serveur "
+          "(hôte et port ci-dessous, Aimedb :22345). Pris au prochain lancement."),
      WL_OPTION_CHOICE, g_titleServers, 0, 0, "ARTEMIS", 1, NULL},
     {"TITLE_HOST", WL_N("Hôte du serveur"),
      WL_N("IP ou nom d'hôte d'Artemis (sans http:// ni port). Exemple : 192.168.1.10 ou mon-serveur.fr. Vide : le jeu reste hors ligne. Pris au prochain lancement."),
@@ -574,7 +576,7 @@ static const WlGameOption g_srgOptions[] = {
      WL_OPTION_INT, NULL, 0, most, "0", 1, NULL}
 // unis.cpp's
 // Its 2D screens (the game card, the vehicle choice) are drawn for 1360x768: on a larger screen,
-// told as it is, they filled 71% of the picture in a corner (1360/1920). Always 1360x768
+// told as it is, they fill only a corner of the picture (71% of it at 1920). Always 1360x768
 static const WlGameOption g_crazyspeedOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
     {"FFB_CENTERING", WL_N("Ressort de centrage (%)"),
@@ -609,7 +611,7 @@ static const WlGameOption g_rf3dOptions[] = {
 
 // rawthrills.cpp's
 // Its attract, its menus and its scores are drawn for 1360x768 (its -r 1360x768): on a larger
-// screen, told as it is, they filled a corner (the race the whole picture). Always 1360x768
+// screen, told as it is, they fill only a corner (the race the whole picture). Always 1360x768
 static const WlGameOption g_dirtydrivinOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
     {"LINK", WL_N("Link entre bornes (LAN)"),
@@ -687,7 +689,15 @@ static const WlGameOption g_bg4Options[] = {
      WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},
 };
 static const WlGameOption g_link4Options[] = {LINK_OPTION(4)};
-static const WlGameOption g_link2Options[] = {LINK_OPTION(2)};
+// taito.cpp's D1GP, whose wheel is a DirectInput one: its link, its effects played by the player's wheel
+static const WlGameOption g_d1gpOptions[] = {
+    LINK_OPTION(2),
+    {"FFB_DIRECT", WL_N("Effets joués par le volant"),
+     WL_N("Coché : les effets du jeu (chocs, vibrations, ressort, amortisseur) sont envoyés tels quels au volant, qui les joue lui-même, comme "
+          "sur la borne ; pour un volant DirectInput qui gère les effets. Décoché : windowsloader calcule leur somme et envoie une seule force, "
+          "pour tous les volants. Un volant qui refuse un effet revient à la force calculée."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 0, NULL, NULL},
+};
 // taito.cpp's: Chase H.Q. 2, its link and its motor's force
 static const WlGameOption g_chasehq2Options[] = {
     LINK_OPTION(2),
@@ -713,8 +723,9 @@ static const WlGameOption g_link8Options[] = {LINK_OPTION(8)};
 
 // rawthrills.cpp's Batman: its players' profiles opened by an Aime card (its PIN typed for the
 // player), kept on ArcServer. It draws at 1360x768 whatever its buffers: in a window, its full
-// screen refused, it sized them at the screen's (640x480 on a 31 kHz screen) and only their top
-// left corner was shown. Always told a 1360x768 screen
+// screen refused, it sizes them at the screen's (640x480 on a 31 kHz screen), which show only the
+// picture's top left corner. Told a 1360x768 screen by default; any other value is safe too
+// (wl_vscreen_picture)
 static const WlGameOption g_batmanOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
     LINK_OPTION(8),
@@ -813,7 +824,7 @@ static const struct
     TABLE(bg4),
     TABLE(link4),
     TABLE(chasehq2),
-    TABLE(link2),
+    TABLE(d1gp),
     TABLE(link8),
     TABLE(batman),
     TABLE(rtcard),
@@ -861,7 +872,7 @@ const char *wl_game_options_table_of(const char *name, const char *version)
         {"wmmt6", NULL, "wmmt6"},
         // taito.cpp: the links of 2 and 4 cabinets
         {"chasehq2", NULL, "chasehq2"},
-        {"d1gp", NULL, "link2"},
+        {"d1gp", NULL, "d1gp"},
         {"wacky", NULL, "wacky"}, // the link of 4, the Aime card
         {"vlimitr", NULL, "link4"},
         // rawthrills.cpp: the links of 8 cabinets (Dirty Drivin' has its own table), the Aime card of
@@ -948,8 +959,12 @@ int wl_game_option_widget(const WlGameOption *o, char *value, const WlOptionChoi
     else
     {
         int n = atoi(value);
+        const char *shown = "%d"; // a value with a name of its own (no % in it): the name
+        for (const WlOptionChoice *c = o->choices; c && c->value; c++)
+            if (atoi(c->value) == n)
+                shown = wl_tr(c->label);
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.45f);
-        if (ImGui::SliderInt(wl_tr(o->label), &n, o->min, o->max))
+        if (ImGui::SliderInt(wl_tr(o->label), &n, o->min, o->max, shown))
         {
             snprintf(value, WL_OPTION_VALUE_SIZE, "%d", n);
             changed = 1;

@@ -90,7 +90,8 @@ static void module_name(HANDLE file, ULONG_PTR base, char *out, size_t size)
 {
     wchar_t w[MAX_PATH];
     out[0] = 0;
-    if (file && GetFinalPathNameByHandleW(file, w, MAX_PATH, FILE_NAME_NORMALIZED))
+    DWORD n = file ? GetFinalPathNameByHandleW(file, w, MAX_PATH, FILE_NAME_NORMALIZED) : 0;
+    if (n && n < MAX_PATH) // longer: w not written
     {
         const wchar_t *p = wcsncmp(w, L"\\\\?\\", 4) ? w : w + 4;
         wl_utf8(p, out, size);
@@ -323,6 +324,7 @@ static void debug_string(const OUTPUT_DEBUG_STRING_INFO *s)
 static DWORD WINAPI debug_thread(LPVOID)
 {
     // The thread that creates the process is its debugger: it alone may wait for its events
+    g.moduleCount = 0; // a game started again: the one before ended with no word of its modules
     g.ok = CreateProcessW(g.path, g.cmd, NULL, NULL, g.inherit, g.flags | DEBUG_ONLY_THIS_PROCESS, NULL, g.dir, g.si, &g.pi);
     g.error = GetLastError();
     SetEvent(g.ready);

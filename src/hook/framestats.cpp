@@ -11,8 +11,8 @@
 // Code taken from MAME, linuxloader, sm2-emu, Flycast or segatools stays under the license of
 // its own project; such code is marked with its origin.
 
-// [Display] FRAME_STATS: where the presenting thread's time goes (framestats.h). Written for Road
-// Fighters 3D, at 48 fps on a cabinet's PC with neither the GPU nor a CPU core full.
+// [Display] FRAME_STATS: where the presenting thread's time goes (framestats.h), for a game under its
+// rate with neither the GPU nor a CPU core full (Road Fighters 3D).
 
 #include <windows.h>
 #include <mmsystem.h>
@@ -30,7 +30,7 @@
 
 static int g_state;              // 0 not read yet, 1 on, -1 off
 static DWORD g_thread;           // the presenting thread
-static int g_depth;              // the presenting thread inside one of our detours, or logging
+static int g_depth;              // the presenting thread inside one of the detours below, or logging
 static int g_inPresent;          // the presenting thread inside the game's Present
 static double g_msPerTick;
 static LONGLONG g_windowStart, g_frameStart, g_presentStart;

@@ -12,22 +12,11 @@
 // its own project; such code is marked with its origin.
 
 // Sega's servoboard (the wheel's motor board of Lindbergh, RingEdge, RingWide, ALLS and Nu driving
-// cabinets) on an emulated serial port. The game writes 4-byte frames: opcode, two 7-bit values, a
-// checksum; each frame gets an answer, one status byte (0x00 ready, 0x44 busy) or, after FA 00 xx,
-// four (below).
-// The protocol is BackForceFeeder's DRIVEBOARD.md ("Sega servoboard"):
-// - FF reset, 80 effects on/off, 81 maximum force, 83 gain, 84 constant torque, 85 sine, 86 damper,
-//   87/88/8B spring, 9D/9E parameters, FA the answers' mode, FB play a page, FC the wheel's bounds
-//   test and the encoder's index (busy once);
-// - 84: torque = ((v1 << 7) | v2) - 0x80, -128..127, > 0 to the left;
-// - 85: a sine, v1 its frequency in half hertz, v2 its amplitude.
-// Every effect is played (below): the torque, the sine and a page as forces, the spring and the
-// damper as effects the player's wheel holds itself (ffb.cpp). K.O. Drive (RingWide) reads 4
-// bytes as its answer.
-// The same emulation for every Sega game with this board: Initial D 6, 7 and 8, K.O. Drive, Sonic
-// (ringedge.cpp), SWDC and Initial D Zero (alls.cpp).
-// Sonic & Sega All-Stars Racing checks the status byte: 3 bits, repeated in the high nibble; it
-// wants 1 (0x11) after the 81 and 82 settings, 0 after a status asked (FD).
+// cabinets) on an emulated serial port. The same emulation for every Sega game with this board:
+// Initial D 6, 7 and 8, K.O. Drive, Sonic (ringedge.cpp), SWDC and Initial D Zero (alls.cpp). Every
+// effect is played, those the player's wheel can hold by itself (ffb.cpp) left to it. Two games are
+// particular about the answers: K.O. Drive reads them four bytes at a time, Sonic & Sega All-Stars
+// Racing stops on a status it does not expect.
 
 #include <windows.h>
 #include <math.h>
@@ -56,28 +45,16 @@ static CRITICAL_SECTION g_lock;
 static int g_boundsTested;
 static unsigned g_logged;
 
-// The answers' mode, chosen by FA 00 xx (BackForceFeeder's DRIVEBOARD.md, and the captures of real
-// cabinets' boards that linuxloader replays):
-// - 1F, and after a reset: short, the one status byte above;
-// - 10 (Initial D's, Initial D Zero's test menu waits for it): 4 bytes, 0x80 | 10 once set up or
-//   0xA0 | 10 before, the state in two 7-bit halves (01 reset and waiting, 04 looking for the
-//   encoder's index for 4.05 s after FC, 00 set up), and their sum (b0 ^ b1 ^ b2) & 0x7F;
-// - 14: the same with the encoder's position (the centre, 0x2000) in place of the state;
-// - 00 to 0F: the values of the last command 80 to 8F read back, 0x80 | xx, the two values, their
-//   sum (Harley-Davidson's board: FA 00 00, then 80 01 01 answered 80 01 01 00);
-// - 1D: the last 9D, its index and page; 1E: the value of the parameter it selects (14 bits).
-// Every command gets its mode's answer; the reset (FF) the one of the mode it ends (Race TV's in
-// mode 14: 94 ...; Harley-Davidson's 94, then 11 for the next command).
+// The form of the answers, which the game chooses: Initial D's and Initial D Zero's test menus wait
+// for the long one. The forms are those of real boards' captures (linuxloader's): there, a reset is
+// answered in the form in use before it
 #define REPLY_SHORT 0x1F
 #define REPLY_SELECTED 0x1D
 #define REPLY_PARAMETER 0x1E
 static int g_reply = REPLY_SHORT;
-static unsigned char g_params[16][2]; // the values of the last commands 80 to 8F
+static unsigned char g_params[16][2]; // read back by some games
 
-// The board's parameters, 16 pages of 16 (9D picks one, 9E writes it, FB plays a page): index 0
-// a page's step in milliseconds [guess], 1 to 15 torques around 0x80, its zero. The values a MIDI
-// board (838-14174) gave cold and after an initialisation, the same (DRIVEBOARD.md, "Reading the
-// parameters back"); indices 4 to 15 are 0x80 on every page
+// The board's parameters, at a real board's values when cold: a game may play them without setting them
 static const unsigned short g_coldPages[16][4] = {
     {0x20, 0xC0, 0x80, 0x80}, {0x20, 0xB0, 0x80, 0x80}, {0x20, 0xA0, 0x80, 0x80}, {0x20, 0x90, 0x80, 0x80},
     {0x30, 0xAB, 0x80, 0x80}, {0x40, 0xA0, 0x80, 0x80}, {0x40, 0x90, 0x80, 0x80}, {0x60, 0x95, 0x80, 0x80},
@@ -85,8 +62,8 @@ static const unsigned short g_coldPages[16][4] = {
     {0x10, 0xC0, 0x40, 0x40}, {0x10, 0xA0, 0x60, 0x60}, {0x10, 0xC0, 0x40, 0xC0}, {0x10, 0xA0, 0x60, 0xA0},
 };
 static unsigned short g_pages[16][16]; // [page][index]
-static int g_selIndex, g_selPage;      // the last 9D within the table
-static int g_selected = 1;             // the last 9D was within it
+static int g_selIndex, g_selPage;
+static int g_selected = 1;
 
 static void cold_pages(void)
 {
@@ -97,8 +74,8 @@ static void cold_pages(void)
     g_selected = 1;
 }
 static int g_setUp;                   // the index found since the last reset
-static ULONGLONG g_indexSince;        // FC's search under way: its start
-#define INDEX_SEARCH_MS 4050          // 4.03 to 4.06 s in five cabinets' captures (OutRun 2 SP, Harley, Hummer, R-Tuned, Race TV)
+static ULONGLONG g_indexSince;        // the search for it under way: its start
+#define INDEX_SEARCH_MS 4050          // 4.03 to 4.06 s on real boards (OutRun 2 SP, Harley, Hummer, R-Tuned, Race TV)
 
 static int four_bytes(void)
 {
@@ -134,7 +111,7 @@ static void long_answer(unsigned char *a)
     a[3] = (unsigned char)((a[0] ^ a[1] ^ a[2]) & 0x7F);
 }
 
-// The answer to a command, in the mode it finds: its bytes in a, their count
+// The answer to a command, in the form in use: its bytes in a, their count
 static int answer(unsigned char *a, unsigned char opcode)
 {
     if (four_bytes())
@@ -146,9 +123,8 @@ static int answer(unsigned char *a, unsigned char opcode)
     return 1;
 }
 
-// The power-on test's free wheel: K.O. Drive (+0x4a50d0) gives a torque of +8 then -8 and wants
-// the wheel's position on each side in turn; Sonic (+0x41b280) waits for it to rest against each
-// stop, 0x80 apart at least. A positive torque turns it to the left.
+// The power-on test's free wheel: K.O. Drive (+0x4a50d0) wants to see the wheel go to each side
+// in turn, Sonic (+0x41b280) to rest against each stop.
 static int g_freeTest;
 static volatile LONG g_freeRunning, g_freeSteering = 128;
 
@@ -165,32 +141,13 @@ int wl_servoboard_free_wheel(int *steering)
     return 1;
 }
 
-// The effects, every one the board takes (DRIVEBOARD.md's operation codes and measures on a real
-// board; the readings not measured, marked [guess], as njz3's linuxloader forceFeedback.c makes
-// them: its servoboard is the work of windowsloader's author, taken over here under GPL v3):
-// - the board's output: a level x (on 127) times the gain 83 (00..7F) / 127, held within the
-//   maximum force 81 (its first value, both ways: measured), on 127 of the board's strength. Cold
-//   and after a reset (FF): 81 40, 83 40, half of it [measured]; 81's second value (the force
-//   against the wheel's movement [guess]) is not used;
-// - 80 a b: b 0 every effect off, else on (on after a reset too, for a game that never sends 80);
-//   a 01 the short mode: the torque dropped about 240 ms after the last frame, any frame [measured];
-// - 84 the torque, centred, > 0 to the left; FB 00 pp adds page pp's torques to it (pp & 0x0F, its
-//   bit 0x10 the other way [guess]), indices 1 to 15 one after the other, around 0x80, each for
-//   index 0's milliseconds (0: 16, at most 1000) [guess]. 9D index page picks a parameter, 9E
-//   writes it (14 bits);
-// - 85 a sine: v1 its frequency in half hertz, v2 its amplitude; either at 0 stops it; played by
-//   the player's wheel itself (a period of 2000 / v1 ms);
-// - 86 the damper: v1 0 kept as 1 [measured], its coefficient v2 times 16 / v1 above 0x10 [guess]
-//   (86 10 7F strong, 86 40 40 light, 86 xx 00 none);
-// - the spring: 87 its point, centred, > 0 to the left, 128 counts about 90 degrees, taken here as
-//   two thirds of a 270-degree wheel's half travel [guess]; 88 v1 00 on, 01 off; 8B v1 its
-//   stiffness, 0 after a reset (no spring until a game sends one); the most it pulls, the board's
-//   output of 127.
-// The torque and a page are a force (wl_ffb_set_parts); the spring, the damper and the sine
-// effects the player's wheel holds itself (wl_ffb_set_conditions, wl_ffb_set_vibration), at the
-// wheel's own rate. A thread plays a page and the short mode's drop between the frames.
+// The effects. Their reading follows measures on a real board, and njz3's linuxloader
+// (forceFeedback.c) for what was not measured: its servoboard is the work of windowsloader's author,
+// taken over here under GPL v3. The spring, the damper and the vibration are held by the player's wheel
+// itself, at its own rate, where a force made from the game's frames would come late. A thread plays
+// what goes on between the game's frames.
 #define SHORT_MODE_MS 240
-#define COLD_LEVEL 0x40              // 81's and 83's, cold
+#define COLD_LEVEL 0x40
 #define SPRING_CENTRE_PER_COUNT (90.0 / 128 / 135) // of a 270-degree wheel's half travel
 
 static CRITICAL_SECTION g_fxLock;
@@ -198,21 +155,21 @@ static int g_torque, g_sineFrequency, g_sineAmplitude;
 static int g_gain = COLD_LEVEL, g_cap = COLD_LEVEL, g_enabled = 1, g_shortMode;
 static int g_damperSpeed = 1, g_damperParam;
 static int g_springOn = 1, g_springStiffness, g_springCentre;
-static int g_page = -1, g_pageInvert; // FB's page playing, -1 none
+static int g_page = -1, g_pageInvert; // -1: none playing
 static ULONGLONG g_pageStart;
 static ULONGLONG g_lastFrame;
 
 // The game's options for its board (gameoptions.cpp, WL_SERVOBOARD_OPTIONS), read at the first frame,
 // once the settings are known:
-// - FFB_FULL: the board at its full strength, 81's cap and 83's gain left at 127 whatever the game
-//   sets. A real board's half (Initial D Zero sets 81 40 40 and never 83: 64 of 127) moves a cabinet's
-//   strong motor; through a Model 2/3 drive board (BackForceFeeder) or a shop's wheel it is too weak;
-// - FFB_GAIN: this game's share of the torque, a page and the sine, in percent (the spring and the
-//   damper left to [ForceFeedback]'s gains). Initial D Zero's torques reach 104 of 127 in a race (a
-//   cabinet's log), and its menus centre the wheel themselves with up to 28: above 100 % that loop
-//   swings the wheel left and right, so 100 % for it as for the others.
-// A game without them (their table has none): the board as njz3's, 100 %.
-static int g_optionsRead, g_full;
+// - FFB_FULL: the board at its full strength whatever the game sets. The part of it that a game asks
+//   moves a cabinet's strong motor; a shop's wheel or an older cabinet's board is too weak for it;
+// - FFB_GAIN: this game's share of the force, in percent (the spring and the damper left to
+//   [ForceFeedback]'s gains). 0 or AUTO, as linuxloader's: 100 %, the reduction the game asks made up
+//   for on all the board plays, spring and damper included; with FFB_FULL there is nothing left to make
+//   up for. Initial D Zero's menus centre the wheel themselves: above 100 % that loop swings the wheel
+//   left and right, so 100 % for it as for the others.
+// A game without them (their table has none): the strength as the game sets it, 100 %.
+static int g_optionsRead, g_full, g_autoGain;
 static double g_gameGain = 1;
 static int g_strongest; // the strongest torque the game asked, logged as it grows (to set FFB_GAIN)
 
@@ -225,21 +182,25 @@ static void read_options(void) // under g_fxLock
     char v[16];
     wl_game_option("FFB_GAIN", v, sizeof v);
     int gain = v[0] ? atoi(v) : 100;
-    g_gameGain = (gain < 0 ? 0 : gain > 400 ? 400 : gain) / 100.0;
-    wl_log("servoboard: %s, the game's gain %.0f%% (its options FFB_FULL, FFB_GAIN)", g_full ? "full strength (81 and 83 left at 127)" : "81's cap and 83's gain as the game sets them",
-           g_gameGain * 100);
+    g_autoGain = gain <= 0; // AUTO reads as 0
+    g_gameGain = g_autoGain ? 1 : (gain > 400 ? 400 : gain) / 100.0;
+    wl_log("servoboard: %s, the game's gain %.0f%%%s (its options FFB_FULL, FFB_GAIN)",
+           g_full ? "full strength" : "the strength as the game sets it", g_gameGain * 100,
+           g_autoGain ? " (automatic: the game's reduction made up for)" : "");
 }
 
-// The board's output for a level on 127: a fraction of its strength
+// A fraction of the board's strength
 static double board_out(double level)
 {
     int gain = g_full ? 127 : g_gain, cap = g_full ? 127 : g_cap;
     double x = level * gain / 127.0;
     x = x > cap ? cap : x < -cap ? -cap : x;
+    if (g_autoGain && gain > 0)
+        x = x * 127.0 / gain;
     return x / 127.0;
 }
 
-// A torque asked, for the log: its strongest so far, at each step of 4
+// A torque asked, for the log: what FFB_GAIN is set from
 static void note_torque(int t)
 {
     int a = t < 0 ? -t : t;
@@ -251,7 +212,6 @@ static void note_torque(int t)
     }
 }
 
-// The page's torque now, around 0; the page ended: -1 in g_page
 static int page_torque(void)
 {
     if (g_page < 0)
@@ -268,7 +228,7 @@ static int page_torque(void)
     return g_pageInvert ? -t : t;
 }
 
-// THE ARCADE's board (wl_servoboard_838_15069): 85 and 86 its own
+// THE ARCADE's board (wl_servoboard_838_15069), whose rumble and damper are its own
 static int g_15069;
 static double g_gain15069[4] = {1, 1, 1, 1}; // constant, rumble, damper, spring
 static int g_rumbleStrength, g_rumblePeriod, g_damperLevel;
@@ -280,12 +240,11 @@ void wl_servoboard_838_15069(double constant, double rumble, double damper, doub
     g_gain15069[1] = rumble;
     g_gain15069[2] = damper;
     g_gain15069[3] = spring;
-    wl_log("servoboard: 838-15069 (THE ARCADE): 85 a rumble, 86 a damper; gains constant %.0f%%, rumble %.0f%%, damper %.0f%%, centring %.0f%%",
+    wl_log("servoboard: 838-15069 (THE ARCADE): gains constant %.0f%%, rumble %.0f%%, damper %.0f%%, centring %.0f%%",
            constant * 100, rumble * 100, damper * 100, spring * 100);
 }
 
-// The rumble (period 0..40: 10 to 170 ms, a road's buzz to a kerb's shake) and the damper (0..40),
-// with its share of pull to the centre, to the wheel; none while 80 has the effects off
+// The damper given a share of pull to the centre too, as a cabinet's wheel has
 static void play_15069(void) // under g_fxLock
 {
     int on = g_enabled != 0;
@@ -386,13 +345,13 @@ static void effects(const unsigned char *f, int value)
     case 0x85:
         g_sineFrequency = v1;
         g_sineAmplitude = v2;
-        g_rumbleStrength = v1; // 838-15069: strength, period
+        g_rumbleStrength = v1; // 838-15069
         g_rumblePeriod = v2;
         break;
     case 0x86:
         g_damperSpeed = v1 ? v1 : 1;
         g_damperParam = v2;
-        g_damperLevel = v2; // 838-15069: 0..40
+        g_damperLevel = v2; // 838-15069
         break;
     case 0x87:
         g_springCentre = value;
@@ -403,7 +362,7 @@ static void effects(const unsigned char *f, int value)
     case 0x8B:
         g_springStiffness = v1;
         break;
-    case 0x9D: // out of the table: nothing selected, the next 9E written nowhere
+    case 0x9D:
         g_selected = v1 < 16 && v2 < 16;
         if (g_selected)
         {
@@ -420,7 +379,7 @@ static void effects(const unsigned char *f, int value)
         g_pageInvert = (v2 & 0x10) != 0;
         g_pageStart = GetTickCount64();
         break;
-    case 0xFF: // the board cold again
+    case 0xFF:
         g_torque = g_sineFrequency = g_sineAmplitude = g_shortMode = 0;
         g_rumbleStrength = g_rumblePeriod = g_damperLevel = 0;
         g_gain = g_cap = COLD_LEVEL;
@@ -444,17 +403,17 @@ static void frame(const unsigned char *f)
     int value = ((f[1] & 0x7F) << 7 | (f[2] & 0x7F)) - 0x80;
     if (g_freeTest && (f[0] == 0xFF || f[0] == 0x83) && g_freeRunning != (f[0] == 0xFF))
     {
-        g_freeRunning = f[0] == 0xFF; // the reset starts the test, the gain ends it
+        g_freeRunning = f[0] == 0xFF;
         g_freeSteering = 128;
         wl_log("servoboard: power-on test %s, the wheel %s", g_freeRunning ? "started" : "done", g_freeRunning ? "left free" : "back to the player");
     }
-    // Each command logged when its values change (the status asks, FD, are not)
+    // Each command logged when its values change: the status is asked all the time
     static unsigned short last[256];
     unsigned short values = (unsigned short)(f[1] << 8 | f[2] | 0x8000);
     if (f[0] != 0xFD && last[f[0]] != values && g_logged++ < 1000)
         wl_log("servoboard: %02x %02x %02x %02x", f[0], f[1], f[2], f[3]);
     last[f[0]] = values;
-    if (f[0] >= 0x80 && f[0] <= 0x8F) // read back by FA 00 00 to 0F
+    if (f[0] >= 0x80 && f[0] <= 0x8F)
     {
         g_params[f[0] & 0x0F][0] = f[1] & 0x7F;
         g_params[f[0] & 0x0F][1] = f[2] & 0x7F;
@@ -466,17 +425,17 @@ static void frame(const unsigned char *f)
         if (g_freeRunning && value)
             g_freeSteering = value > 0 ? 0x20 : 0xE0;
         break;
-    case 0xFF: // reset: the short answers, the board to set up again
+    case 0xFF:
         g_reply = REPLY_SHORT;
         g_setUp = 0;
         g_indexSince = 0;
         memset(g_params, 0, sizeof g_params);
         break;
-    case 0xFA: // the answers' mode
+    case 0xFA:
         if (f[2] <= 0x10 || f[2] == 0x14 || f[2] == REPLY_SELECTED || f[2] == REPLY_PARAMETER || f[2] == REPLY_SHORT)
             g_reply = f[2];
         break;
-    case 0xFC: // bounds test: busy the first time it is asked (short), the index looked for
+    case 0xFC:
         g_indexSince = GetTickCount64();
         g_setUp = 0;
         g_status = g_boundsTested++ ? BOARD_READY : BOARD_BUSY;
@@ -501,12 +460,12 @@ static BOOL board_write(const void *buffer, DWORD size, DWORD *written, LONGLONG
             unsigned char a[4];
             int reset = g_frame[0] == 0xFF, n = 0;
             if (reset)
-                n = answer(a, g_frame[0]); // in the mode the reset ends
+                n = answer(a, g_frame[0]); // in the form in use before the reset
             frame(g_frame);
             if (!reset)
                 n = answer(a, g_frame[0]);
-            // The reset's answer alone, those of before gone (a test reopening the port); a 4-byte
-            // mode's first answer alone (the reset's short one would put them off by a byte)
+            // The reset's answer alone, those of before gone (a test reopening the port); a long
+            // answer too, which a short one before it would put off
             if (reset || (g_frame[0] == 0xFA && four_bytes()))
                 g_answerCount = 0;
             for (int k = 0; k < n && g_answerCount < (int)sizeof g_answers; k++)
@@ -526,8 +485,7 @@ static BOOL board_read(void *buffer, DWORD size, DWORD *read, LONGLONG offset)
         *read = 0;
         return TRUE;
     }
-    // The answers waiting, as many as asked (a reset's 4-byte one read in the short mode it starts);
-    // none: the mode's status
+    // A read with no answer waiting still gets the status
     unsigned char *b = (unsigned char *)buffer;
     EnterCriticalSection(&g_lock);
     DWORD n = 0;

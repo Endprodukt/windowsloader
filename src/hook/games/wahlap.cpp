@@ -30,9 +30,8 @@
 // The game packs its buttons in one word (+0x433720), as Storm Racer G (Wahlap's too): the
 // control panel's byte as it is, and GetIoKeyData's bit 0 -> 0x200, 2 -> 0x100, 3 -> 0x20,
 // 4 -> 0x40. Its brake is the control panel's bit 0 or 1, not GetADData(2): the game puts
-// (bit 1 | bit 0) in its place (+0x4337c7). Seen in agent mode: 0x010 starts the game (with
-// credits) and chooses in its menus, 0x020 the next track, 0x200 a service credit; Down has no
-// bit left (0x010 was its guess)
+// (bit 1 | bit 0) in its place (+0x4337c7). 0x010 starts the game (with credits) and chooses in
+// its menus, 0x020 is the next track, 0x200 a service credit; no bit is known for Down
 
 #include <windows.h>
 #include <stdio.h>
@@ -106,7 +105,7 @@ static const struct
     // The view buttons in GetIoKeyData too (bits 3 and 4, the game's 0x020 and 0x040 as well):
     // the test menu (MAIN MENU and its pages) reads only that byte, through moto_coins.dll's
     // N_GetIoKeyState(0..4) (+0x17b0, each bit kept over 15 reads): its cursor moves on a press of
-    // bit 4 or bit 3 (+0xc9cd1, +0xc9d85), Test (bit 2) enters. Without them its cursor never moved
+    // bit 4 or bit 3 (+0xc9cd1, +0xc9d85), Test (bit 2) enters
     {IN_VIEW1, 0, 0x08}, // 0x020
     {IN_VIEW2, 0, 0x10}, // 0x040
 };
@@ -220,7 +219,7 @@ static int __cdecl hClearCoin(int slot)
     return 1;
 }
 
-// The lights' packets: logged as they change, to be decoded
+// The lights' packets: their layout is not known, logged as they change
 static int(__cdecl *oControlLightState)(const unsigned char *);
 static int __cdecl hControlLightState(const unsigned char *packet)
 {
@@ -238,12 +237,34 @@ static int __cdecl hControlLightState(const unsigned char *packet)
 // The board's memory, 64 KB (moto_coins.dll's settings: coins per credit, free play; its
 // bookkeeping), kept in wl_motobikeio.bin beside the game, or in its write folder when there is
 // one: the game folder's copied there the first time (as a board's EEPROM, wl_files_write_path),
-// never written in place. It was written beside the game even with a write folder: solo, link
-// and a test copy shared it, and a write folder's model could not hold it
+// never written in place, so that several cabinets of one game's folder each have their own
 #define BOARD_MEMORY 0x10000
 static unsigned char g_memory[BOARD_MEMORY];
 static wchar_t g_memoryFile[MAX_PATH * 2];
 static CRITICAL_SECTION g_memoryLock;
+
+// The handlebar's and the throttle's calibration, in moto_coins.dll's settings (0x20, 40 bytes):
+// four 16-bit values from 0x28 on, the first and last value of channel 0, then of channel 1. The
+// game reads them at its start (+0x4c5765) and, in a race, turns GetADData(n) into 0..1 between the
+// two (+0x416c90), 0 when they are equal: with an empty memory the motorbike always turns left,
+// wherever the handlebar is, and its throttle is never full. The test menu does not show it (it has
+// GetADData's value as it is), and the assets\control0N.cfg files its CONTROL SETTING writes are read
+// but never used. Equal ones are given the whole range, as GetADData returns it
+#define CALIBRATION 0x28
+static void calibration_default(void)
+{
+    static const char *const names[2] = {"handlebar", "throttle"};
+    for (int i = 0; i < 2; i++)
+    {
+        unsigned char *m = g_memory + CALIBRATION + 4 * i;
+        if (m[0] != m[2] || m[1] != m[3])
+            continue;
+        m[0] = m[1] = 0;
+        m[2] = 0xFF;
+        m[3] = 0x03;
+        wl_log("motobikeio: the %s has no calibration in the board's memory: 0 to 0x3FF", names[i]);
+    }
+}
 
 static void memory_load(const wchar_t *dir)
 {
@@ -263,6 +284,7 @@ static void memory_load(const wchar_t *dir)
         CloseHandle(f);
     }
     wl_busy_leave();
+    calibration_default();
 }
 
 static void memory_save(void)

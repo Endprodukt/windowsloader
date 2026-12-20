@@ -20,17 +20,23 @@
 // resolution is too low to run this game") is told the screen is that size, everywhere it asks
 // (GetSystemMetrics, EnumDisplaySettings(Ex), GetMonitorInfo, GetDeviceCaps, Direct3D 9's adapter
 // modes, DXGI's output and its modes); it draws at that size in its window, and windowsloader puts
-// its picture on the real screen as for any game ([Display] DISPLAY_MODE, ASPECT_RATIO). AUTO (the
-// default): the game's own minimum (wl_vscreen_minimum), only when the real screen is smaller in a
-// direction (on a larger one, only that size added to the modes' lists that lack it: SSASR looks
-// for its 1280x720 there); a size: always that one, larger than the real screen too (a game drawing at the
-// screen's size then draws more pixels, its picture reduced on the real screen); OFF: never. In the
-// option list of Crazy Ride, SWDC and Sonic & Sega All-Stars Racing (with their minimum); any other
-// game reads it from its section when it is written there by hand (AUTO then the real screen).
+// its picture on the real screen as for any game ([Display] DISPLAY_MODE, ASPECT_RATIO). AUTO: the
+// game's own minimum (wl_vscreen_minimum), only when the real screen is smaller in a direction (on a
+// larger one, only that size added to the modes' lists that lack it: SSASR looks for its 1280x720
+// there); a size: always that one, larger than the real screen too (a game drawing at the screen's
+// size then draws more pixels, its picture reduced on the real screen); OFF: never. In the option
+// list of Crazy Ride, SWDC, Sonic & Sega All-Stars Racing and Storm Racer G (AUTO by default), of
+// Crazy Speed, Dirty Drivin' and Batman (1360x768 by default); any other game reads it from its
+// section when it is written there by hand (AUTO then the real screen, without a minimum).
 // Only the game's calls are told (windowsloader's own and Windows' get the real screen).
 
 // By the game's module, when it is found: the smallest screen its game accepts
 void wl_vscreen_minimum(int width, int height);
+
+// By the game's module, when it is found: the one size the game draws at, which it looks for in DXGI's
+// modes; added to the modes' lists that lack it whatever VIRTUAL_DISPLAY says (Batman takes a larger
+// mode otherwise, its picture in the top left corner)
+void wl_vscreen_picture(int width, int height);
 
 // By the game's module, when it is found: a size the game looks for among Direct3D 9's adapter modes,
 // added to them when the screen does not list it (any VIRTUAL_DISPLAY value; up to 8 sizes)

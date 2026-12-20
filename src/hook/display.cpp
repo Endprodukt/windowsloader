@@ -82,8 +82,8 @@ static int g_appliedMode = -1;
 // against the game's own changes (display_wndproc)
 static volatile LONG g_keepWindow;
 static RECT g_keptRect;
-// The game window's menu bar ("File", Sega Racing Classic's as a user saw it), taken off in full
-// screen and borderless, given back in a window
+// The game window's menu bar ("File", Sega Racing Classic's), taken off in full screen and
+// borderless, given back in a window
 static HMENU g_menu;
 static RECT g_dest, g_client;      // what shows the picture in the client area, and that area
 static RECT g_pic;                 // the whole picture's place (beyond g_dest when it is cropped)
@@ -372,7 +372,7 @@ static BOOL WINAPI game_GetClientRect(HWND wnd, LPRECT r)
     }
     // Before that, a window Windows made smaller than asked (larger than the screen): the size asked,
     // that of its back buffer (d3d9hook.cpp's asked_size). Chase H.Q. 2 (RenderWare) reads it before
-    // making its device and drew in 800x231 at the top of its 800x600 on a 1920x240 screen
+    // making its device and would draw in 800x231 at the top of its 800x600 on a 1920x240 screen
     BOOL ok = oGetClientRect(wnd, r);
     int w, h;
     if (ok && r && !placed() && wl_window_asked_client(wnd, &w, &h) && (r->right < w || r->bottom < h))
@@ -417,8 +417,8 @@ void wl_display_load(void)
     g_cropBarrel = wl_settings_get_bool("Display", "CROP_BARREL", 0);
     g_barrelCenter = clamp(wl_settings_get_int("Display", "BARREL_CENTER", 60), 0, 100);
     g_barrelRadius = clamp(wl_settings_get_int("Display", "BARREL_RADIUS", 50), 1, 1000);
-    // DIRECT by default: GDI held Sega Rally 3 at 26 frames a second on a cabinet's PC (each frame
-    // read back and drawn by the processor); GDI for the PCs that show nothing of DIRECT
+    // DIRECT by default: GDI, for the PCs that show nothing of DIRECT, has each frame read back and
+    // drawn by the processor, too slow for 60 frames a second on an arcade PC (Sega Rally 3)
     wl_settings_get("Display", "PRESENT", "DIRECT", v, sizeof v);
     g_gdiSetting = !_stricmp(v, "GDI");
     g_showFrame = wl_settings_get_bool("Display", "SHOW_FRAME", 0);
@@ -597,6 +597,25 @@ int wl_display_wide_supported(void)
     return g_wideSupported;
 }
 
+void wl_display_screen_mode(int *width, int *height)
+{
+    char mon[16];
+    wchar_t name[32];
+    wl_settings_get("Display", "MONITOR", "AUTO", mon, sizeof mon); // a game's module may ask before wl_display_load
+    swprintf(name, 32, L"\\\\.\\DISPLAY%d", atoi(mon));
+    // (GetSystemMetrics gives a DPI-unaware game the scaled size)
+    DEVMODEW dm = {};
+    dm.dmSize = sizeof dm;
+    if ((atoi(mon) > 0 && EnumDisplaySettingsW(name, ENUM_CURRENT_SETTINGS, &dm)) || EnumDisplaySettingsW(NULL, ENUM_CURRENT_SETTINGS, &dm))
+    {
+        *width = (int)dm.dmPelsWidth;
+        *height = (int)dm.dmPelsHeight;
+        return;
+    }
+    *width = GetSystemMetrics(SM_CXSCREEN);
+    *height = GetSystemMetrics(SM_CYSCREEN);
+}
+
 void wl_display_internal(int *width, int *height)
 {
     *width = g_width;
@@ -672,9 +691,9 @@ static int view_kind(void)
         return VIEW_FILL;
     if (g_gdi)
         return g_cropBarrel ? VIEW_BARREL : VIEW_CROP;
-    // The game's own Present: Direct3D 9 shows a part of its back buffer (no bend); Direct3D 11's
-    // fills the child window: the whole picture between bars. OpenGL's copy is cut to the frame (no
-    // bend)
+    // The game's own Present: Direct3D 9 shows a part of its back buffer (no bend); one into the child
+    // window (Direct3D 10 and 11, a multisampled Direct3D 9) fills it: the whole picture between bars.
+    // OpenGL's copy is cut to the frame (no bend)
     return g_copy || g_glPicture ? VIEW_CROP : VIEW_FIT;
 }
 
@@ -721,7 +740,7 @@ static void layout(void)
     GetClientRect(g_wnd, &g_client);
     int w = g_client.right, h = g_client.bottom;
     // UE4's SetFullscreenState, refused in windowed mode, shrinks the window to 0x0 (then
-    // Windows parks it at -32000,-32000). Do not place the picture there: restore the mode.
+    // Windows parks it at -32000,-32000): the picture has no place there, the mode is restored
     if (w <= 0 || h <= 0)
     {
         RECT wr;
@@ -957,7 +976,7 @@ static void apply_mode(void)
     SetWindowLongW(g_wnd, GWL_STYLE, (LONG)style);
     SetWindowLongW(g_wnd, GWL_EXSTYLE, (LONG)ex);
     // SWP_NOACTIVATE + HWND_NOTOPMOST on an already visible window sends it behind the caller
-    // (UE4 retries exclusive fullscreen, the picture jumps in front then back). Resize in place.
+    // (UE4 retries exclusive fullscreen, the picture jumps in front then back): resized in place
     UINT flags = SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE;
     if (iconic || !IsWindowVisible(g_wnd))
         flags = SWP_FRAMECHANGED | SWP_SHOWWINDOW;
@@ -995,7 +1014,7 @@ static void paint_bars(void)
 
 // Windows lets a program put its window in front only in some cases (started by the program in
 // front, or the last one to get input), which a game started through the launcher, and the picker
-// before it, may no longer meet once its window shows: GTI Club 3's stayed behind, its keys unread
+// before it, may no longer meet once its window shows: GTI Club 3's stays behind, its keys unread
 // (the keyboard counts only with the focus, controls.cpp). For the window's first seconds it is
 // put back in front whenever it is not; after them, a window the player put behind stays there.
 // Not in agent mode: its inputs are not the keyboard's, and a test must not take the desktop.
@@ -1047,7 +1066,7 @@ static HWND window_over(HWND wnd, int whole)
 
 // Put over the window that hides it, on its own thread. Windows does it with the activation, but
 // display_wndproc keeps the window's place: D1GP and Dirty Drivin' hide their window to go full
-// screen, the front end comes up, and they had the focus back under it
+// screen, the front end comes up, and they would get the focus back under it
 static void raise_window(HWND wnd, int whole)
 {
     HWND over = GetForegroundWindow() == wnd ? window_over(wnd, whole) : NULL;
@@ -1089,8 +1108,8 @@ static void take_focus(HWND wnd)
             how = "input attached";
         }
     }
-    // Last, the way Alt+Tab switches (a program started from afar, a scheduled task: the front end
-    // in front kept refusing the two above)
+    // Last, the way Alt+Tab switches (a program started from afar, a scheduled task: the two above
+    // are refused while the front end is in front)
     if (!focus_is_ours())
     {
         SwitchToThisWindow(wnd, TRUE);
@@ -1237,9 +1256,9 @@ static void front_window(char *out, size_t n)
     describe_window(GetForegroundWindow(), out, n);
 }
 
-// What ends or puts aside the game's window, logged (Battle Gear 4 Pro and Tuned, one start in
-// three: the game saved its settings, hid its window and quit by itself 3.5 s after its start, a
-// DXUT game that closes on WM_CLOSE or Escape)
+// What ends or puts aside the game's window, logged: a DXUT game (Battle Gear 4 Pro and Tuned) saves
+// its settings, hides its window and quits on a stray Escape, which looks like a crash at its start.
+// The closes are logged by display_wndproc itself, which keeps them from here
 static void log_window_event(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     const char *what = NULL;
@@ -1357,9 +1376,10 @@ static int take_proc(HWND wnd)
     return 1;
 }
 
-// Alt+F4 (a cabinet's exit, BackForceFeeder's "Exit" sends it) or a WM_CLOSE sent to the game's
-// window, the one it draws in (a front end's exit): a game that ignores it (Ford Racing: its window kept, the race on;
-// Crazy Speed: its window closed, the game and its sound on) ends 1.5 s later, as by ExitGame
+// A game that ignores the close of the window it draws in (Ford Racing: its window kept, the race on;
+// Crazy Speed: its window closed, the game and its sound on) ends 1.5 s later, as by ExitGame. Never
+// started: display_wndproc answers Alt+F4 (a cabinet's exit, BackForceFeeder's "Exit" sends it),
+// WM_CLOSE (a front end's exit) and SC_CLOSE before
 static DWORD WINAPI close_watch(LPVOID what)
 {
     Sleep(1500);
@@ -1381,8 +1401,8 @@ static void close_watch_start(const char *what)
 static LRESULT CALLBACK display_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     // Alt+F4 quits. Any other close asked of the window (WM_CLOSE, the window menu's Close,
-    // something sent while the player went back to Windows) is noted and left out: it quit
-    // the game in the middle of a race.
+    // something sent while the player went back to Windows) is noted and left out: it would quit
+    // the game in the middle of a race
     if (msg == WM_SYSKEYDOWN && wp == VK_F4 && (lp & (1 << 29)))
     {
         wl_log("display: Alt+F4, quit");
@@ -1444,7 +1464,7 @@ static LRESULT CALLBACK display_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0; // no beep for Alt+Enter
     // Alt alone or with a letter opens the window's menu (SC_KEYMENU): Windows then runs its own
     // modal loop in the game's DefWindowProc and the game's thread stops until a key or a click ends
-    // it (Daytona in a framed window: 13 to 32 s without a frame, its link to the other cabinet
+    // it (Daytona in a framed window: many seconds without a frame, its link to the other cabinet
     // lost). Not for a game's window; the window's moves and sizes are logged, they stop it too
     if (msg == WM_SYSCOMMAND && (wp & 0xFFF0) == SC_KEYMENU)
     {
@@ -1468,16 +1488,12 @@ static LRESULT CALLBACK display_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     // UE4 reacts to a refused DXGI exclusive fullscreen by minimizing / parking the window at
-    // -32000,-32000. The picture then stays occluded. Keep the window where apply_mode put it.
+    // -32000,-32000, the picture then occluded: the window stays where apply_mode put it
     if (msg == WM_SYSCOMMAND && (wp & 0xFFF0) == SC_MINIMIZE)
         return 0;
-    // Arcade titles treat Alt-Tab as a cabinet fault (SWDC goes to ErrorMode).
-    // Swallow deactivate so the game keeps thinking it is in front.
-    if (msg == WM_ACTIVATEAPP && wp == FALSE)
-        return 0;
-    if (msg == WM_KILLFOCUS)
-        return 0;
-    if (msg == WM_ACTIVATE && LOWORD(wp) == WA_INACTIVE)
+    // Arcade titles treat Alt+Tab as a cabinet fault (SWDC goes to ErrorMode): the window's loss of
+    // the front not passed on either
+    if (g_keepActive && (msg == WM_KILLFOCUS || (msg == WM_ACTIVATE && LOWORD(wp) == WA_INACTIVE)))
         return 0;
     if (msg == WM_WINDOWPOSCHANGING && lp && !wl_busy())
     {
@@ -1493,9 +1509,9 @@ static LRESULT CALLBACK display_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     if (msg == WM_PAINT || msg == WM_SIZE || msg == WM_ERASEBKGND)
         InterlockedExchange(&g_repaint, 1);
     // Full screen and borderless: the window stays where windowsloader put it, the whole screen,
-    // whatever the game does to it after (seen at 1024x768: D1GP shrunk to the work
-    // area above the taskbar, SWDC back to its 853x640, Crazy Ride its framed window, Initial D
-    // Zero 1040x754, larger than the screen). Minimized or hidden, it is left alone
+    // whatever the game does to it after (on a 1024x768 screen: D1GP shrinks it to the work area
+    // above the taskbar, SWDC to its 853x640, Crazy Ride takes its framed window back, Initial D Zero
+    // asks 1040x754, larger than the screen). Minimized, it is left alone
     if (g_keepWindow && h == g_wnd && msg == WM_WINDOWPOSCHANGING && lp && !IsIconic(h))
     {
         WINDOWPOS *p = (WINDOWPOS *)lp;
@@ -1567,7 +1583,7 @@ void wl_display_prepare(D3DPRESENT_PARAMETERS *pp, HWND focus)
         return;
     patch_rect_module();
     // FULLSCREEN: the screen's mode changed before the device is made, not after (its device then
-    // lost for good: SuperCars' Present failed at once, 20000 times a second, the screen not drawn)
+    // lost for good: SuperCars' Present fails at once, thousands of times a second, nothing drawn)
     if ((g_mode == WL_MODE_FULLSCREEN || g_mode == WL_MODE_FULLSCREEN_STRETCH) && !g_screen[0] && pp->BackBufferWidth &&
         pp->BackBufferHeight)
     {
@@ -1639,8 +1655,8 @@ static LRESULT CALLBACK child_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return HTTRANSPARENT;
     if (msg == WM_ERASEBKGND)
         return 1;
-    // Its place is windowsloader's: another size (Batman's: DXGI's at its buffers' 1360x768, the
-    // picture then in a corner, not stretched) put back to the picture's
+    // Its place is windowsloader's: another size (Batman's: DXGI's, its buffers' 1360x768, the
+    // picture then in a corner, not stretched) is put back to the picture's
     if (msg == WM_WINDOWPOSCHANGING && lp && h == g_child)
     {
         WINDOWPOS *p = (WINDOWPOS *)lp;
@@ -1777,9 +1793,9 @@ void wl_display_gl_window(HWND wnd, int width, int height)
 }
 
 // The game's name between brackets, the frames per second and the build in the window's title, once
-// a second: "<the game's title> [segarally3] - 59.9 fps - windowsloader 0.1.0-20261025-njz3 FFB
-// Edition" (the brackets let BackForceFeeder find the game). Timed by the performance counter (ours,
-// not the game's that the pause stops): GetTickCount's 16 ms steps would make the tenth a guess.
+// a second: "<the game's title> [segarally3] - 59.9 fps - windowsloader <version> <edition>" (the
+// brackets let BackForceFeeder find the game). Timed by Windows' performance counter (not the game's,
+// which the pause stops): GetTickCount's 16 ms steps would make the tenth a guess.
 // [Display] SHOW_FRAME: the number of the frame presented too ("frame 1234", the agent's count, from
 // the start), the title then written 4 times a second: a game that stops presenting keeps its last one
 static void title_fps(HWND wnd)
@@ -1816,7 +1832,7 @@ static void title_fps(HWND wnd)
         got = 1;
         // Read without a message: GetWindowText sends WM_GETTEXT to the window's thread and waits
         // for it (Crazy Speed's loading thread presents while its main thread waits on a lock the
-        // loading thread holds: both stopped for good)
+        // loading thread holds: both would stop for good)
         InternalGetWindowText(wnd, title, 128);
     }
     wchar_t text[320]; // the title (128 at most) and the rest fit
@@ -2024,9 +2040,9 @@ static int draw_barrel(HDC dc, Dib *bi, const void *pixels, int pitch, int width
 // A game that does not wait for the screen is not slowed down by the copy: its picture is copied
 // at most once per refresh of the screen (from 3/4 of its period, so that a game at the screen's
 // pace keeps every frame), its other frames only presented to the hidden window. Wasteland Racers
-// 2071 loads one texture per frame on its "Get Ready To Race" screen: with a copy each frame (its
-// 2560x1440 multisampled back buffer read back and stretched by GDI, about 60 a second), its map
-// took 141 s on a cabinet's PC instead of 12 (938 frames a second with PRESENT = DIRECT)
+// 2071 loads one texture per frame on its "Get Ready To Race" screen: a copy each frame (its
+// 2560x1440 multisampled back buffer read back and stretched by GDI, about 60 a second instead of
+// several hundred) would make its map's loading some ten times as long
 int wl_display_gdi_due(int immediate)
 {
     if (!immediate)

@@ -47,7 +47,7 @@
 // ------------------------------------------------------------------------------
 
 static int g_quiet;
-static HANDLE g_msgOut; // our messages and the game's log: stdout, or stderr in agent mode (stdout is the protocol's)
+static HANDLE g_msgOut; // the launcher's messages and the game's log: stdout, or stderr in agent mode (stdout is the protocol's)
 
 static void out_raw(const char *s, DWORD len)
 {
@@ -142,7 +142,8 @@ static void usage(void)
 // short name (its settings' [Game.<name>], its WRITE_DIR\<name>), its version ("-" when the copies
 // do not tell it), how far windowsloader plays its force feedback and its link between cabinets
 // (yes, partly, no: GAMES.md), the program, its CRC-32 ("--------" when not known). The CRC-32 is that
-// of the known copies, for information: a program with another one is recognized and played the same
+// of the known copies, for information: a program with another one is recognized and played the same, but
+// for the games told by it (Raw Thrills' sdaemon.exe, Crazy Speed Arcade, Road Fighters 3D)
 static const char *feature_text(int feature)
 {
     return feature == WL_FEATURE_YES ? "yes" : feature == WL_FEATURE_PARTLY ? "partly" : "no";
@@ -233,7 +234,7 @@ static int pe_console(const wchar_t *path)
 // Mario Kart DX 1.05 needs more than 2 GB here, without saying so in its program's header: with less
 // than 25 MB in one piece left, its title's textures never load, and the title never reads the item
 // button. Winter X Games SnoCross (2022, its sdaemon.exe told by its CRC-32) the same: its textures
-// failed (D3DERR_OUTOFVIDEOMEMORY) as its race loaded, then a crash (+0xd4c99). A process's limit
+// fail (D3DERR_OUTOFVIDEOMEMORY) as its race loads, then it crashes (+0xd4c99). A process's limit
 // comes from its program's header, when it is made (writedir.h). The name of its folder in the
 // write folder; NULL when the program does not need it
 static const wchar_t *needs_large_address(const wchar_t *path)
@@ -346,6 +347,33 @@ static int wait_child(HANDLE process)
     return (int)code;
 }
 
+// A job whose processes end with the launcher, however it ends (Ctrl+C, agent stop, killed). A
+// child started with CREATE_BREAKAWAY_FROM_JOB may leave it (BREAKAWAY_OK): the hook's helper
+// that starts the game again after it quits for its test mode (Initial D 8)
+static HANDLE kill_job(void)
+{
+    HANDLE job = CreateJobObjectW(NULL, NULL);
+    if (!job)
+        return NULL;
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION li = {0};
+    li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK;
+    if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof li))
+    {
+        CloseHandle(job);
+        return NULL;
+    }
+    return job;
+}
+
+// Windows 7 refuses a second job to a process that has one: a game started through the sibling is then in
+// the first launcher's, and ends with it all the same
+static int in_kill_job(void)
+{
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION li = {0};
+    return QueryInformationJobObject(NULL, JobObjectExtendedLimitInformation, &li, sizeof li, NULL) &&
+           (li.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE);
+}
+
 // Hands a game of the other bitness to the sibling launcher, with the same arguments
 static int run_sibling(const wchar_t *selfDir, int gameBits)
 {
@@ -366,14 +394,21 @@ static int run_sibling(const wchar_t *selfDir, int gameBits)
     si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
     si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
     PROCESS_INFORMATION pi;
-    if (!CreateProcessW(exe, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi))
+    if (!CreateProcessW(exe, cmd, NULL, NULL, TRUE, CREATE_SUSPENDED, NULL, NULL, &si, &pi))
     {
         say_error("starting the sibling launcher");
         return 1;
     }
+    // A front end that ends this launcher ends the sibling too, and its game with it
+    HANDLE job = kill_job();
+    if (job)
+        AssignProcessToJobObject(job, pi.hProcess);
+    ResumeThread(pi.hThread);
     CloseHandle(pi.hThread);
     int code = wait_child(pi.hProcess);
     CloseHandle(pi.hProcess);
+    if (job)
+        CloseHandle(job);
     return code;
 }
 
@@ -507,7 +542,7 @@ static void redirect_imports(const PROCESS_INFORMATION *pi, const wchar_t *dll, 
 }
 
 // LoadLibraryW(dll) in the suspended game. The remote thread also runs the process
-// initialization (static imports, TLS callbacks) before our DLL, so the game's own imports
+// initialization (static imports, TLS callbacks) before windowsloader's DLL, so the game's own imports
 // are already loaded when DllMain installs the hooks.
 static int inject(const PROCESS_INFORMATION *pi, const wchar_t *dll)
 {
@@ -661,6 +696,38 @@ static void game_fixed_args(const wchar_t *gamePath, wchar_t *cmd, int argc, wch
     }
 }
 
+// The RingWide games whose test mode is a program of its own, beside the game's: what the cabinet
+// starts for its program 3, with its arguments. windowsloader's DLL asks for it at the game's end
+// (WL_EXIT_TEST_MODE)
+static const struct
+{
+    const wchar_t *game, *test, *arg;
+} g_testPrograms[] = {
+    {L"game.exe", L"gametest.exe", NULL}, // Sonic & Sega All-Stars Racing
+    {L"M-DriveR_RingWide.exe", L"TestMode.exe", L"-t"},
+    {L"M-DriveR_RingWide 1080P.exe", L"TestMode.exe", L"-t"},
+    {L"M-DriveR_RingWide original.exe", L"TestMode.exe", L"-t"},
+    {L"GameSampR_RingWide.exe", L"GameTestR_RingWide.exe", NULL}, // Let's Go Safari
+};
+
+// The test program of a game (its place in g_testPrograms, its path in test), -1: none;
+// isTest: path is itself one of these test programs
+static int test_program(const wchar_t *path, wchar_t *test, size_t cap, int *isTest)
+{
+    const wchar_t *base = wcsrchr(path, L'\\');
+    base = base ? base + 1 : path;
+    *isTest = 0;
+    for (int i = 0; i < (int)(sizeof g_testPrograms / sizeof g_testPrograms[0]); i++)
+    {
+        if (!_wcsicmp(base, g_testPrograms[i].test))
+            *isTest = 1;
+        if (_wcsicmp(base, g_testPrograms[i].game))
+            continue;
+        return swprintf(test, cap, L"%.*s%s", (int)(base - path), path, g_testPrograms[i].test) < 0 ? -1 : i;
+    }
+    return -1;
+}
+
 // The arguments the cabinet gives the game (the game list's args: Dirty Drivin', Sega World Drivers
 // Championship), in their order, before the options' and the fixed ones (the picker's games and the
 // command line's alike); not those the command line has already, an option's value left out with it
@@ -684,7 +751,7 @@ static void game_cabinet_args(const wchar_t *gamePath, wchar_t *cmd, int argc, w
         wchar_t arg[256];
         swprintf(arg, 256, L"%.*s", (int)len, p);
         p += len;
-        if (arg[0] == L'-' || keep < 0)
+        if (arg[0] == L'-' || keep < 0 || wcschr(arg, L'=')) // NAME=value is an option too, not the last one's value
         {
             const wchar_t *eq = wcschr(arg, L'=');
             size_t named = eq ? (size_t)(eq - arg) + 1 : wcslen(arg);
@@ -694,7 +761,14 @@ static void game_cabinet_args(const wchar_t *gamePath, wchar_t *cmd, int argc, w
                     given = 1;
             keep = !given;
         }
-        if (keep)
+        if (keep && wcschr(arg, L'"'))
+        {
+            // Quoted by the list as the cabinet's own line is (-UserDir="..."): Unreal reads that line
+            // as it is written, quotes escaped once more would be part of the folder's name
+            wcscat_s(cmd, CMDLINE_MAX, L" ");
+            wcscat_s(cmd, CMDLINE_MAX, arg);
+        }
+        else if (keep)
             append_arg(cmd, CMDLINE_MAX, arg);
     }
 }
@@ -918,8 +992,8 @@ static int companion_of(const wchar_t *gamePath, const wchar_t *gameDir, const w
                 continue;
             // Already running, started by something else (a cabinet's script): a second AMAuthd stops on
             // its "AMAuthd" mutex with a message box left open (multiple start forbidden), so none is
-            // started. The game does not reach one started outside windowsloader (IAuth 0x80004002, the
-            // game offline, tried with Mario Kart DX 1.18): said here, to close it
+            // started. The game does not reach one started outside windowsloader (IAuth 0x80004002: the
+            // game stays offline): said here, to close it
             wchar_t running[MAX_PATH];
             DWORD pid = program_running(exe, running, MAX_PATH);
             if (pid)
@@ -989,7 +1063,7 @@ static int companion_of(const wchar_t *gamePath, const wchar_t *gameDir, const w
     return 0;
 }
 
-// Copies what the DLL appended to the log since the last call to our console
+// Copies what the DLL appended to the log since the last call to the launcher's console
 static void echo_log(HANDLE *log, const wchar_t *path)
 {
     if (g_quiet)
@@ -1237,6 +1311,11 @@ int wmain(int argc, wchar_t **argv)
     if (!logGiven)
         swprintf(logPath, MAX_PATH, L"%s\\windowsloader.log", selfDir);
 
+    // A folder's last backslash (PowerShell's completion gives one) would count as a level of its own
+    // for the companions, sought some folders above the game
+    for (size_t n = wcslen(gamePath); n > 3 && gamePath[n - 1] == L'\\'; n--)
+        gamePath[n - 1] = 0;
+
     // A folder: the program of a game windowsloader knows there
     DWORD gameAttributes = GetFileAttributesW(gamePath);
     if (gameAttributes != INVALID_FILE_ATTRIBUTES && (gameAttributes & FILE_ATTRIBUTE_DIRECTORY))
@@ -1309,7 +1388,7 @@ int wmain(int argc, wchar_t **argv)
     // writedir.h): only with a write folder that can be used; the DLL copies from it
     wchar_t seedDir[MAX_PATH] = L"";
     int seed = wl_seed_dir_root(selfDir, seedArg, iniPath, seedDir, MAX_PATH);
-    // A file of the launcher's folder changed after its copy was made (a hand edit on a cabinet):
+    // A file of the launcher's folder changed after its copy was made (a hand edit):
     // the copy is still the one read; said here, in the game's log and in its menu (the DLL's)
     static wchar_t older[4 * MAX_PATH + 8];
     older[0] = 0;
@@ -1419,20 +1498,7 @@ int wmain(int argc, wchar_t **argv)
     if (debugStart)
         say("  debug:  the game started under the launcher as its debugger (%s)\n", debugArg ? "--debug" : "[Launcher] DEBUG");
 
-    // Closing the launcher (Ctrl+C, agent stop) takes the game and its children down with it. A
-    // child started with CREATE_BREAKAWAY_FROM_JOB may leave it (BREAKAWAY_OK): the hook's helper
-    // that starts the game again after it quits for its test mode (Initial D 8).
-    HANDLE job = CreateJobObjectW(NULL, NULL);
-    if (job)
-    {
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION li = {0};
-        li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK;
-        if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof li))
-        {
-            CloseHandle(job);
-            job = NULL;
-        }
-    }
+    HANDLE job = kill_job(); // the game and its children end with the launcher
 
     int reboots = 0;
 handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST_MODE, _GAME_MODE), or the game started
@@ -1457,7 +1523,7 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
         SetEnvironmentVariableW(WL_ENV_AGENT, NULL);
         SetEnvironmentVariableW(WL_ENV_CONTROLS, NULL);
         SetEnvironmentVariableW(WL_ENV_COMPANION_OF, gamePath); // its game: the same write folder, no network outputs
-        // Its console output to NUL, without a window: ours is the agent's protocol in agent
+        // Its console output to NUL, without a window: the launcher's is the agent's protocol in agent
         // mode (amdaemon prints its version). NUL is the only handle it inherits.
         SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE};
         HANDLE nul = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, NULL);
@@ -1505,9 +1571,9 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
         SetEnvironmentVariableW(WL_ENV_COMPANION_OF, NULL);
     }
 
-    // The game's standard handles are NUL, the only handle it inherits: in agent mode ours are the
-    // agent's protocol, and a console game reading its input would wait for a key on a console
-    // nobody sees (Storm Racer G stood still before its first frame). A console game gets no
+    // The game's standard handles are NUL, the only handle it inherits: in agent mode the launcher's are
+    // the agent's protocol, and a console game reading its input would wait for a key on a console
+    // nobody sees (Storm Racer G then stands still before its first frame). A console game gets no
     // console window.
     SECURITY_ATTRIBUTES nulSa = {sizeof nulSa, NULL, TRUE};
     HANDLE nul = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &nulSa, OPEN_EXISTING, 0, NULL);
@@ -1575,7 +1641,7 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
                 TerminateProcess(cpi[c].hProcess, 1);
         return 1;
     }
-    if (job && !AssignProcessToJobObject(job, pi.hProcess))
+    if (job && !AssignProcessToJobObject(job, pi.hProcess) && !in_kill_job())
         say_error("putting the game in a job object (it will survive the launcher)");
 
     redirect_imports(&pi, dllPath, gameDir);
@@ -1650,6 +1716,45 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
     }
     else if ((code == WL_EXIT_TEST_MODE || code == WL_EXIT_GAME_MODE) && !agent && ++reboots <= 50)
     {
+        // A game whose test mode is a program of its own: that one started, then the game again as it was
+        // (the log of the one that ended kept as the previous one: the next writes its own)
+        static wchar_t ownPath[MAX_PATH], ownCmd[CMDLINE_MAX];
+        wchar_t test[MAX_PATH];
+        int isTest, own = test_program(gamePath, test, MAX_PATH, &isTest);
+        if (code == WL_EXIT_TEST_MODE && own >= 0)
+        {
+            if (GetFileAttributesW(test) == INVALID_FILE_ATTRIBUTES)
+            {
+                say("windowsloader: the game hands over to its test program, not found: %s\n", u8(test));
+                code = 0;
+                goto ended;
+            }
+            keep_previous_log(logPath);
+            wcscpy_s(ownPath, MAX_PATH, gamePath);
+            wcscpy_s(ownCmd, CMDLINE_MAX, cmd);
+            wcscpy_s(gamePath, MAX_PATH, test);
+            cmd[0] = 0;
+            append_arg(cmd, CMDLINE_MAX, gamePath);
+            if (g_testPrograms[own].arg)
+                append_arg(cmd, CMDLINE_MAX, g_testPrograms[own].arg);
+            say("windowsloader: the game hands over to its test program: %s\n", u8(gamePath));
+            goto handover;
+        }
+        if (isTest)
+        {
+            if (!ownPath[0]) // the test program started by itself: nothing to go back to
+            {
+                say("windowsloader: the test program has ended.\n");
+                code = 0;
+                goto ended;
+            }
+            keep_previous_log(logPath);
+            wcscpy_s(gamePath, MAX_PATH, ownPath);
+            wcscpy_s(cmd, CMDLINE_MAX, ownCmd);
+            ownPath[0] = 0;
+            say("windowsloader: the test program hands over to the game: %s\n", u8(gamePath));
+            goto handover;
+        }
         // A RingEdge game handing over to its test mode (-t, the cabinet's gametest.bat) or back
         // to the game: the same program started again with or without -t
         size_t n = wcslen(cmd);
@@ -1660,6 +1765,7 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
             cmd[n - 3] = 0;
         say("windowsloader: the game hands over to %s: started again%s.\n", code == WL_EXIT_TEST_MODE ? "its test mode" : "the game",
             code == WL_EXIT_TEST_MODE ? " with -t" : " without -t");
+        keep_previous_log(logPath);
         goto handover;
     }
     else if (code == WL_EXIT_REBOOT)
@@ -1668,6 +1774,7 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
         if (!agent && ++reboots <= 3)
         {
             say("windowsloader: the game rebooted its cabinet to take its new settings: started again.\n");
+            keep_previous_log(logPath);
             goto handover; // its companions with it, as at the cabinet's start
         }
         say("windowsloader: the game rebooted its cabinet to take its new settings: start it again.\n");
@@ -1676,6 +1783,7 @@ handover: // a RingEdge game handing over to its test mode or back (WL_EXIT_TEST
     else
         say("windowsloader: game exited with code %lu (0x%08lX).\n", code, code);
 
+ended:
     clean_working_copies(1);
     if (job)
         CloseHandle(job);

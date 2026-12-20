@@ -280,8 +280,8 @@ static const struct
     {"GetSerial", (void *)sdc_GetSerial},
 };
 
-// The game also opens the first DirectInput joystick it finds (vJoy on the test PC, read nowhere
-// with the board in use): a joystick with the board's controls is listed instead, the PC's hidden
+// The game also opens the first DirectInput joystick it finds, though it reads it nowhere with the
+// board in use: a joystick with the board's controls is listed instead, the PC's hidden
 static void fill_joystick(unsigned short axes[WL_VDINPUT_AXES], unsigned char *buttons)
 {
     axes[0] = (unsigned short)wl_input_get(&g_inputs[IN_STEERING]);
@@ -307,7 +307,7 @@ static FARPROC WINAPI game_GetProcAddress(HMODULE mod, LPCSTR name)
 }
 
 // The lamps' names, for the menu: Inputs.xml's DigitalOutputs (<string name="Output1"
-// value="BOOST"/>: bit 1), those UNUSED left out. A cabinet's copy: 1 BOOST, 2 CAMERA, 3 CHEAT1,
+// value="BOOST"/>: bit 1), those UNUSED left out. The known copy's: 1 BOOST, 2 CAMERA, 3 CHEAT1,
 // 4 ACTIVEBOOST, 10 BRAKES
 static char g_lampText[TT_LAMPS][32];
 static const char *g_lampNames[TT_LAMPS];

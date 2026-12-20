@@ -243,7 +243,7 @@ const char *row_label(const char *key)
         if (own)
             return own;
     }
-    return action_label(base);
+    return action_label(generic_name(key, &player)); // not base: a name without a label is returned as it is
 }
 
 static int is_pedal(const char *name)

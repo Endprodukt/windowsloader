@@ -4,6 +4,7 @@
  */
 
 #include "d3d8types.hpp"
+#include "d3d8to9_scale.hpp" // windowsloader: wl_rs_fixes
 #include <assert.h>
 #include <algorithm>
 
@@ -32,11 +33,17 @@ DWORD CalcDepthBias(DWORD ZBias, DWORD DepthBitCount)
 	float DepthEpsilon;
 	switch (DepthBitCount)
 	{
-	// windowsloader: a 24 and 32 bit depth buffer's too as a 16 bit one's: at 1 / (2^20 - 1) a unit,
-	// the shadows The Fast and the Furious, its Drift and SuperCars draw on the road with ZBIAS 12 to 16
-	// (D24S8) flickered against it, their bias 16 times too small
 	case 32:
 	case 24:
+		// windowsloader: for the games that asked it (wl_d3d8_picture_fixes), as a 16 bit buffer's
+		if (wl_rs_fixes())
+		{
+			DepthEpsilon = -1.0f / ((1 << 16) - 1);
+			break;
+		}
+		// Bit shifting by 24 is too small for float precision. A shift of 20 seems to work best.
+		DepthEpsilon = -1.0f / ((1 << 20) - 1);
+		break;
 	default:
 	case 16:
 		DepthEpsilon = -1.0f / ((1 << 16) - 1);

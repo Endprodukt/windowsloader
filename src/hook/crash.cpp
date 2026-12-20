@@ -12,7 +12,7 @@
 // its own project; such code is marked with its origin.
 
 // Logs the errors the game raises (access violations...) with the faulting module and offset,
-// keeps our own CRT from killing the game on a bad argument, and logs where the game's threads
+// keeps windowsloader's CRT from killing the game on a bad argument, and logs where the game's threads
 // stand when it stops presenting frames.
 
 #include <windows.h>
@@ -26,11 +26,12 @@
 #include "menu.h"
 
 static volatile LONG g_reported;
-static DWORD g_watchThread; // the freeze watch's: its stack walks' faults are not the game's
+static DWORD g_watchThread; // the freeze watch's: its faults are not the game's
 static __declspec(thread) int t_walking; // walk_calls under way on this thread: its own faults (a broken frame chain) are caught there, not logged
 
 static int walk_calls(CONTEXT c, void **calls, int max);
 static void log_calls(const char *prefix, void **calls, int n);
+static size_t readable_end(size_t p);
 #define EXCEPTION_CALLS 16
 
 static LONG CALLBACK on_exception(EXCEPTION_POINTERS *ep)
@@ -58,7 +59,8 @@ static LONG CALLBACK on_exception(EXCEPTION_POINTERS *ep)
         char calls[512];
         int len = 0;
         const DWORD *sp = (const DWORD *)ep->ContextRecord->Esp;
-        for (int i = 0, n = 0; i < 256 && n < 16 && !IsBadReadPtr(sp + i, 4); i++)
+        size_t end = readable_end((size_t)sp); // past the stack's top, IsBadReadPtr's own fault comes back here
+        for (int i = 0, n = 0; i < 256 && n < 16 && (size_t)(sp + i + 1) <= end; i++)
             if ((unsigned char *)sp[i] > lo + 0x1000 && (unsigned char *)sp[i] < hi)
             {
                 len += snprintf(calls + len, sizeof calls - len, " +0x%lx", (unsigned long)((unsigned char *)sp[i] - lo));
@@ -100,7 +102,8 @@ static LONG CALLBACK on_exception(EXCEPTION_POINTERS *ep)
         char calls[512];
         int len = 0, n = 0;
         const DWORD *sp = (const DWORD *)c->Esp;
-        for (int k = 0; k < 4096 && n < 24 && !IsBadReadPtr(sp + k, 4); k++)
+        size_t end = readable_end((size_t)sp);
+        for (int k = 0; k < 4096 && n < 24 && (size_t)(sp + k + 1) <= end; k++)
         {
             DWORD v = sp[k];
             if (v < lo + 6 || v >= hi)
@@ -146,6 +149,17 @@ typedef HRESULT(WINAPI *GetThreadDescriptionFn)(HANDLE, PWSTR *);
 
 static unsigned g_fpu; // x86: the last read thread's x87 status word << 16 | tag word
 
+// The end of the readable memory that holds p, 0 when p's is not: a walk kept inside makes no fault,
+// which the game would see first with a handler of its own (Road Fighters 3D writes a report, and
+// waits 6 s, at each)
+static size_t readable_end(size_t p)
+{
+    MEMORY_BASIC_INFORMATION m;
+    if (!VirtualQuery((void *)p, &m, sizeof m) || m.State != MEM_COMMIT || m.Protect & (PAGE_GUARD | PAGE_NOACCESS))
+        return 0;
+    return (size_t)m.BaseAddress + m.RegionSize;
+}
+
 // The calls from a context, innermost first; a stack moving under the walk or a bad one is caught
 static int walk_calls(CONTEXT c, void **calls, int max)
 {
@@ -168,6 +182,8 @@ static int walk_calls(CONTEXT c, void **calls, int max)
             else
             {
                 // A leaf: its caller's address is on top of the stack
+                if (readable_end(c.Rsp) < c.Rsp + 8)
+                    break;
                 c.Rip = *(DWORD64 *)c.Rsp;
                 c.Rsp += 8;
             }
@@ -178,8 +194,10 @@ static int walk_calls(CONTEXT c, void **calls, int max)
         // The frame pointers' chain: the frames without one are skipped
         g_fpu = (c.FloatSave.StatusWord & 0xffff) << 16 | (c.FloatSave.TagWord & 0xffff);
         calls[n++] = (void *)c.Eip;
-        DWORD ebp = c.Ebp;
-        while (n < max && ebp)
+        DWORD ebp = c.Ebp, from = c.Esp, end = readable_end(from); // the stack's own: the frames are in it
+        if (!end) // esp itself lost: the frames alone
+            end = readable_end(from = ebp);
+        while (n < max && ebp >= from && !(ebp & 3) && end >= 8 && ebp <= end - 8)
         {
             DWORD *frame = (DWORD *)ebp;
             if (!frame[1])
@@ -198,8 +216,8 @@ static int walk_calls(CONTEXT c, void **calls, int max)
             HMODULE exe = GetModuleHandleW(NULL);
             IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)((BYTE *)exe + ((IMAGE_DOS_HEADER *)exe)->e_lfanew);
             DWORD lo = (DWORD)exe + nt->OptionalHeader.BaseOfCode, hi = lo + nt->OptionalHeader.SizeOfCode;
-            DWORD *sp = (DWORD *)c.Esp;
-            for (int k = 0; k < 4096 && n < max; k++)
+            DWORD *sp = (DWORD *)from;
+            for (int k = 0; k < 4096 && n < max && (size_t)(sp + k + 1) <= end; k++)
             {
                 DWORD v = sp[k];
                 if (v < lo + 6 || v >= hi)
@@ -245,12 +263,34 @@ static int thread_calls(HANDLE t, void **calls, int max)
     return walk_calls(c, calls, max);
 }
 
+static void log_threads(void);
 static NtQueryInformationThreadFn g_query;
 static GetThreadDescriptionFn g_describe; // Windows 10 1607 and later
 
-static void log_threads(DWORD frozenMs)
+static DWORD WINAPI log_threads_once(LPVOID)
 {
-    wl_log("freeze: no frame for %lu ms (%u presented), the threads:", frozenMs, wl_d3d9_frames());
+    static SRWLOCK one = SRWLOCK_INIT; // two watches may ask at once; a list that never ends holds no other
+    if (!TryAcquireSRWLockExclusive(&one))
+    {
+        wl_log("  (being listed already)");
+        return 0;
+    }
+    log_threads();
+    ReleaseSRWLockExclusive(&one);
+    return 0;
+}
+
+// On a thread of its own: reading a thread held in a driver may not come back, and the watch that
+// asks must go on (ExitGame's keys)
+void wl_crash_log_threads(void)
+{
+    HANDLE t = CreateThread(NULL, 0, log_threads_once, NULL, 0, NULL);
+    if (t)
+        CloseHandle(t);
+}
+
+static void log_threads(void)
+{
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
     if (snap == INVALID_HANDLE_VALUE)
         return;
@@ -299,8 +339,6 @@ static void log_threads(DWORD frozenMs)
 static DWORD WINAPI freeze_watch(LPVOID param)
 {
     g_watchThread = GetCurrentThreadId();
-    g_query = (NtQueryInformationThreadFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread");
-    g_describe = (GetThreadDescriptionFn)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetThreadDescription");
     unsigned last = 0;
     DWORD since = GetTickCount(), next = FREEZE_MS;
     int reports = 0;
@@ -321,7 +359,10 @@ static DWORD WINAPI freeze_watch(LPVOID param)
         if (now - since >= next)
         {
             if (reports++ < FREEZE_REPORTS)
-                log_threads(now - since);
+            {
+                wl_log("freeze: no frame for %lu ms (%u presented), the threads:", now - since, frames);
+                wl_crash_log_threads();
+            }
             next += FREEZE_AGAIN_MS;
         }
     }
@@ -331,5 +372,7 @@ void wl_crash_init(void)
 {
     AddVectoredExceptionHandler(1, on_exception);
     _set_invalid_parameter_handler(on_invalid_parameter);
+    g_query = (NtQueryInformationThreadFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread");
+    g_describe = (GetThreadDescriptionFn)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetThreadDescription");
     CloseHandle(CreateThread(NULL, 0, freeze_watch, NULL, 0, NULL));
 }

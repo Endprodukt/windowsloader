@@ -80,8 +80,8 @@ static int answer(int b, const unsigned char *p, int n, unsigned char *r)
     int i = 0;
     while (i < n)
     {
-        // each command's answer is at most 33 bytes once its counts are bounded (below): the
-        // reply (JVS_REPLY_MAX) never goes past its buffer, whatever the request holds
+        // a command's answer stays under 64 bytes: the longest are a board's identity (61) and the
+        // manufacturers' commands (Battle Gear 4's key reader, 45), the others' counts are bounded (below)
         if (k > JVS_REPLY_MAX - 64)
         {
             static int logged;
@@ -225,7 +225,9 @@ static int answer(int b, const unsigned char *p, int n, unsigned char *r)
             int bytes = p[i++];
             if (board->output)
                 board->output(p + i, bytes);
-            if (!wl_outputs_lamps_by_module())
+            if (b > 0)
+                ; // a second board's (Battle Gear 4 Pro's gate motor): not over the first one's lamps
+            else if (!wl_outputs_lamps_by_module())
                 for (int o = 0; o < bytes; o++)
                     wl_outputs_gpo(o, p[i + o]); // the lamps, for BackForceFeeder ([Outputs] OUTPUTS_NETWORK)
             else
@@ -277,8 +279,8 @@ static int answer(int b, const unsigned char *p, int n, unsigned char *r)
             break;
         }
         case 0x6D: // Taito's, no argument (Battle Gear 4's I/O test and its entry key reader, KEY ID:
-        case 0x6E: // 6d, 6f, 70 last in its requests): taken, nothing answered; an unknown command
-        case 0x6F: // made the game close the port and start the bus again
+        case 0x6E: // 6d, 6f, 70 last in its requests): taken, answered without data; on an unknown
+        case 0x6F: // command the game closes the port and starts the bus again
         case 0x70:
         {
             static unsigned char logged[0x80];
@@ -513,6 +515,5 @@ void wl_jvs_add_node(const WlJvsBoard *board)
     if (g_nodes < 1 || g_nodes >= JVS_NODES)
         return;
     g_boards[g_nodes++] = board;
-    wl_outputs_declare_lamps(board->outputs); // its outputs are sent as the first board's
     wl_log("emulated JVS board, node %d on the same bus: %s", g_nodes, board->id);
 }

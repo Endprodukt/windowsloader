@@ -626,7 +626,10 @@ static void quiet_keyboard(void *dev, int unicode)
 {
     static int doneA, doneW;
     AcquireSRWLockExclusive(&g_keyboardLock);
-    if (g_keyboardCount < (int)(sizeof g_keyboards / sizeof g_keyboards[0]))
+    int known = 0; // a device made again often has the released one's address
+    for (int i = 0; i < g_keyboardCount; i++)
+        known |= g_keyboards[i] == dev;
+    if (!known && g_keyboardCount < (int)(sizeof g_keyboards / sizeof g_keyboards[0]))
         g_keyboards[g_keyboardCount++] = dev;
     ReleaseSRWLockExclusive(&g_keyboardLock);
     int *done = unicode ? &doneW : &doneA;
@@ -801,11 +804,250 @@ void wl_dinput_legacy(void *di)
     wl_hook_code(vt[SLOT_DI_GETDEVICESTATUS], (void *)hGetDeviceStatusLegacy, (void **)&oGetDeviceStatusLegacy, "IDirectInputA::GetDeviceStatus");
 }
 
+// DirectInput 8 serves the devices' reports on one thread of its own. Acquire posts it a question
+// and waits for its answer with the device's lock held. Two defects, in Windows 10's and 11's DLLs
+// alike, make it wait for ever, the thread that opens the controllers with it:
+// - a report that arrived just before makes DirectInput's thread ask for that same lock, when the
+//   device is read through a buffer. Frequent with a device that reports all the time (vJoy), which
+//   SDL acquires twice to open it. A thread waiting for an answer touches nothing its lock protects:
+//   DirectInput's thread is let through;
+// - two threads asking at once (the game and SDL): one place holds the question expected, the second
+//   asker writes over the first's, then left without an answer. The questions are put one at a time.
+// Ending the waits after a time would not do: an answer come late would be taken for the next one's.
+static DWORD(WINAPI *oDiWaitMultiple)(DWORD, const HANDLE *, BOOL, DWORD);
+static DWORD(WINAPI *oDiWaitSingle)(HANDLE, DWORD);
+static BOOL(WINAPI *oDiPostThreadMessageW)(DWORD, UINT, WPARAM, LPARAM);
+static BOOL(WINAPI *oDiPeekMessageW)(LPMSG, HWND, UINT, UINT, UINT);
+static BOOL(WINAPI *oDiSetEvent)(HANDLE);
+static void(WINAPI *oDiEnter)(LPCRITICAL_SECTION);
+static void(WINAPI *oDiLeave)(LPCRITICAL_SECTION);
+
+static volatile LONG g_diThread;                    // DirectInput's own thread
+static HANDLE volatile g_diAnswer;                  // the event it answers with
+static LPARAM volatile *volatile g_diHandles;       // its handle and that event, in DirectInput's own structure
+static LPARAM volatile *volatile g_diExpected;      // the question expected, a little further in it
+static SRWLOCK g_diAsking = SRWLOCK_INIT;           // held from a question to its answer
+static volatile LONG g_diAsker;                     // the thread whose question is put
+static HANDLE g_diThreadKept;                       // a handle to that thread: while open, no other gets its id
+static MSG g_diGiven;                               // the question given to it last (its own thread only)
+static int g_diGivenAgain;                          // the times it was given again
+static volatile LONG g_diHeld[16];                  // the threads stopped until their answer, or their turn to ask
+static thread_local int t_asking;                   // this thread holds g_diAsking
+static thread_local int t_answered;                 // the answer received, the device's lock not freed yet
+static thread_local LPCRITICAL_SECTION t_diThrough; // the lock DirectInput's thread was let through
+
+static void di_held(LONG thread, int held)
+{
+    for (int i = 0; i < (int)(sizeof g_diHeld / sizeof g_diHeld[0]); i++)
+        if (InterlockedCompareExchange(&g_diHeld[i], held ? thread : 0, held ? 0 : thread) == (held ? 0 : thread))
+            return;
+}
+
+static int di_is_held(LONG thread)
+{
+    for (int i = 0; thread && i < (int)(sizeof g_diHeld / sizeof g_diHeld[0]); i++)
+        if (g_diHeld[i] == thread)
+            return 1;
+    return 0;
+}
+
+static void di_next_asker(void)
+{
+    t_asking = 0;
+    di_held((LONG)GetCurrentThreadId(), 0);
+    ReleaseSRWLockExclusive(&g_diAsking);
+}
+
+// Held from the message on, not from the wait: the answer may come before the wait starts
+static BOOL WINAPI hDiPostThreadMessageW(DWORD thread, UINT msg, WPARAM wp, LPARAM lp)
+{
+    if (!lp || msg || thread != (DWORD)g_diThread || t_asking)
+        return oDiPostThreadMessageW(thread, msg, wp, lp);
+    LONG self = (LONG)GetCurrentThreadId();
+    di_held(self, 1);
+    AcquireSRWLockExclusive(&g_diAsking);
+    t_asking = 1;
+    InterlockedExchange(&g_diAsker, self);
+    // Its place differs between the 32 and 64-bit DLLs: found once, by the question just written there
+    LPARAM volatile *at = g_diHandles;
+    for (int i = 2; at && !g_diExpected && i < 7; i++)
+        if (at[i] == lp)
+            g_diExpected = at + i;
+    BOOL ok = oDiPostThreadMessageW(thread, msg, wp, lp);
+    if (!ok)
+        di_next_asker();
+    return ok;
+}
+
+// The question expected may be another asker's, still waiting for its turn: this one's put back
+static BOOL WINAPI hDiPeekMessageW(LPMSG m, HWND wnd, UINT first, UINT last, UINT remove)
+{
+    if (GetCurrentThreadId() != (DWORD)g_diThread)
+        return oDiPeekMessageW(m, wnd, first, last, remove);
+    // The other asker may write there again just after, before DirectInput compares: the question,
+    // dropped, is still without an answer and would stay so. Given again
+    if (g_diGiven.lParam && g_diAsker && (remove & PM_REMOVE) && g_diGivenAgain < 100)
+    {
+        g_diGivenAgain++;
+        if (!g_diExpected && g_diHandles) // written over before it was found: where the known DLLs have it
+            g_diExpected = g_diHandles + (sizeof(void *) == 8 ? 4 : 5);
+        *m = g_diGiven;
+        if (g_diExpected)
+            *g_diExpected = m->lParam;
+        return TRUE;
+    }
+    g_diGiven.lParam = 0;
+    BOOL got = oDiPeekMessageW(m, wnd, first, last, remove);
+    if (got && !m->hwnd && !m->message && m->lParam)
+    {
+        if (g_diAsker) // else a question not followed (the first one, its thread not known yet)
+        {
+            g_diGiven = *m;
+            g_diGivenAgain = 0;
+        }
+        if (g_diExpected)
+            *g_diExpected = m->lParam;
+    }
+    return got;
+}
+
+static DWORD WINAPI hDiWaitMultiple(DWORD n, const HANDLE *h, BOOL all, DWORD timeout)
+{
+    // The force feedback effects' thread waits here too, on events alone
+    DWORD thread = n == 2 && !all && timeout == INFINITE ? GetThreadId(h[0]) : 0;
+    if (thread && (DWORD)g_diThread != thread)
+    {
+        // Its thread ends with the last device: another one has another structure, and must not be
+        // taken for it by an id used again
+        static SRWLOCK learning = SRWLOCK_INIT;
+        AcquireSRWLockExclusive(&learning);
+        if ((DWORD)g_diThread != thread)
+        {
+            HANDLE kept = NULL;
+            DuplicateHandle(GetCurrentProcess(), h[0], GetCurrentProcess(), &kept, SYNCHRONIZE, FALSE, 0);
+            if (g_diThreadKept)
+                CloseHandle(g_diThreadKept);
+            g_diThreadKept = kept;
+            g_diAnswer = h[1];
+            g_diExpected = NULL;
+            g_diHandles = (LPARAM volatile *)h;
+            InterlockedExchange(&g_diThread, (LONG)thread); // last: the others are read once it is known
+        }
+        ReleaseSRWLockExclusive(&learning);
+    }
+    DWORD r = oDiWaitMultiple(n, h, all, timeout);
+    if (thread && t_asking)
+    {
+        di_next_asker();
+        t_answered = 1;
+    }
+    return r;
+}
+
+// With Windows' input host, Acquire waits for the answer a second time, on another event set just
+// after the first. Nothing more is learnt from it, and it may never come: every asker resets that
+// event before its question, and so wipes the answer another one is still to read
+static DWORD WINAPI hDiWaitSingle(HANDLE h, DWORD timeout)
+{
+    if (!t_answered || timeout != INFINITE)
+        return oDiWaitSingle(h, timeout);
+    t_answered = 0;
+    return WAIT_OBJECT_0;
+}
+
+// The answer given, the asker runs again and uses what its lock protects: no longer let through
+static BOOL WINAPI hDiSetEvent(HANDLE h)
+{
+    if (h == g_diAnswer && GetCurrentThreadId() == (DWORD)g_diThread)
+    {
+        g_diGiven.lParam = 0; // answered: not to be given again for the next asker's
+        di_held(InterlockedExchange(&g_diAsker, 0), 0);
+    }
+    return oDiSetEvent(h);
+}
+
+static void WINAPI hDiEnter(LPCRITICAL_SECTION cs)
+{
+    if (GetCurrentThreadId() != (DWORD)g_diThread)
+    {
+        oDiEnter(cs);
+        return;
+    }
+    for (int tries = 0; !TryEnterCriticalSection(cs); tries++)
+    {
+        // The holder read again: it may have left that lock before it asked its question
+        HANDLE holder = cs->OwningThread;
+        if (!t_diThrough && di_is_held((LONG)(ULONG_PTR)holder) && *(HANDLE volatile *)&cs->OwningThread == holder)
+        {
+            t_diThrough = cs;
+            static volatile LONG told;
+            if (!InterlockedExchange(&told, 1))
+                wl_log("dinput: DirectInput's thread let through a lock whose holder waits for it (both would wait for ever)");
+            return;
+        }
+        // The holder may still be about to ask, so no plain wait on the lock; it is mostly held for
+        // microseconds, and a sleep at once would delay the wheel's reports
+        if (tries < 200)
+            SwitchToThread();
+        else
+            Sleep(1);
+    }
+}
+
+static void WINAPI hDiLeave(LPCRITICAL_SECTION cs)
+{
+    if (t_diThrough && cs == t_diThrough)
+    {
+        t_diThrough = NULL;
+        return;
+    }
+    t_answered = 0; // no second wait: without this, a later and unrelated one would be skipped
+    oDiLeave(cs);
+}
+
+void wl_dinput_wait_fix(void)
+{
+    // By its path: a DLL of the same name in the game's folder is not the one COM gives to SDL
+    wchar_t path[MAX_PATH];
+    UINT len = GetSystemDirectoryW(path, MAX_PATH - 16);
+    if (!len || len >= MAX_PATH - 16)
+        return;
+    wcscat_s(path, MAX_PATH, L"\\dinput8.dll");
+    wl_busy_enter();
+    HMODULE m = LoadLibraryW(path);
+    wl_busy_leave();
+    static const struct
+    {
+        const char *dll, *name;
+        void *hook, **original;
+    } calls[] = {
+        // Leave before Enter, the message last: no thread is let through before the rest is in place
+        {"KERNEL32.dll", "LeaveCriticalSection", (void *)hDiLeave, (void **)&oDiLeave},
+        {"KERNEL32.dll", "EnterCriticalSection", (void *)hDiEnter, (void **)&oDiEnter},
+        {"KERNEL32.dll", "SetEvent", (void *)hDiSetEvent, (void **)&oDiSetEvent},
+        {"KERNEL32.dll", "WaitForSingleObject", (void *)hDiWaitSingle, (void **)&oDiWaitSingle},
+        {"KERNEL32.dll", "WaitForMultipleObjects", (void *)hDiWaitMultiple, (void **)&oDiWaitMultiple},
+        {"USER32.dll", "PeekMessageW", (void *)hDiPeekMessageW, (void **)&oDiPeekMessageW},
+        {"USER32.dll", "PostThreadMessageW", (void *)hDiPostThreadMessageW, (void **)&oDiPostThreadMessageW},
+    };
+    // The controls' thread and the game's may come here together
+    static SRWLOCK patching = SRWLOCK_INIT;
+    AcquireSRWLockExclusive(&patching);
+    for (int i = 0; i < (int)(sizeof calls / sizeof calls[0]); i++)
+        if (!m || !wl_patch_iat(m, calls[i].dll, calls[i].name, calls[i].hook, calls[i].original))
+        {
+            wl_log("dinput: DirectInput's %s not found, opening a controller may block", calls[i].name);
+            break;
+        }
+    ReleaseSRWLockExclusive(&patching);
+}
+
 static HRESULT(WINAPI *oDirectInput8Create)(HINSTANCE, DWORD, REFIID, LPVOID *, LPUNKNOWN);
 static HRESULT WINAPI hDirectInput8Create(HINSTANCE inst, DWORD version, REFIID riid, LPVOID *out, LPUNKNOWN outer)
 {
     static int doneA, doneW;
     int nested = wl_busy();
+    wl_dinput_wait_fix();
     wl_busy_enter();
     HRESULT hr = oDirectInput8Create(inst, version, riid, out, outer);
     wl_busy_leave();

@@ -11,7 +11,7 @@
 // Code taken from MAME, linuxloader, sm2-emu, Flycast or segatools stays under the license of
 // its own project; such code is marked with its origin.
 
-// A real NFC card reader of the PC (nfcreader.h). Three kinds of reader, each read by a thread that
+// A real NFC card reader of the PC (nfcreader.h). Four kinds of reader, each read by a thread that
 // keeps the card now on it:
 // - PC/SC (winscard.dll, loaded only when chosen): the reader's state waited for
 //   (SCardGetStatusChange), the card's kind from its ATR (PC/SC part 3: after the RID A0 00 00 03 06,
@@ -148,7 +148,7 @@ void wl_nfc_chip_hex(const WlNfcCard *card, char out[33])
 
 // A card the reader lost is kept 3 s, as the emulated card after Insert: the ACR122U loses a FeliCa
 // and finds it again many times a second (its link dropped by its own polling), and amdaemon, which
-// polls twice a second then reads, saw it gone each time. The same card found again within them is
+// polls twice a second then reads, would see it gone each time. The same card found again within them is
 // the one kept; another one replaces it
 #define CARD_HOLD_MS 3000
 static DWORD g_leftAt; // when the reader lost the card kept, 0 while it is on it
@@ -206,9 +206,10 @@ static void publish(WlNfcCard *c)
 // The card the thread sees again: unchanged when it is the one kept (its blocks not read again)
 static int still_there(const unsigned char *uid, int n)
 {
-    AcquireSRWLockShared(&g_lock);
+    AcquireSRWLockExclusive(&g_lock);
+    card_expire(); // a card back after its 3 s is another one to publish: its blocks must be read
     int same = g_present && g_card.uidLength == n && !memcmp(g_card.uid, uid, n);
-    ReleaseSRWLockShared(&g_lock);
+    ReleaseSRWLockExclusive(&g_lock);
     return same;
 }
 
@@ -413,17 +414,16 @@ static int pcsc_read(SCARDCONTEXT ctx, const char *reader, DWORD readerState, Wl
     return 1;
 }
 
-// The ACR122U, read by windowsloader itself. Its own polling found a FeliCa, lost it at once and
-// found it again without end (its beep, its LED and Windows' chime for a card put in, over and over),
-// and windowsloader's own FeliCa polls beside it left it reporting a mute card, a badge never read.
+// The ACR122U, read by windowsloader itself. Its own polling finds a FeliCa, loses it at once and
+// finds it again without end (its beep, its LED and Windows' chime for a card put in, over and over),
+// and other FeliCa polls beside it leave it reporting a mute card, never read.
 // So its automatic polling is turned off (Set PICC Operating Parameter, FF 00 51: bit 7) and its
 // PN532 is asked directly, on the reader's own connection (SCARD_SHARE_DIRECT, CCID escape), every
 // 250 ms: InListPassiveTarget at 106 kbps type A (a MIFARE: its UID, its sector 0 opened with the
 // Aime's or the Banapass's key by InDataExchange 60/61, read by 30), else at 212 then 424 kbps
 // FeliCa (its IDm and PMm), then InRelease. A new card gets one short beep. Windows never sees a card
 // put in: no chime. The reader's former setting is logged; it is not given back at the program's end
-// (winscard called while the DLL unloads could hang the process), and whether the reader keeps it once
-// unplugged is not checked.
+// (winscard called while the DLL unloads could hang the process).
 
 // A PN532 command (D4, the command, its data) through the reader: the answer from D5 on, its length; -1
 // when the reader did not answer (gone)
@@ -942,8 +942,8 @@ static void sega_put(unsigned char *f, int *n, unsigned char b)
 }
 
 // The LEDs: the game's colour (wl_nfc_led) when it gives one, else the loader's own (blue waiting,
-// green while a card read is on the reader, red while a card whose blocks could not be read is). The AIC Pico, as a
-// Sega reader, keeps its own (red) until it is told one
+// green while a card read is on the reader, red while a card whose blocks could not be read is).
+// The AIC Pico, as a Sega reader, keeps its own (red) until it is told one
 static volatile LONG g_ledGame; // 0x1000000 | RGB once the game gave a colour
 
 void wl_nfc_led(unsigned char r, unsigned char g, unsigned char b)
@@ -1098,11 +1098,10 @@ static int all_zeros(const unsigned char *b, int n)
 
 static int sega_mifare_sector0(HANDLE h, const WlNfcCard *c, int bana, unsigned char blocks[3][16])
 {
-    // A real reader, as amdaemon reads an Aime on it (its own frames, windowsloader-companion.log): its
-    // keys given once after the reset (54 the Aime's, 50 the Banapass's), then for each card 43 (select),
-    // 55 (or 51) with the UID and 03, the sector's trailer, then 52 for blocks 0, 1 and 2. The AIC Pico
-    // as it was tried with one (pull request #4): its key before each card, 50 the Aime's then 51 with
-    // block 02, 54 the Banapass's then 55
+    // A real reader, as amdaemon reads an Aime on it: its keys given once after the reset (54 the
+    // Aime's, 50 the Banapass's), then for each card 43 (select), 55 (or 51) with the UID and 03, the
+    // sector's trailer, then 52 for blocks 0, 1 and 2. The AIC Pico: its key before each card, 50 the
+    // Aime's then 51 with block 02, 54 the Banapass's then 55
     unsigned char p[8], a[32];
     int an = sizeof a, st;
     memcpy(p, c->uid, 4);
@@ -1181,9 +1180,8 @@ static void sega_loop(HANDLE h)
         if (radio == -2)
             return;
         // A real reader (837-15396, 837-15286) looks for a card once its field is on, and its 42 gives
-        // what it found: asked at once, it has found nothing yet. amdaemon waits about 300 ms between
-        // the two (its own log: 40, then 42 0.34 s later); an emulated reader or an AIC Pico answers
-        // either way
+        // what it found: asked at once, it has found nothing yet. amdaemon waits about 340 ms between
+        // the two; an emulated reader or an AIC Pico answers either way
         if (g_mode == WL_NFC_SEGA)
             Sleep(300);
         an = sizeof a;
@@ -1264,8 +1262,8 @@ static void sega_loop(HANDLE h)
 // ---- AIC Pico ----
 
 // The AIC Pico's AIME port among the PC's serial ports (SetupAPI, the Ports class): a USB device of
-// vendor CAFF, its interface 5 (MI_05), its "AIC Pico AIME Port" (the bus's description) when the
-// interface number says nothing. Its name (COM7) in port, 1; 0 when no Pico is plugged in
+// vendor CAFF, its "AIC Pico AIME Port" (the bus's description) first, else its interface 5
+// (MI_05). Its name (COM7) in port, 1; 0 when no Pico is plugged in
 static int pico_find_port(char *port, int room)
 {
     static const GUID ports = {0x4D36E978, 0xE325, 0x11CE, {0xBF, 0xC1, 0x08, 0x00, 0x2B, 0xE1, 0x03, 0x18}}; // GUID_DEVCLASS_PORTS

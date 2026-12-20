@@ -159,6 +159,11 @@ void wl_pause_begin(void)
     set_mute(1);
 }
 
+int wl_paused(void)
+{
+    return g_paused;
+}
+
 void wl_pause_end(void)
 {
     set_mute(0);

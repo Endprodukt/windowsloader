@@ -11,8 +11,9 @@
 // Code taken from MAME, linuxloader, sm2-emu, Flycast or segatools stays under the license of
 // its own project; such code is marked with its origin.
 
-// The settings menu, on Tab (as linuxloader's, Flycast's and Supermodel's). It opens in the Present hook, on the game's render thread, and keeps that thread
-// until it is closed: the game's logic stands still, its clocks and its sound too (pause.cpp).
+// The settings menu, on Tab (as linuxloader's, Flycast's and Supermodel's). It opens in the Present
+// hook, on the game's render thread, and keeps that thread until it is closed: the game's logic
+// stands still, its clocks and its sound too (pause.cpp).
 // Each frame of the menu draws the game's last frame, then Dear ImGui over it, and presents.
 // Direct3D 9 (Sega Rally 3), Direct3D 10 (Mario Kart Arcade GP DX), Direct3D 11 (Daytona
 // Championship USA) and OpenGL (Initial D 6 to 8) each have their frame; ImGui is set up for the
@@ -114,8 +115,8 @@ static int foreground_is_ours(void)
 
 // Tab pressed since the last call (the key is read directly: the game's message loop does not
 // run while the menu is open); not Alt+Tab, the switch between windows. Never with [Launcher]
-// SETTINGS_MENU = false (linuxloader's key): on a public cabinet, Tab no longer pauses the game.
-// The agent's "menu on" still opens it
+// SETTINGS_MENU = false (linuxloader's key), for a public cabinet, where a player must not pause the
+// game; the agent's "menu on" opens it all the same
 static int menu_key_pressed(void)
 {
     static int was, allowed = -1;
@@ -218,7 +219,7 @@ int wl_menu_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp, LRESULT *result)
 // ------------------------------------------------------------------------------
 
 // The mouse wheel: WM_MOUSEWHEEL waits in the game's queue while the menu is open (its loop does
-// not run), so a low-level hook on a thread of ours reads it, in this process's windows only, and
+// not run), so a low-level hook on a thread of its own reads it, in this process's windows only, and
 // keeps it from the game while the menu is open; feed_mouse gives it to ImGui (the pages scroll).
 // The same hook counts the buttons' presses: feed_mouse reads the buttons once a frame, and a click
 // pressed and released between two frames (one SendInput with both) would be lost
@@ -287,7 +288,7 @@ static int setup_imgui(HWND wnd)
     float scale = (seen > 720 ? seen / 720.0f : 1.0f) / reduced;
     ImGui::StyleColorsDark();
     ImGuiStyle &style = ImGui::GetStyle();
-    // Opaque: the game's picture behind (its white texts) no longer mixed with the menu's
+    // Opaque: the game's white texts behind would mix with the menu's
     style.Colors[ImGuiCol_WindowBg].w = 1.0f;
     style.Colors[ImGuiCol_PopupBg].w = 1.0f;
     style.WindowRounding = 6;
@@ -1271,7 +1272,7 @@ static void page_outputs(void)
     ImGuiTableFlags flags = ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersV |
                             ImGuiTableFlags_Resizable;
     // The name, the type and the value as wide as their texts, the description the rest, wrapped
-    // (fixed widths in font sizes left it a letter wide in a small window)
+    // (fixed widths in font sizes would leave it a letter wide in a small window)
     if (ImGui::BeginTable("outputs", 4, flags, ImVec2(0, height)))
     {
         ImGui::TableSetupScrollFreeze(0, 1); // the titles stay
@@ -1328,6 +1329,8 @@ static void page_about(void)
         const wchar_t *file = wl_settings_launcher_file();
         if (wl_settings_write(file, "Launcher", "LANGUAGE", wl_lang_setting()))
             snprintf(status, sizeof status, wl_tr("[Launcher] LANGUAGE = %s, enregistré dans %s"), wl_lang_setting(), wl_u8(file, u, sizeof u));
+        else if (file && file[0])
+            snprintf(status, sizeof status, wl_tr("Impossible d'écrire %s"), wl_u8(file, u, sizeof u));
         else
             snprintf(status, sizeof status, "%s", wl_tr("Pas de fichier de réglages (lancé sans windowsloader.exe) : pour cette fois seulement"));
         wl_log("menu: language %s (LANGUAGE = %s)", wl_lang_code(), wl_lang_setting());
@@ -1357,6 +1360,8 @@ static void page_about(void)
         if (wl_settings_write(file, "Launcher", "LOG", logOn ? "true" : "false"))
             snprintf(logStatus, sizeof logStatus, wl_tr("[Launcher] LOG = %s, enregistré dans %s : au prochain lancement"), logOn ? "true" : "false",
                      wl_u8(file, u, sizeof u));
+        else if (file && file[0])
+            snprintf(logStatus, sizeof logStatus, wl_tr("Impossible d'écrire %s"), wl_u8(file, u, sizeof u));
         else
             snprintf(logStatus, sizeof logStatus, "%s", wl_tr("Pas de fichier de réglages (lancé sans windowsloader.exe) : non enregistré"));
         wl_log("menu: LOG = %s, from the next start", logOn ? "true" : "false");
@@ -1379,8 +1384,8 @@ static void draw_menu(void)
     if (w < least)
         w = least < most ? least : most;
     // Three quarters of the height, nearly all of it on a screen of few lines (512x384, 640x480:
-    // fewer than 30 of the font's lines); the pages scroll. The picture's
-    // height only: a 16:9 picture on a 4:3 screen leaves black bands the menu cannot reach
+    // fewer than 30 of the font's lines); the pages scroll. The picture's height only: a 16:9
+    // picture on a 4:3 screen leaves black bands the menu cannot reach
     float h = io.DisplaySize.y * 0.74f;
     if (io.DisplaySize.y < ImGui::GetFontSize() * 30)
     {
@@ -2211,8 +2216,8 @@ static void gl_neutral(GlSaved *s)
     glDisable(GL_STENCIL_TEST);
     glDisable(GL_COLOR_LOGIC_OP);
     glDisable(GL_POLYGON_STIPPLE);
-    // What Dear ImGui's backend leaves as it finds it: Initial D 6 keeps a GL_MAX blending (its
-    // menu came out see-through over a bright picture), fog or an alpha test would fade it too
+    // What Dear ImGui's backend leaves as it finds it: Initial D 6 keeps a GL_MAX blending (the menu
+    // would be see-through over a bright picture), fog or an alpha test would fade it too
     glDisable(GL_ALPHA_TEST);
     glDisable(GL_FOG);
     glDisable(GL_LIGHTING);

@@ -73,7 +73,7 @@ int wl_patch_iat(HMODULE mod, const char *dll, const char *func, void *replaceme
 int wl_patch_code(void *address, const void *expected, const void *bytes, size_t length, const char *what);
 
 // Re-entrancy guard, per thread. A hook calls the original function inside wl_busy_enter/leave:
-// whatever that call does internally (CreateFileA -> CreateFileW, our logger's WriteFile...)
+// whatever that call does internally (CreateFileA -> CreateFileW, the logger's WriteFile...)
 // then goes through the other hooks untouched, so nothing is logged twice.
 int wl_busy(void);
 void wl_busy_enter(void);
@@ -142,10 +142,9 @@ const wchar_t *wl_files_read_path(const wchar_t *path, wchar_t *buf, size_t size
 // (buf of MAX_PATH * 2: past MAX_PATH, the \\?\ form)
 const wchar_t *wl_files_write_path(const wchar_t *path, wchar_t *buf, size_t size);
 
-// A program the game starts that windowsloader plays itself (Daytona's InpWrapper.exe, its
-// parallel port helper): returns 1 when the module took it over. The game is still told the
-// program did not start; nothing reaches Windows.
-// 1: played by the module, not started; 2: started as it is (a daemon of the game's folder)
+// A program the game starts. 1: windowsloader plays it itself (Daytona's InpWrapper.exe, its parallel
+// port helper), the game still told it did not start; 2: started as it is (a daemon of the game's
+// folder); 0: refused. Asked twice for one program (2 first, then 1)
 typedef int (*WlProcessHandler)(const char *app, const char *cmd);
 void wl_system_set_process_handler(WlProcessHandler fn);
 
@@ -163,7 +162,7 @@ void wl_system_reboot(void);
 void wl_system_exit_code(unsigned code);
 
 // A DLL windowsloader plays itself, by its file name (an ALLS's display driver, "$amvideo" in
-// amdaemon's registry): LoadLibrary gives a handle of ours, GetProcAddress these functions, by
+// amdaemon's registry): LoadLibrary gives a made-up handle, GetProcAddress these functions, by
 // name or by ordinal
 struct WlVirtualDllFunction
 {
@@ -258,6 +257,11 @@ void wl_d3d8_hooks(void);
 // picture) drawn as wide as width x height when that is wider than the game's shape, its HUD's
 // sides at the edges; its menus at its shape in the middle (nullptr: always its shape)
 void wl_d3d8_render_scale(int gameW, int gameH, int width, int height, int (*race)(void));
+// For The Fast and the Furious, its Drift and SuperCars (the other Direct3D 8 games not tried with
+// them): the depth bias of their shadows on the road 16 times larger with a 24 or 32 bit depth
+// buffer (ZBIAS 12 to 16, else they flicker against it), and the textures with mip levels they make
+// dynamic made managed ones (their lower levels black). Before the game makes its device
+void wl_d3d8_picture_fixes(void);
 void wl_d3d9_hooks(void);
 // A Reset with the device's own settings, the device not lost, not made (d3d9hook.cpp)
 void wl_d3d9_keep_same_reset(void);
@@ -265,7 +269,7 @@ void wl_d3d9_keep_same_reset(void);
 // The game's Direct3D 9 device made D3DCREATE_MULTITHREADED (its textures loaded on another thread)
 void wl_d3d9_multithreaded(void);
 
-// The game's dynamic L8 textures made managed (Bink's frame buffers, read back each frame: Cars)
+// The game's dynamic L8 textures locked in a copy in memory (Bink's frame buffers, read back each frame: Cars)
 void wl_d3d9_video_textures_managed(void);
 
 // QueryPerformanceCounter's value as the game's last Present began (on its own device), 0 before the
@@ -275,7 +279,7 @@ LONGLONG wl_d3d9_present_began(void);
 // the assembly given instead; before the device is made. The arguments are kept
 void wl_d3d9_replace_pixel_shader(const DWORD *tokens, int count, const char *source, const char *why);
 // A shadow projection matrix of the game's vertex shaders (by its name in their constant table)
-// that, left all zeros, made today's graphics cards draw black (0 times infinite: NaN,
+// that, left all zeros, makes recent graphics cards draw black (0 times infinite: NaN,
 // d3d9shadow.cpp): while such a draw is made, w made 1, the pixel shader's flag (by its name) 0 and
 // its shadow sampler (by its name) given a white texture: the colour without the shadow; before the
 // device is made. Not with wl_d3d9_replace_pixel_shader
@@ -285,6 +289,7 @@ void wl_d3d9_zero_projection_hooks(void **vt);
 void wl_dinput_hooks(void);
 void wl_dinput_hide_controllers(void); // the PC's game controllers kept from the game's DirectInput
 void wl_dinput_quiet_keyboard(void);   // the game's DirectInput keyboard sees no key down (its boards drive it)
+void wl_dinput_wait_fix(void);         // before any DirectInput 8 use: opening a controller could else block for ever
 void wl_dinput_legacy(void *directInputA); // DirectInput 7 (ANSI) made through COM: its devices handled the same way
 void wl_d3d11_hooks(void);
 // The game made the list of the sound outputs (an IMMDeviceEnumerator): Windows' general volume kept
@@ -311,5 +316,7 @@ int wl_gl_in_window(void); // 1 while the game draws in its window, 0 in a frame
 // The settings menu (menu.cpp) over an OpenGL game drawing in windowsloader's framebuffer: 1 when
 // the current context does; wl_gl_present then draws the game's last picture in the window
 int wl_gl_redirected(void);
+void wl_gl_old_vertex_arrays(void); // from a game's module: GL_EXT_vertex_array's functions given when the driver lacks them
 int wl_gl_present(void);
 void wl_crash_init(void);
+void wl_crash_log_threads(void); // where each of the process's threads is, to the log

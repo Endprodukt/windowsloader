@@ -18,7 +18,7 @@
 
 // How the game's picture is shown, with linuxloader's [Display] settings (windowsloader.ini, or
 // the game's own file, settings.h):
-//   ASPECT_RATIO = ORIGINAL | 4:3 | 16:9 | 4:3_LETTERBOX | 4:3_STRETCH | 16:9_STRETCH | 4:3_CROP | 16:9_CROP
+//   ASPECT_RATIO = ORIGINAL | 4:3 | 16:9 | 21:9 | 4:3_LETTERBOX | 4:3_STRETCH | 16:9_STRETCH | 4:3_CROP | 16:9_CROP
 //       the shape of the frame the picture is shown in: the game's own (that of its render
 //       resolution), or 4:3 or 16:9. 4:3 and 16:9: the picture whole inside at its own shape, black
 //       bars where the shapes differ (a 4:3 game in 16:9: bars left and right; a 16:9 one in 4:3:
@@ -116,6 +116,9 @@ void wl_display_set_internal_supported(int supported); // by the game's module
 // linuxloader's ultraWideGame)
 void wl_display_set_wide_supported(int supported);
 int wl_display_wide_supported(void);
+// The mode, in pixels, of the screen the game goes on ([Display] MONITOR's, else the main one); once
+// the settings are read
+void wl_display_screen_mode(int *width, int *height);
 
 // KEEP_ACTIVE (true by default): the game's window never told it lost the activation (WM_ACTIVATEAPP
 // with FALSE not passed on), for the games that pause then (Sega Rally 3, Battle Gear 4)
@@ -134,7 +137,7 @@ int wl_display_agent_front(HWND wnd);
 // Between two of those asks: 100 ms, the messages sent to the thread's windows handled
 void wl_display_agent_wait(void);
 // The game's multisampled back buffer made a plain one (by its module): presented by the game,
-// Dirty Drivin's never reached the screen
+// Dirty Drivin's does not reach the screen
 void wl_display_no_multisample(void);
 // The module that makes the game's device (by the game's module, a constant name): told another screen
 // (VIRTUAL_DISPLAY), its GetClientRect gives the game's window at its picture's size, as the

@@ -15,6 +15,7 @@
 //   sendto, connect a PC of LINK, or 127.x           -> as asked
 //   sendto, connect any other address                -> refused, as system.cpp does without LINK
 //   recvfrom another address                         -> not heard (the next datagram read)
+//   a server the user named                          -> let through, each way
 //   getpeername, GetAcceptExSockaddrs                -> a PC of LINK as the game knows it
 //   the PC's cards (WSAIoctl SIO_GET_INTERFACE_LIST, GetAdaptersInfo, GetAdaptersAddresses)
 //                                                    -> the card holding this PC's address of LINK,
@@ -30,7 +31,8 @@
 // A game whose cabinets have addresses of their own (wl_link_virtual_net: net.k for cabinet k, or
 // from another first host) has them translated both ways: they are LINK's PCs, net.255 a broadcast.
 // The log notes each bind, listen, connect and accept, the first packets with each PC on each
-// local port (ports, size, first bytes), counts the traffic with each PC every 10 s, and the TCP connections that end.
+// local port (ports, size, first bytes), the traffic with each PC every 10 s, and the TCP
+// connections that end.
 // Its calls go through system.cpp's hooks as windowsloader's own, which let them by.
 
 #include <winsock2.h>
@@ -295,6 +297,11 @@ static void auto_say(int id, int chosen)
     sendto(g_autoSocket, msg, n, 0, (const sockaddr *)&to, sizeof to);
 }
 
+static int auto_alive(int i)
+{
+    return GetTickCount() - g_peers[i].seen < 3500;
+}
+
 // What the others said within ms; the cabinet whose number changed returned (its index), -1 none
 static int auto_hear(int ms)
 {
@@ -321,9 +328,13 @@ static int auto_hear(int ms)
         i++;
     if (i == g_peerCount)
     {
-        if (g_peerCount == AUTO_PEERS)
+        // A game started again has another tag: the place of one no longer heard taken
+        for (i = 0; i < g_peerCount && auto_alive(i); i++)
+            ;
+        if (i == AUTO_PEERS)
             return -1;
-        g_peerCount++;
+        if (i == g_peerCount)
+            g_peerCount++;
         g_peers[i].id = -1;
     }
     int changed = g_peers[i].id != id || g_peers[i].chosen != chosen || g_peers[i].ip != from.sin_addr.s_addr;
@@ -333,11 +344,6 @@ static int auto_hear(int ms)
     g_peers[i].chosen = chosen;
     g_peers[i].seen = GetTickCount();
     return changed ? i : -1;
-}
-
-static int auto_alive(int i)
-{
-    return GetTickCount() - g_peers[i].seen < 3500;
 }
 
 // The order of the cabinets choosing at the same time: their addresses, then their tags
@@ -386,9 +392,12 @@ static DWORD WINAPI auto_thread(void *)
                 answered = GetTickCount();
             }
         }
-        else if (k == g_cabinet && clashes++ < 5)
-            wl_log("link: %s says it is cabinet %d too (started at the same time?): restart one of them",
-                   wl_ip_text(g_peers[i].ip, t, sizeof t), k);
+        else if (k == g_cabinet) // this PC's own number: never the other's address there
+        {
+            if (clashes++ < 5)
+                wl_log("link: %s says it is cabinet %d too (started at the same time?): restart one of them",
+                       wl_ip_text(g_peers[i].ip, t, sizeof t), k);
+        }
         else if (k >= 1 && k <= g_count && g_address[k - 1] != g_peers[i].ip)
         {
             // Its PC's former number (restarted with another) forgotten, then its new one
@@ -653,7 +662,7 @@ static void count(int pc, int sent, int bytes)
     InterlockedExchangeAdd(sent ? &g_sentBytes[pc - 1] : &g_gotBytes[pc - 1], bytes);
     static volatile LONG last;
     LONG now = (LONG)GetTickCount(), was = last;
-    if (now - was < 10000 || InterlockedCompareExchange(&last, now, was) != was)
+    if ((DWORD)(now - was) < 10000 || InterlockedCompareExchange(&last, now, was) != was)
         return;
     char line[600];
     int at = snprintf(line, sizeof line, "link: traffic since the last count:");
@@ -1109,6 +1118,19 @@ static void WINAPI l_GetAcceptExSockaddrs(PVOID buffer, DWORD data, DWORD localS
     to_game(*remote);
 }
 
+// A datagram to a PC whose game does not listen on that port brings back an ICMP "port unreachable",
+// which fails the socket's next receive (WSAECONNRESET), where the broadcast it stands for would
+// bring nothing. Before each send: a socket's handle may be another's after a close
+static void no_reset(SOCKET s)
+{
+    BOOL report = FALSE;
+    DWORD returned = 0, err = WSAGetLastError();
+    wl_busy_enter();
+    WSAIoctl(s, _WSAIOW(IOC_VENDOR, 12) /* SIO_UDP_CONNRESET */, &report, sizeof report, NULL, 0, &returned, NULL, NULL);
+    wl_busy_leave();
+    WSASetLastError(err);
+}
+
 static int(WSAAPI *o_sendto)(SOCKET, const char *, int, int, const sockaddr *, int);
 static int WSAAPI l_sendto(SOCKET s, const char *buf, int n, int flags, const sockaddr *a, int len)
 {
@@ -1124,6 +1146,7 @@ static int WSAAPI l_sendto(SOCKET s, const char *buf, int n, int flags, const so
     {
         // Each PC of LINK, its own too (a broadcast comes back to its sender, a multicast too
         // by default); a multicast group's datagram goes to each of them as itself
+        no_reset(s);
         int r = n;
         DWORD err = 0;
         int port = ntohs(to.sin_port), shared = udp_sockets(port);
@@ -1171,6 +1194,8 @@ static int WSAAPI l_sendto(SOCKET s, const char *buf, int n, int flags, const so
         refused("sendto", &to);
         return n; // lost, as on a network
     }
+    if (pc)
+        no_reset(s);
     int r = o_sendto(s, buf, n, flags, a, len);
     DWORD err = WSAGetLastError();
     if (pc)

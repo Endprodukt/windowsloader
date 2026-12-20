@@ -46,8 +46,8 @@ enum
     SLOT_DEVICE_CREATETEXTURE2D = 5,
 };
 
-// What the game's resources take, by usage (default, immutable, dynamic, staging): the dynamic and
-// staging ones live in the game's own address space
+// What the resources the game has made take, by usage (default, immutable, dynamic, staging), those
+// released since still counted: the dynamic and staging ones live in the game's own address space
 static volatile LONGLONG g_resBytes[4];
 static volatile LONG g_resCount[4];
 
@@ -594,8 +594,8 @@ static HRESULT STDMETHODCALLTYPE hSetFullscreenState(IDXGISwapChain *sc, BOOL fu
 
 // ResizeBuffers(0, 0): the window's size. With the picture shown in windowsloader's child window,
 // that is the child's (the picture's place on the screen), not the game's resolution: the game
-// kept drawing its own size in a corner of the larger buffer (Batman: 1360x768 in 1920x813). The
-// buffers keep their size: DXGI stretches them into the child
+// would go on drawing its own size in a corner of the larger buffer (Batman: 1360x768 in 1920x813).
+// The buffers keep their size: DXGI stretches them into the child
 static HRESULT(STDMETHODCALLTYPE *oResizeBuffers)(IDXGISwapChain *, UINT, UINT, UINT, DXGI_FORMAT, UINT);
 static HRESULT STDMETHODCALLTYPE hResizeBuffers(IDXGISwapChain *sc, UINT count, UINT w, UINT h, DXGI_FORMAT format, UINT flags)
 {
@@ -799,11 +799,6 @@ static HRESULT WINAPI hCreateDXGIFactory1(REFIID iid, void **out)
 // d3d11.dll
 // ------------------------------------------------------------------------------
 
-// On a PC with two GPUs (a laptop's integrated and dedicated ones), Direct3D's default adapter is
-// the integrated one, whose textures live in system memory mapped into the process: a 32-bit game
-// with 2.4 GB of textures runs out of address space there (Daytona Championship USA at its car
-// select). An arcade PC has one dedicated GPU: the game gets the adapter with the most dedicated
-// video memory when it asks for the default one. WINDOWSLOADER_GPU=default keeps Windows' choice.
 // The adapter showing the screen, for a dedicated GPU without outputs of its own (a laptop's,
 // whose screen is the integrated GPU's): the game enumerates its adapter's outputs and takes the
 // first one without checking (Daytona Championship USA)
@@ -831,6 +826,11 @@ static HRESULT STDMETHODCALLTYPE hEnumOutputs(IDXGIAdapter *ad, UINT index, IDXG
     return hr;
 }
 
+// On a PC with two GPUs (a laptop's integrated and dedicated ones), Direct3D's default adapter is
+// the integrated one, whose textures live in system memory mapped into the process: a 32-bit game
+// with 2.4 GB of textures runs out of address space there (Daytona Championship USA at its car
+// select). An arcade PC has one dedicated GPU: the game gets the adapter with the most dedicated
+// video memory when it asks for the default one. WINDOWSLOADER_GPU=default keeps Windows' choice.
 static IDXGIAdapter *best_adapter(void)
 {
     wchar_t v[16] = L"";
@@ -954,7 +954,7 @@ static HRESULT WINAPI hD3D11CreateDevice(IDXGIAdapter *ad, D3D_DRIVER_TYPE type,
 // Smaller textures for a 32-bit Direct3D 10 game on a GPU without memory of its own, where they all
 // take the game's address space: the large ones (compressed DDS with mip levels) are given to D3DX10
 // without their largest level, a quarter of the size left (its own FirstMipLevel works them out again:
-// the game's loadings were twice as long). The menus' pictures (not compressed, without mip levels) stay
+// the game's loadings would be twice as long). The menus' pictures (not compressed, without mip levels) stay
 // whole, without the levels D3DX10 makes for them when it is not told, a third more: they are shown
 // at their own size.
 // Only where the game's module asks for it (wl_d3dx10_small_textures), the game giving no load

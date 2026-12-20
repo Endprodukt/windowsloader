@@ -212,10 +212,11 @@ int wl_settings_write(const wchar_t *file, const char *section, const char *key,
 {
     if (!file || !file[0] || wl_files_write_refused(file))
         return 0;
-    wchar_t s[64], k[64], v[256];
+    wchar_t s[64], k[64], v[1024]; // past an option's longest value: a text too long is not converted at all
     MultiByteToWideChar(CP_UTF8, 0, section, -1, s, 64);
     MultiByteToWideChar(CP_UTF8, 0, key, -1, k, 64);
-    MultiByteToWideChar(CP_UTF8, 0, value, -1, v, 256);
+    if (!MultiByteToWideChar(CP_UTF8, 0, value, -1, v, 1024))
+        return 0;
     return WritePrivateProfileStringW(s, k, v, file) != 0;
 }
 

@@ -110,12 +110,18 @@ int wl_controls_devices(WlControlDevice *out, int max); // the keyboard, then th
 struct WlControlRow
 {
     char key[64];    // P1_Steer, GearUp...
-    char value[512]; // KEY_Left, JOY0_AXIS_0, GC0_BUTTON_START + GC0_BUTTON_BACK...
+    char value[1024]; // as much as the game reads: KEY_Left, JOY0_AXIS_0, GC0_BUTTON_START + GC0_BUTTON_BACK...
 };
 // A section's rows of ini ('#' and ';' lines left out), then in a new file's order (the clutch after
 // the brake...), whatever the order of the user's file; the keys it lacks after, in their own order
 int wl_ctl_read_rows(const wchar_t *ini, const char *section, WlControlRow *rows, int max);
 void wl_ctl_sort_rows(const char *section, WlControlRow *rows, int n);
+// What the game of that short name really uses: a key of its own section ([Driving.swdc]) replaces
+// the section's. Its value (0: the game has none), the rows' values replaced by them, and a row
+// written where the game reads it (1; own: in the game's section)
+int wl_ctl_own_value(const wchar_t *ini, const char *section, const char *game, const char *key, wchar_t *v, int size);
+void wl_ctl_own_rows(const wchar_t *ini, const char *section, const char *game, WlControlRow *rows, int n);
+int wl_ctl_write_row(const wchar_t *ini, const char *section, const char *game, const char *key, const char *value, int *own);
 
 int wl_controls_running(void); // the controllers are read: the capture can run
 int wl_controls_rows(const char *section, WlControlRow *rows, int max);              // in a new file's order

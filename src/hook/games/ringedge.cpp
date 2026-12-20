@@ -11,15 +11,15 @@
 // Code taken from MAME, linuxloader, sm2-emu, Flycast or segatools stays under the license of
 // its own project; such code is marked with its origin.
 
-// Sega RingEdge and RingWide, the platforms of Initial D Arcade Stage 6 AA (id6_dump_.exe, OpenGL),
-// K.O. Drive (M-DriveR_RingWide.exe, Direct3D 9) and Sonic & Sega All-Stars Racing (game.exe,
-// Direct3D 9), all x86. The game reaches the PC board
-// through Sega's amLib, linked into it:
+// Sega RingEdge and RingWide, the platforms of Initial D Arcade Stage 6 AA, 7 AAX and 8 Infinity
+// (OpenGL), Sega Racing Classic (d1a.exe, Direct3D 9), K.O. Drive (M-DriveR_RingWide.exe,
+// Direct3D 9), Sonic & Sega All-Stars Racing (game.exe, Direct3D 9) and Let's Go Safari
+// (GameSampR_RingWide.exe), all x86. The game reaches the PC board through Sega's amLib, linked into it:
 // - drivers: \\.\mxsram (battery-backed SRAM, read and written as a disk), \\.\mxsuperio (the
 //   hardware monitor of the Super I/O chip), \\.\mxsmbus (SMBus: EEPROM, a PCA9535 port expander),
 //   \\.\columba;
-// - the JVS I/O board on COM4 (Initial D) or through the \\.\mxjvs driver (K.O. Drive), the drive
-//   board (the wheel's motor) on COM1;
+// - the JVS I/O board on COM4 (Initial D 6, Sega Racing Classic) or through the \\.\mxjvs driver (the
+//   others), the drive board (the wheel's motor) on COM1;
 // - the platform's services by PCP (pcp.cpp) on 127.0.0.1:40100 and up: keychip, storage, network.
 // The SRAM's geometry is that of segatools (common/amex/sram.c, Unlicense).
 
@@ -77,6 +77,7 @@ struct RingGame
 };
 
 static const RingGame *g_game;
+static int g_inTestProgram; // the program running is g_game->testMode
 static wchar_t g_dir[MAX_PATH];
 static char g_linkAddress[40]; // linked, query_ip_address's answer: "ip_address=192.168.75.2"
 
@@ -153,9 +154,10 @@ static BOOL zero_ioctl(DWORD code, const void *in, DWORD inSize, void *out, DWOR
 // The sector size, asked after the geometry by K.O. Drive's amSramInit (+0x7bb3ea)
 #define MXSRAM_IOCTL_GET_SECTOR_SIZE 0x9C406004
 
-// Its interface's version: 1 for the SRAM's driver on both boards (Sega Racing Classic's
-// amSramInit +0x265105 and Initial D 6's +0x7fda15 want 1 in the low word, the other drivers' 0x100
-// on RingEdge): its settings (GAME ASSIGNMENTS) were kept only while it ran
+// Its interface's version: 1 for the SRAM's driver in every game (Sega Racing Classic's
+// amSramInit +0x265105 and Initial D 6's +0x7fda15 want 1 in the low word; the other drivers' is
+// the game's driverVersion). With another one, Sega Racing Classic keeps its test menu's settings
+// (GAME ASSIGNMENTS) only while it runs
 #define MX_IOCTL_GET_ABI_VERSION 0x9C406000
 
 static BOOL sram_ioctl(DWORD code, const void *in, DWORD inSize, void *out, DWORD outSize, DWORD *returned)
@@ -190,7 +192,7 @@ static BOOL sram_ioctl(DWORD code, const void *in, DWORD inSize, void *out, DWOR
 static const WlVirtualDevice g_sram = {"\\\\.\\mxsram", sram_ioctl, sram_read, sram_write, NULL, NULL};
 
 // ------------------------------------------------------------------------------
-// The other drivers, still unknown: zeros
+// The other drivers, whose requests are not known: zeros
 // ------------------------------------------------------------------------------
 
 // Every request answered with zeros, but the version of the driver's interface, asked by amLib
@@ -369,7 +371,7 @@ static void eeprom_system(HANDLE file)
             wl_log("eeprom: main board serial AAMN-01A0000000%c, cabinet %d of LINK", own, wl_link_cabinet());
         }
     }
-    // Not linked any more: the made-up serial of a cabinet alone again (a cabinet's number left by LINK)
+    // No LINK: the made-up serial of a cabinet alone, in place of a cabinet's number left by LINK
     else if (wl_link_count() <= 0 && !memcmp(r + 0x0F, "AAMN-01A0000000", 15) && r[0x0F + 15] >= '2' && r[0x0F + 15] <= '9')
     {
         r[0x0F + 15] = '1';
@@ -496,8 +498,8 @@ static unsigned char g_bios[0x20000];
 // A structure: its formatted area (its fields, the header's 4 bytes then fields), then its strings.
 // The fields give each string's number (type 0: vendor 1, version 2, date 3; type 1: maker 1,
 // product 2; type 11: their count), which Sega Racing Classic's amOemstring reads (with the header
-// alone it found neither the maker nor the platform: its backup had no device, its test menu's
-// settings were lost); K.O. Drive's takes the strings in their order
+// alone it finds neither the maker nor the platform: its backup has no device, its test menu's
+// settings are lost); K.O. Drive's takes the strings in their order
 static int dmi_structure(unsigned char *p, int type, WORD handle, const unsigned char *fields, int fieldCount, const char *const *strings,
                          int count)
 {
@@ -536,10 +538,11 @@ static void build_bios(void)
     n += dmi_structure(table + n, 1, 1, systemFields, sizeof systemFields, system, 2);
     n += dmi_structure(table + n, 11, 2, oemFields, sizeof oemFields, oem, 3);
     n += dmi_structure(table + n, 127, 3, NULL, 0, NULL, 0);
-    // The table's length said 0x800, zeros after its end (127): a real BIOS's table is long, and
+    // The table's length given as 0x800, zeros after its end (127): a real BIOS's table is long, and
     // Sega Racing Classic's amOemstring stops once a count of its own (each string's characters and
-    // a byte of each structure) reaches it: on its 120 bytes, after the BIOS's structure, the maker
-    // and the platform never read (Initial D 6's refuses an extra structure: a filler of type 126)
+    // a byte of each structure) reaches it. With the 120 bytes really used it stops after the BIOS's
+    // structure, the maker and the platform never read. A filler structure (type 126) would not do:
+    // Initial D 6's amOemstring refuses an extra one
     n = 0x800;
 
     unsigned char *ep = g_bios + 0x10000; // the 15-byte DMI entry point, at 0xF0000
@@ -647,8 +650,8 @@ static WlInput g_id6Inputs[ID6_COUNT] = {
 };
 
 // The menus' buttons UP, DOWN, LEFT and RIGHT (the cabinet's UP SW... with their lamps, apart from the
-// lever: its wiring diagram) on player 1's bits 13 to 10, from SelectUp... or MenuUp... (the d-pad); the lever's own four switches on player 2's,
-// made by id_shifter()
+// lever: its wiring diagram) on player 1's bits 13 to 10, from SelectUp... or MenuUp... (the d-pad);
+// the lever's up and down on player 2's, made by id_shifter()
 static const int g_id6Switches[][2] = {{IN_START, 15},       {IN_SERVICE, 14},      {ID6_SELECT_UP, 13}, {ID6_SELECT_DOWN, 12},
                                        {ID6_SELECT_LEFT, 11}, {ID6_SELECT_RIGHT, 10}, {ID6_VIEW, 9},
                                        {ID6_MENU_UP, 13},     {ID6_MENU_DOWN, 12},    {ID6_MENU_LEFT, 11}, {ID6_MENU_RIGHT, 10}};
@@ -657,7 +660,7 @@ static const int g_id6Switches[][2] = {{IN_START, 15},       {IN_SERVICE, 14},  
 // byte 0 bits 13 and 12, the only lever switches the games read (Initial D 8 +0x37d84c, Initial D 7
 // +0x337bf8, Initial D 6 +0x319528 make their pad's shift bits from them; the test menu's GEAR
 // POSITION shows UP, DOWN or N). No left, no right, no H gate: 1st, 3rd and 5th sent as an H lever's
-// mix were all "up", 2nd, 4th and 6th all "down", the car stuck between 1st and 2nd (a player, 16/12).
+// mix are all "up", 2nd, 4th and 6th all "down", the car stuck between 1st and 2nd.
 // What the controls do:
 // - GearUp / GearDown, LeverUp / LeverDown: the lever pushed up or pulled down while held;
 // - Gear1 to Gear6 (an H lever's buttons, a Logitech shifter's): the lever pushed or pulled once per
@@ -952,7 +955,7 @@ static WlInput g_lgsInputs[LGS_COUNT] = {
 static const int g_lgsSwitches[][2] = {{IN_SERVICE, 14}, {LGS_COURSE1, 7}, {LGS_COURSE2, 6}, {LGS_COURSE3, 5}, {LGS_COURSE4, 4},
                                        {LGS_VIEW, 0},    {LGS_WIPER, 1},   {LGS_HORN, 2},    {LGS_FIREWORK, 3}};
 
-// Test, held 2.5 s at least on Initial D 7 and 8: their test menus take a press only seen across
+// Test, held 2.5 s at least on Initial D 6, 7 and 8: their test menus take a press only seen across
 // their slow polls (a 0.4 s press is lost, 1.5 s works one time in two, 2.5 s always)
 static int held_at_least(int input, DWORD ms, DWORD *since)
 {
@@ -987,8 +990,8 @@ static unsigned char pca9535_input(int port)
     unsigned char v = 0xFF;
     if (test_pressed())
         v &= ~0x04;
-    // Initial D 7 and 8's test menus count Service from the JVS board and from this button each, this
-    // one read seldom: a press moved the cursor once or twice. The JVS board's alone there.
+    // Initial D 6, 7 and 8's test menus count Service from the JVS board and from this button each, this
+    // one read seldom: from both, a press moves the cursor once or twice. The JVS board's alone there.
     if (wl_input_get(&g_game->inputs[IN_SERVICE]) && strcmp(g_game->name, "initiald6") && strcmp(g_game->name, "initiald7") &&
         strcmp(g_game->name, "initiald8"))
         v &= ~0x08;
@@ -1072,19 +1075,18 @@ static unsigned short src_shifter(void)
 }
 
 // Sega Racing Classic's drive board and lamps: Daytona USA's Model 2 drive board, not Sega Rally's
-// (their commands have nothing in common). The game's I/O layer keeps a Model 2 cabinet's output word for each player at 0x834C18 + 4 * player (+0x416c70
-// writes it each frame; FFBArcadePlugin's SegaRacingClassic.cpp reads its byte at 0x834C19), never
-// sent out here. Player 1's byte 0 and byte 2 the lamps, byte 1 the drive board's port, each line inverted: the
-// command is that byte's complement. Its test menu's DRIVE BD TEST sends CLUTCH 20-27, CENTERING
-// 38-3F, UNCENTERING 40-47, ROLL LEFT 50-57, ROLL RIGHT 60-67 (its table at 0x6ed5bc), the race asks
-// 83 each frame: Daytona USA's board's commands, played as model2drive.h plays them (the cabinet's
+// (their commands have nothing in common). The game's I/O layer keeps a Model 2 cabinet's output word
+// for each player at 0x834C18 + 4 * player (+0x416c70 writes it each frame; FFBArcadePlugin's
+// SegaRacingClassic.cpp reads its byte at 0x834C19), never sent out here. Player 1's bytes 0 and 2
+// are the lamps, byte 1 the drive board's port. Its commands, those of its test menu's DRIVE BD TEST
+// included, are Daytona USA's board's, played as model2drive.h plays them (the cabinet's
 // panel spring, DRIVE_DIP and PANEL_SPRING as for Daytona Championship USA). The command and the
 // lamps also go to the network outputs (RawDrive, RawLamps). The board answers its requests on the
 // JVS board's switches, as the cabinet wires it (src_board_answer).
 #define SRC_OUTPUTS 0x834C18
 
 static volatile LONG g_srcSteering = 128;            // the wheel as the JVS board gives it, 0..255
-// [Game.src] DRIVE_DIP (0..7, 4 by default: Supermodel's ForceFeedbackStrength 5, +16 to every power),
+// [Game.src] DRIVE_DIP (0..7, 4 by default: Supermodel's ForceFeedbackStrength 5),
 // PANEL_SPRING (percent)
 static volatile LONG g_srcDip = 4, g_srcPanel = 20;
 static volatile LONG g_srcKnown;                     // the known build: its outputs read
@@ -1106,10 +1108,9 @@ static unsigned char src_command(void)
 
 // The board's answer on player 1's and 2's switches (+0x435116 reads it): bit 0 player 1's switch 7
 // (JVS button 1), bit 1 player 2's, bits 2 and 3 the players' button 2, 4 and 5 button 3, 6 and 7
-// button 4, a closed switch a 0. To 83 the wheel's position (the race takes the wheel's centre from
-// the JVS board once the board reads 7D to 83 there, +0x4c42fc; the test menu's STEERING VOL), to
-// the others FF, all switches open as before (the game uses no other answer; the test menu's DIP
-// switches then read OFF)
+// button 4, a closed switch a 0. Only the wheel's position is answered (the race takes the wheel's
+// centre from it, +0x4c42fc; the test menu's STEERING VOL): the game uses no other answer, and the test
+// menu's DIP switches then read OFF
 static void src_board_answer(WlJvsState *s, int steering)
 {
     if (!g_srcKnown)
@@ -1204,8 +1205,8 @@ static void src_drive_board(int steering)
     wl_outputs_declare_drive();
     wl_outputs_name_lamps(WL_N("la borne Model 2 (lampes)"), g_srcLampNames, 16);
     wl_outputs_lamp_outputs(g_srcLampOutputs, 16);
-    // Its JVS board's general purpose outputs carry other bytes (83, DC...: BackForceFeeder got them
-    // between the lamps' bytes): RawLamps from the output word only
+    // Its JVS board's general purpose outputs carry other bytes (83, DC...), which BackForceFeeder
+    // would get between the lamps' bytes: RawLamps from the output word only
     wl_outputs_lamps_from_module();
     InterlockedExchange(&g_srcKnown, 1);
     HANDLE t = CreateThread(NULL, 0, src_board_thread, NULL, 0, NULL);
@@ -1297,6 +1298,29 @@ static void jvs_state(WlJvsState *s)
     s->analog[2] = (unsigned short)(wl_input_get(&in[IN_BRAKE]) << 8);
 }
 
+// Initial D 6's, 7's and 8's lamps, as their OUTPUT TEST names them, one lit at a time
+#define ID_LAMPS 20
+static const char *const g_idLampNames[ID_LAMPS] = {"START BUTTON", "VIEW CHANGE", NULL, NULL, NULL, NULL, "UP BUTTON",
+                                                     "DOWN BUTTON", "LEFT BUTTON", "RIGHT BUTTON"};
+static const char *const g_idLampOutputs[ID_LAMPS] = {"LampStart", "LampView1", NULL, NULL, NULL, NULL, "LampUp",
+                                                       "LampDown", "LampLeft", "LampRight"};
+
+// Sonic & SEGA All-Stars Racing's, as gametest.exe's OUTPUT TEST names them, one lit at a time
+static const char *const g_ssrLampNames[ID_LAMPS] = {"START", "RACE LEADER", "ITEM GREEN", NULL, "ITEM RED", "ITEM BLUE", "SIDE RED",
+                                                      "SIDE GREEN", "SIDE BLUE", "SUBWOOF RED", "SUBWOOF GREEN", "SUBWOOF BLUE",
+                                                      "SEAT RED", "SEAT GREEN", "SEAT BLUE"};
+static const char *const g_ssrLampOutputs[ID_LAMPS] = {"LampStart", "LampLeader", "LampItemGreen", NULL, "LampItemRed", "LampItemBlue",
+                                                        "LampSideRed", "LampSideGreen", "LampSideBlue", "LampWooferRed", "LampWooferGreen",
+                                                        "LampWooferBlue", "LampSeatRed", "LampSeatGreen", "LampSeatBlue"};
+
+// K.O. Drive's, as TestMode.exe's OUTPUT TEST names them, white being the three colours lit
+static const char *const g_koLampNames[ID_LAMPS] = {NULL, "BILLBOARD", "START/WEAPON GREEN", NULL, "START/WEAPON RED", "START/WEAPON BLUE",
+                                                     "LEFT SIDE RED", "LEFT SIDE GREEN", "LEFT SIDE BLUE",
+                                                     "RIGHT SIDE RED", "RIGHT SIDE GREEN", "RIGHT SIDE BLUE"};
+static const char *const g_koLampOutputs[ID_LAMPS] = {NULL, "LampMarquee", "LampStartGreen", NULL, "LampStartRed", "LampStartBlue",
+                                                       "LampSideLRed", "LampSideLGreen", "LampSideLBlue",
+                                                       "LampSideRRed", "LampSideRGreen", "LampSideRBlue"};
+
 static WlJvsBoard g_jvs = {NULL, "SEGA ENTERPRISES,LTD.;I/O BD JVS;837-14572;Ver1.00;2005/10", 2, 2, 2, 8, 10, 20, jvs_state, NULL};
 
 // ------------------------------------------------------------------------------
@@ -1381,7 +1405,7 @@ static int g_toolmode; // the keychip's toolmode (use_toolmode): no table
 // Out of the table, as windowsarcadeloader's pcp.rs answers them (aderumier, GPL v3, rewritten):
 // - amDongle's fixed challenge, the same in every game, in the executable with the MACs of its 4
 //   pages 12 bytes after it. The game checks it as well: answered with made-up bytes, Initial D 8
-//   stopped on "Error 0949 Keychip Not Found" now and then, at its start;
+//   stops on "Error 0949 Keychip Not Found" now and then, at its start;
 // - the records amDongle keeps in the game's memory (the challenge, then its 4 MACs as they are),
 //   the last one found in the image.
 // 1 and the answer when found
@@ -1421,6 +1445,27 @@ static int ds_in_image(const unsigned char *c, int page, char *answer, size_t si
     return 1;
 }
 
+// The challenges' and the proofs' file, read at the first of either
+static void ds_table_load(void)
+{
+    if (g_dsTable)
+        return;
+    wchar_t path[MAX_PATH];
+    swprintf(path, MAX_PATH, L"%s%s", g_dir, g_game->table);
+    wl_busy_enter();
+    HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (f != INVALID_HANDLE_VALUE)
+    {
+        g_dsSize = GetFileSize(f, NULL);
+        g_dsTable = (unsigned char *)HeapAlloc(GetProcessHeap(), 0, g_dsSize);
+        DWORD rd = 0;
+        if (!g_dsTable || !ReadFile(f, g_dsTable, g_dsSize, &rd, NULL) || rd != g_dsSize)
+            g_dsSize = 0;
+        CloseHandle(f);
+    }
+    wl_busy_leave();
+}
+
 static int ds_compute(const char *challenge, int page, char *answer, size_t size)
 {
     unsigned char c[7];
@@ -1433,23 +1478,7 @@ static int ds_compute(const char *challenge, int page, char *answer, size_t size
             return 0;
         c[i] = (unsigned char)v;
     }
-    if (!g_dsTable)
-    {
-        wchar_t path[MAX_PATH];
-        swprintf(path, MAX_PATH, L"%s%s", g_dir, g_game->table);
-        wl_busy_enter();
-        HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
-        if (f != INVALID_HANDLE_VALUE)
-        {
-            g_dsSize = GetFileSize(f, NULL);
-            g_dsTable = (unsigned char *)HeapAlloc(GetProcessHeap(), 0, g_dsSize);
-            DWORD rd = 0;
-            if (!g_dsTable || !ReadFile(f, g_dsTable, g_dsSize, &rd, NULL) || rd != g_dsSize)
-                g_dsSize = 0;
-            CloseHandle(f);
-        }
-        wl_busy_leave();
-    }
+    ds_table_load();
     if (page < 0 || page > 3)
         page = 0;
     if (ds_find(g_dsTable, g_dsSize, c, page, answer, size))
@@ -1500,6 +1529,7 @@ static int ssd_proof(const char *challenge, char *answer, size_t size)
             return 0;
         c[i] = (unsigned char)v;
     }
+    ds_table_load();
     if (ssd_find(g_dsTable, g_dsSize, c, answer, size))
         return 1;
     if (ssd_find(g_imageTable, TABLE_SIZE, c, answer, size))
@@ -1509,7 +1539,7 @@ static int ssd_proof(const char *challenge, char *answer, size_t size)
     }
     // Out of the table: amDongle's SSD records kept in the game's memory (the challenge, then its
     // answer as it is: windowsarcadeloader's pcp.rs), the last one found in the image. Initial D 8
-    // checked those: answered with made-up bytes, it stopped on error 0949
+    // checks those: answered with made-up bytes, it stops on error 0949
     if (!g_toolmode)
     {
         unsigned char *base = (unsigned char *)GetModuleHandleW(NULL);
@@ -1530,10 +1560,8 @@ static int ssd_proof(const char *challenge, char *answer, size_t size)
     return 0;
 }
 
-// g_toolmode (above, ds_compute's): the keychip's toolmode (use_toolmode), no table
-
-// An answer to a challenge the table has not: bytes made from it, never all zero (Initial D 8 said
-// "Keychip Not Found", error 0949, once after a random challenge answered with zeros). In the
+// An answer to a challenge the table has not: bytes made from it, never all zero (Initial D 8 may
+// stop on "Keychip Not Found", error 0949, when a random challenge is answered with zeros). In the
 // toolmode, zeros: every challenge is out of a table there, and the games running so want them
 // (Let's Go Safari and K.O. Drive stop on that same error 0949 with made-up bytes)
 static void made_up_answer(const char *challenge, int bytes, char *answer, size_t size)
@@ -1554,6 +1582,21 @@ static void made_up_answer(const char *challenge, int bytes, char *answer, size_
     }
 }
 
+// A path between PowerShell's single quotes: one of its own (Jeux d'arcade) would end them
+static void ps_quoted(wchar_t *path, size_t size)
+{
+    wchar_t out[2 * MAX_PATH];
+    size_t n = 0;
+    for (const wchar_t *p = path; *p && n + 2 < 2 * MAX_PATH; p++)
+    {
+        if (*p == L'\'')
+            out[n++] = *p;
+        out[n++] = *p;
+    }
+    out[n] = 0;
+    wcsncpy_s(path, size, out, _TRUNCATE);
+}
+
 // mxmaster.foreground.next=<program>: the game asks the system for the next program and quits
 // (Initial D 8: 3 = its test mode, sent when Test is pressed; 1 = the game). On a cabinet mxmaster
 // starts it; here a hidden helper waits for this process to end and runs the launcher again on the
@@ -1570,7 +1613,7 @@ static void relaunch_after_exit(int program)
     static LONG once;
     if (InterlockedExchange(&once, 1))
         return;
-    wchar_t game[MAX_PATH], dll[MAX_PATH], log[MAX_PATH] = L"", cmd[4 * MAX_PATH];
+    wchar_t game[2 * MAX_PATH], dll[2 * MAX_PATH], log[2 * MAX_PATH] = L"", cmd[8 * MAX_PATH];
     GetModuleFileNameW(NULL, game, MAX_PATH);
     HMODULE self = NULL;
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -1590,6 +1633,9 @@ static void relaunch_after_exit(int program)
             CloseHandle(f);
     }
     // Start-Process gets each argument quoted ('\"path\"'): the game's folder has spaces and brackets
+    ps_quoted(game, 2 * MAX_PATH);
+    ps_quoted(dll, 2 * MAX_PATH);
+    ps_quoted(log, 2 * MAX_PATH);
     wchar_t args[2 * MAX_PATH + 64] = L"";
     if (log[0])
         swprintf(args, sizeof args / sizeof args[0], L"'--log','\\\"%s\\\"',", log);
@@ -1623,9 +1669,9 @@ static int pcp_answer(const char *request, char *response, size_t size)
     char value[256];
     wl_pcp_value(request, command, value, sizeof value);
     // Initial D 7 and 8 started by the launcher: its handover below, the game started again with the
-    // same settings (--set LINK and CABINET, the write folder); the helper's launch had the log alone.
-    // Initial D 6 keeps the helper's (relaunch_after_exit), the one its test menu was tried with
-    // (id6 -t): the launcher's way is not tried with it yet, nor its link's options kept across
+    // same settings (--set LINK and CABINET, the write folder), where the helper's launch passes the
+    // log alone. Initial D 6 always takes the helper's way (relaunch_after_exit), its link's options
+    // not kept across: the launcher's way is untested with it
     wchar_t agent[4] = L"";
     int byLauncher = !GetEnvironmentVariableW(L"WINDOWSLOADER_AGENT", agent, 4) || wcscmp(agent, L"1");
     if (!strcmp(command, "mxmaster.foreground.next") && value[0] >= '0' && value[0] <= '9' &&
@@ -1637,12 +1683,22 @@ static int pcp_answer(const char *request, char *response, size_t size)
     // then ExitProcess. The cabinet's gametest.bat runs the same program with -t: when the game has
     // no test program of its own, it ends with WL_EXIT_TEST_MODE (from the game) or
     // WL_EXIT_GAME_MODE (from its test mode, -t) and the launcher starts it again with or without
-    // -t. It closed before, its test menu out of reach (free play, the card stocker's cleaning)
+    // -t. Otherwise it only closes, its test menu out of reach (free play, the card stocker's cleaning)
     else if (!strcmp(command, "mxmaster.foreground.next") && value[0] >= '0' && value[0] <= '9' && !g_game->testMode)
     {
         int inTest = wcsstr(GetCommandLineW(), L" -t") != NULL;
         wl_system_exit_code(inTest ? WL_EXIT_GAME_MODE : WL_EXIT_TEST_MODE);
         wl_log("pcp: the cabinet's next program (%s): %s when this one ends", value, inTest ? "the game, started again without -t" : "the test mode, started again with -t");
+    }
+    // With a test program of its own (Sonic, K.O. Drive, Let's Go Safari): program 3 asked by the game
+    // is that one; whatever the test program asks for as it ends (1, 3), the game comes next. The
+    // launcher starts the right one; nothing to ask for in agent mode, where it starts none
+    else if (!strcmp(command, "mxmaster.foreground.next") && value[0] >= '0' && value[0] <= '9')
+    {
+        int toGame = g_inTestProgram, toTest = !toGame && atoi(value) == 3;
+        if (byLauncher) // 0: an earlier request is taken back
+            wl_system_exit_code(toGame ? WL_EXIT_GAME_MODE : toTest ? WL_EXIT_TEST_MODE : 0);
+        wl_log("pcp: the cabinet's next program (%s): %s", value, toGame ? "the game, when this one ends" : toTest ? "the test program, when this one ends" : "nothing done");
     }
     if (!strcmp(command, "keychip.ds.compute"))
     {
@@ -1732,7 +1788,7 @@ static int pcp_answer(const char *request, char *response, size_t size)
     // not served, and ARStepComplete dies on PCP Connect Time Out (error 949).
     // 40108 is already a PCP listener and ID8 does not use it for text.
     static char billPlaylimit[16] = "00000400"; // 1024
-    // High word bit 0 is the billing type. This cabinet's allowed-mode mask is
+    // High word bit 0 is the billing type. The game's allowed-mode mask is
     // 0x02, which accepts type 0 only. Type 1 finishes the report and then fails
     // ALL.Net error 8113 (MODE).
     static char billNearfull[16] = "00000200";
@@ -1749,8 +1805,8 @@ static int pcp_answer(const char *request, char *response, size_t size)
         if (strcmp(value, "?"))
         {
             // Kept as the 8 hex digits the reads expect: Initial D 8 counts a play with
-            // "playcount=1", and the bare "1" echoed back read as 0xD098BD04 plays, so
-            // ALPB_PLAY_COUNT_MANAGER took the limit as reached and went offline (AR_WAIT_OFFLINE)
+            // "playcount=1", and a bare "1" echoed back reads as 0xD098BD04 plays:
+            // ALPB_PLAY_COUNT_MANAGER takes the limit as reached and goes offline (AR_WAIT_OFFLINE)
             snprintf(slot, sizeof billPlaylimit, "%08lX", strtoul(value, NULL, 16));
             snprintf(response, size, "%s=%s&port=40108", command, slot);
         }
@@ -1765,7 +1821,7 @@ static int pcp_answer(const char *request, char *response, size_t size)
             snprintf(response, size, "%s=%s%s%s", command, v, g_answers[i].fields[0] ? "&" : "", g_answers[i].fields);
             return 1;
         }
-    // Not known yet: its own words back, the log shows it
+    // An unknown command: its own words back, the log shows it
     snprintf(response, size, "%s=%s", command, value);
     return 1;
 }
@@ -1934,7 +1990,7 @@ static int __fastcall id8_billing_pubkey(void *self, void *edx, void *buf, int *
     return 0; // done at once: the poll then sees an idle net and SAMA init continues
 }
 
-// CreateCacert (+0xde26e0) writes this buffer through a base64 BIO between
+// CreateCacert (+0x9e26e0) writes this buffer through a base64 BIO between
 // -----BEGIN/END CERTIFICATE-----. The bytes are the DummyCA DER (fits the
 // 1024-byte keychip buffer at +0x5e8). PEM text is encoded a second time and
 // X509_STORE_load_locations fails, which ARStepConnect reports as -16.
@@ -2006,9 +2062,9 @@ static int __fastcall id8_billing_cacert(void *self, void *edx, void *buf, int *
     return 0;
 }
 
-// GetTraceData (+0xdec730): stdcall(out, out2). Fake keychip has no play-history blob (poll -1 â†’
-// 949). Empty success (*out=0) matches a fresh cabinet â€” the game's own AR schedule / WaitStart
-// path must advance; we do not force AR steps.
+// GetTraceData (+0x9ec730): stdcall(out, out2). The emulated keychip has no play-history blob (its
+// poll answers -1: error 949). An empty success (*out=0) is a fresh cabinet's, after which the
+// game's own AR schedule (WaitStart) advances by itself.
 typedef int(__stdcall *Id8GetTraceData)(int *out, int *out2);
 static Id8GetTraceData oId8GetTraceData;
 static int __stdcall id8_get_trace_data(int *out, int *out2)
@@ -2020,8 +2076,9 @@ static int __stdcall id8_get_trace_data(int *out, int *out2)
     return 0;
 }
 
-// BillingPutTraceDataNb (+0x9e5480) + done poll (+0x9e50a0): PCP keychip never completes amDongle
-// put (TraceLog retries forever). Hardware stub only â€” return success/done so the real AR SM runs.
+// BillingPutTraceDataNb (+0x9e5480) + done poll (+0x9e50a0): the PCP keychip never completes
+// amDongle's put (TraceLog retries forever). Answered as done, so that the game's own AR state
+// machine runs.
 typedef int(__fastcall *Id8PutTraceData)(void *self, void *edx, void *trace);
 static Id8PutTraceData oId8PutTraceData;
 static int __fastcall id8_put_trace_data(void *self, void *edx, void *trace)
@@ -2218,7 +2275,7 @@ static void id8_billing_pubkey_hook(void)
 // ALPB_TRACE_LOG_MANAGER::Initialize compares property is_restored to "0"; equal means Start
 // RestoreTraceLog (BillingTdRestore via keychip). On a fake keychip that restore never finishes
 // (amDongle +0x3c stays busy) and the game sticks on INITIALIZING ACCOUNT. Returning non-zero
-// takes Skip RestoreTraceLog â€” nothing to restore off a private title.
+// takes Skip RestoreTraceLog: a private title server has nothing to restore.
 typedef int(__fastcall *Id8SkipRestoreCheck)(void *self, void *edx);
 static Id8SkipRestoreCheck oId8SkipRestoreCheck;
 static int __fastcall id8_skip_restore_check(void *self, void *edx)
@@ -2228,7 +2285,7 @@ static int __fastcall id8_skip_restore_check(void *self, void *edx)
     return 1;
 }
 
-// After Skip, Initialize still runs CheckBattery (+0xde9eb0) through a keychip vtable slot that
+// After Skip, Initialize still runs CheckBattery (+0x9e9eb0) through a keychip vtable slot that
 // returns -3 here; that yields error 800. Report a healthy pack (*out=0) and succeed.
 typedef int(__fastcall *Id8CheckBattery)(void *self, void *edx, int *out);
 static Id8CheckBattery oId8CheckBattery;
@@ -2279,9 +2336,9 @@ static int __fastcall id8_system_init(unsigned char *self, void *edx)
 }
 
 
-// Initial D 6's store network status (+0x73F1F0, thiscall on the network object, the one at
+// Initial D 6's store network status (+0x33F1F0, thiscall on the network object, the one at
 // +0xC6CB64): it sets the network icons from the object's flags (+0x14, !+4, +9, +0xA, +8, +B, +C, +D)
-// and the busy check (+0x73EA70). Nothing of Initial D 6 keeps them up as the auth dispatcher hook does
+// and the busy check (+0x33EA70). Nothing of Initial D 6 keeps them up as the auth dispatcher hook does
 // on 7 and 8 (they fall back once the accounting has run: all icons barred, the game's database
 // offline): they are set before each of its looks.
 static void id8_seed_userdb_ready_flags(unsigned char *exe);
@@ -2326,7 +2383,7 @@ static void id8_skip_restore_hook(void)
 // ALL.Net LINK_UP (+0x954b50) waits for the LAN check object (+0x9569d0 / +0x956a30): status 3 and
 // result code 1. On a fake NIC the DHCP poller (+0x956e80) either stays at status 2 or finishes with
 // code 10 (from amNetwork's "config ready" = 2), so auth times out on error 8006 and never reaches
-// PowerOn â€” the ALL.Net icon stays grey. Force the check's success so the title phase can run.
+// PowerOn: the ALL.Net icon stays grey. The check's success is forced so the title phase can run.
 typedef int(__cdecl *Id8LanCheckStatus)(int *index, int *status);
 typedef int(__cdecl *Id8LanCheckResult)(int index, int *result);
 static Id8LanCheckStatus oId8LanCheckStatus;
@@ -2357,10 +2414,11 @@ static void id8_lan_check_hook(void)
                      "Initial D 8's ALL.Net LAN check result (+0x956a30)");
 }
 
-// After LINK_UP, ALL.Net walks IP_ADDRESS â†’ GATEWAY â†’ DNS_LAN â†’ â€¦ â†’ AUTH_INIT. The NIC getters
+// After LINK_UP, ALL.Net walks IP_ADDRESS, GATEWAY, DNS_LAN... to AUTH_INIT. The NIC getters
 // (+0x961030 IP, +0x961090 gateway, +0x9610f0 DNS) refuse when the object's ready flags
-// (+0x69/+0x6c/+0x6a) are still 0 â€” always true on the fake cabinet card â€” so IP_ADDRESS sticks
-// at +8=11. Answer with the fake NIC (192.168.1.11/24, gw/DNS 192.168.1.1) instead.
+// (+0x69/+0x6c/+0x6a) are still 0, always true on the fake cabinet card, so IP_ADDRESS sticks
+// at +8=11. The fake NIC is answered instead (wl_netenv_fake's address, 192.168.1.11/24 when not
+// linked, gw/DNS 192.168.1.1).
 
 static void id8_nic_addrs(unsigned out[6], int which)
 {
@@ -2419,9 +2477,9 @@ static int __stdcall id8_nic_get_dns(unsigned *out)
     return 0;
 }
 
-// alpbExGetOfflineCauseErrorNo (+0xdd40e0): after Auth Server IP is skipped, a later
-// connect(0.0.0.0:0) leaves TIMEOUT 8103 here and the auth tick copies it to +61784 â€” grey
-// ALL.Net icon despite AUTH_OK. Once PowerOn has finished (phase 15), report no offline cause.
+// alpbExGetOfflineCauseErrorNo (+0x9d40e0): after Auth Server IP is skipped, a later
+// connect(0.0.0.0:0) leaves TIMEOUT 8103 here and the auth tick copies it to +0x61784: grey
+// ALL.Net icon despite AUTH_OK. Once PowerOn has finished (phase 15), no offline cause is reported.
 typedef int(__cdecl *Id8OfflineCause)(void);
 static Id8OfflineCause oId8OfflineCause;
 static int __cdecl id8_offline_cause(void)
@@ -2440,16 +2498,16 @@ static void id8_seed_userdb_ready_flags(unsigned char *exe);
 
 // alpbExSetHostIpAddress (+0x9d3d90): DNS_WAN normally fills Auth Server IP (d3a74) from the
 // resolved host-table slot. Without that, WaitStartRequest prints "Auth Server IP is not
-// specified" and billing :8443 never runs â€” UserDB ready flags stay down and InitNetConfig
-// never queues STORE_DB 0x20. Structure is {tag=0, ipv4 network-order} (see +0xd51680).
+// specified" and billing :8443 never runs: UserDB ready flags stay down and InitNetConfig
+// never queues STORE_DB 0x20. Structure is {tag=0, ipv4 network-order} (see VA 0xd51680).
 typedef int(__cdecl *Id8AlpbSetHostIp)(int type, void *value);
 static void id8_set_auth_server_ip(unsigned char *exe)
 {
-    static volatile LONG once;
-    if (InterlockedCompareExchange(&once, 1, 0) != 0)
+    static volatile LONG once; // set with an address only: the server's name may be found later
+    if (once)
         return;
     unsigned long ip = wl_allnet_artemis_ip();
-    if (!ip)
+    if (!ip || InterlockedCompareExchange(&once, 1, 0) != 0)
         return;
     Id8AlpbSetHostIp set = (Id8AlpbSetHostIp)(exe + A->setHostIp);
     struct
@@ -2467,18 +2525,18 @@ typedef int(__cdecl *Id8AuthDispatch)(void *root);
 static Id8AuthDispatch oId8AuthDispatch;
 static int __cdecl id8_auth_dispatch(void *root)
 {
-    // DNS_LANâ€¦DNS_WAN need a real DNS on the fake gateway; AUTH_INIT (10) then dies with
-    // alnr 0x320 (host table / billing client not brought up by those skipped phases). Go
-    // straight to AUTH (11): allnet already maps naominet â†’ 192.0.2.1 and proxies :80 to ArcServer.
+    // DNS_LAN to DNS_WAN (6 to 9) need a real DNS, which the fake gateway has not: they are skipped,
+    // straight to AUTH_INIT (10). No name is needed: allnet.cpp maps naominet to 192.0.2.1 and
+    // proxies :80 to ArcServer.
     unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
     int *auth = *(int **)(exe + A->authRoot);
     if (auth && !IsBadWritePtr(auth, 16))
     {
         int phase = auth[0];
-        // DNS_LANâ€¦DNS_WAN: no DNS on the fake gateway. AUTH_INIT must run to build the
-        // HTTP client at 0x1c0c268 (AUTH's PowerOn uses it). Clear +0x34 so AUTH_INIT's
-        // "already done" path does not jump straight to FATAL 0x320. Also do what DNS_WAN
-        // would have: publish Artemis as Auth Server IP so billing can dial :8443.
+        // AUTH_INIT itself must run: it builds the HTTP client at 0x1c0c268, which AUTH's PowerOn
+        // uses. +0x34 cleared, else AUTH_INIT's "already done" path jumps straight to FATAL 0x320.
+        // What DNS_WAN would have done is done here: Artemis published as Auth Server IP, so
+        // billing can dial :8443.
         if (phase >= 6 && phase <= 9)
         {
             // Config (alw): DNS_LAN would set line-type +0x661 and router IPs at +4/+0x224/+0x444
@@ -2507,6 +2565,8 @@ static int __cdecl id8_auth_dispatch(void *root)
             auth[0] = 10;
             auth[2] = 0;
         }
+        else if (phase > 9)
+            id8_set_auth_server_ip(exe); // not known yet when the phases were skipped
         // AUTH_OK: drop sticky 8103 TIMEOUT from the empty Auth Server connect.
         if (phase == 15 && !IsBadWritePtr(auth, 0x61788))
         {
@@ -2578,8 +2638,8 @@ static void id8_seed_userdb_ready_flags(unsigned char *exe)
     unsigned char *flags = *(unsigned char **)(exe + A->flags);
     if (!flags || IsBadWritePtr(flags, 0x20) || !wl_allnet_artemis_ip())
         return;
-    // STORE_DB 0x11/0x13 stubs do not yet emit the 0x1000000N shop messages that set these.
-    // keep +4 clear; +5 is "busy" and must be 0 for 0x7a9690.
+    // The server's STORE_DB 0x11/0x13 answers do not carry the 0x1000000N shop messages that set
+    // these. +4 is left clear; +5 is "busy" and must be 0 for 0x7a9690.
     flags[5] = 0;
     flags[8] = 1;
     flags[9] = 1;
@@ -2595,8 +2655,9 @@ static void id8_seed_userdb_ready_flags(unsigned char *exe)
         cd8[7] = 1;
 }
 
-// UserDB queue gate (VA 0x69ad70 â†’ RVA 0x29ad70): InitNetConfig only sends STORE_DB 0x20 when
-// these ready flags on the object at RVA 0xfa8ce8 are set. Log so ArcServer answers can be fixed.
+// UserDB queue gate (VA 0x69ad70, RVA 0x29ad70): InitNetConfig only sends STORE_DB 0x20 when
+// these ready flags on the object at RVA 0xfa8ce8 are set. Logged: they tell which of the server's
+// answers is missing.
 typedef unsigned char(__fastcall *Id8UserDbQueue)(void *self, void *edx, void *req);
 static Id8UserDbQueue oId8UserDbQueue;
 static unsigned char __fastcall id8_userdb_queue(void *self, void *edx, void *req)
@@ -2656,7 +2717,7 @@ static void __fastcall id8_init_netconfig(void *self, void *edx)
         st0 = s[0x4c / 4];
         f14_0 = s[0x5c / 4];
     }
-    void *mgr = A->mgr ? *(void **)(exe + A->mgr) : NULL; // VA 0x13a730c â†’ RVA 0xfa730c
+    void *mgr = A->mgr ? *(void **)(exe + A->mgr) : NULL; // VA 0x13a730c, RVA 0xfa730c
     void *fn = NULL;
     if (mgr && !IsBadReadPtr(mgr, 4))
     {
@@ -2711,13 +2772,14 @@ static void id8_auth_infra_hook(void)
 // Initial D 8's text boxes (+0x6ccc0: mode, destination, source, size) take their UTF-8 text from
 // the screen's layout; its converter to UTF-16 (+0x98aab0) stops at a byte it cannot read without
 // writing the end. The wheel calibration's (ADVcali010_n_D7) ends on such a byte, a character cut,
-// in a box that new left uncleared: the text then ran on into whatever memory followed, and
-// characters the fonts lack (a glyph never made) crashed the game at +0x7096ce, one start in two.
-// The box cleared first, its text ends where the converter stopped.
+// in a box that new leaves uncleared: the text then runs on into whatever memory follows, and
+// characters the fonts lack (a glyph never made) crash the game at +0x7096ce, one start in two.
+// The box cleared first, its text ends where the converter stops.
 // ------------------------------------------------------------------------------
 
-// Card stocker cleaning during InitCard: the cabinet cancels with ViewChange (JVS bit 9 /
-// KEY_V). Without a View button on the desk, InitCard sits forever â€” pulse it for them.
+// Card stocker cleaning during InitCard: it waits for a card stocker that is not there, forever
+// unless ViewChange (JVS bit 9 / KEY_V) cancels it. The button is pulsed here, so that a player
+// without one is not stuck.
 static volatile LONG g_id8CleaningCancel;
 
 static DWORD WINAPI id8_cleaning_cancel_thread(LPVOID)
@@ -2852,8 +2914,8 @@ static void id8_text_ended(void)
 }
 
 // Initial D 8's text drawing (+0x709460, a text object, its string at +0) looks each character up in
-// its fonts (+0x738830) and reads the glyph with no check: a character no font has crashed the game
-// (read 00000034 at +0x7096CE), seen on the Story result's car panel (RSLmain020 scene 5). The
+// its fonts (+0x738830) and reads the glyph with no check: a character no font has crashes the game
+// (read 00000034 at +0x7096CE), as on the Story result's car panel (RSLmain020 scene 5). The
 // missing character is skipped (the loop's next step, +0x70995E) and the text logged.
 #ifndef _WIN64
 static DWORD g_id8GlyphNext;
@@ -3006,9 +3068,9 @@ static void id8_glyph_guard(void)
 
 // The close time (test menu CLOSE SETTING, kept at [settings]+0x36): its countdown (Initial D 8
 // +0x6075F0, 7 +0x570760, 6 +0x53BDE0, found by its first instructions) gives the minutes left, 0
-// when closed, 0x1F when off or more than 30 minutes away. Set, the game refused cards and continues
-// before it ("ただいまの時間はカードを使ったプレイや、コンティニューができません") and then rebooted itself
-// (seen at 6:45 with the day starting at 7:00). Always "off": a home cabinet does not close.
+// when closed, 0x1F when off or more than 30 minutes away. Set, the game refuses cards and continues
+// before it ("ただいまの時間はカードを使ったプレイや、コンティニューができません") and then reboots itself.
+// Always "off": a home cabinet does not close.
 static void id_no_close_time(void)
 {
     unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
@@ -3053,7 +3115,8 @@ static void ssr_settings(void)
 }
 
 // Sega Racing Classic's link (link.h, [Game.src] LINK), 4 cabinets, UDP only: its node k (MAIN 0,
-// the SUBs their CAR NUMBER less one, the menu showing 2 to 4) is 192.168.75.(1 + k); the SUBs send to MAIN's UDP 26666, MAIN answers
+// the SUBs their CAR NUMBER less one, the menu showing 2 to 4) is 192.168.75.(1 + k); the SUBs send
+// to MAIN's UDP 26666, MAIN answers
 // with the nodes' addresses, then each sends its frames to every node's UDP 26665. Those addresses
 // are LINK's PCs (wl_link_virtual_net); the address it asks the platform for is 192.168.75.<its
 // place in LINK>. Its GAME ASSIGNMENTS are taken from the link (src_link_assignments); with another
@@ -3061,7 +3124,7 @@ static void ssr_settings(void)
 // on PC k, CAR NUMBER k (as its menu shows it)
 
 // Its amLib's own messages (amSramInit, amEepromInit, amBackupInit: why its test menu's settings
-// were not kept), printed only at its modules' debug levels (0 in its build): made 1, its
+// are not kept), printed only at its modules' debug levels (0 in its build): made 1, its
 // printing (+0x27c2e0: function, line, format, ...) logged
 static void __cdecl src_amlib_print(const char *function, int line, const char *format, ...)
 {
@@ -3216,7 +3279,7 @@ static void src_settings(void)
 // (+0x59e510 to +0x5a3200, "POWER-ON NETWORK TEST"), started with the network 192.168.99.0/24 and
 // the port 0x6a2e (+0x59ffd0), turned over twice (+0x59eb40, +0x59f4c0): UDP 11882. Node i of
 // TOTAL MACHINE n in GROUP g is 192.168.99.(1 + i + 6 (g + 2 (3 n - 6))) (+0x59e570); each node
-// sends its frames to every node's UDP 11882 from one bound
+// sends its frames to every node's UDP 11882 from a socket bound
 // on any address, and knows the sender by its address. It reads LINK ID, TOTAL MACHINE and GROUP ID
 // (its test menu's, in its settings: byte 0x30 the LINK ID and TOTAL MACHINE less one, 0x31 the
 // group) by three functions (+0x885c0, +0x885d0, +0x885f0): they answer LINK's place less one,
@@ -3240,11 +3303,11 @@ static char __cdecl kod_group(void)
 }
 
 // Its videos (title.sfd): a frame's three planes copied into three L8 textures (+0x292af0), the two
-// colour ones half as wide and as high (+0x2928f5). Their rows were counted by halves, their width was
-// not: each row was copied twice too long, the next one covering the excess, the last one written
-// past the texture. An Intel HD 4600's driver keeps them in the process's heap: an access violation in
-// ntdll.dll as the title opened. The width halved before the two copies, in the place of their loop's
-// two-byte filler
+// colour ones half as wide and as high (+0x2928f5). The game counts their rows by halves, not their
+// width: each row is copied twice too long, the next one covering the excess, the last one written
+// past the texture. With a driver that keeps them in the process's heap (an Intel HD 4600's), it is an
+// access violation in ntdll.dll as the title opens. The width halved before the two copies, in the
+// place of their loop's two-byte filler
 static void kod_video_planes(void)
 {
     static const unsigned char was[] = {0xD1, 0xEE, 0x74, 0x28, 0x8B, 0xFF}; // shr esi, 1; je; mov edi, edi
@@ -3279,6 +3342,55 @@ static void kod_settings(void)
            k == 1 ? " (it leads the race)" : "");
 }
 
+// The billing checks ib.naominet.jp's certificate against AppUser\temp\cacert.pem (DummyCA). Made
+// here, for ARStepConnect to complete even when the game skips CreateCacert after an empty
+// GetTraceData. With the settings, as the write folder is known then: never in the game's when there is one
+static void id_billing_certificate(void)
+{
+    static int done; // once: the settings may be read again (the menu's saving)
+    if (done++)
+        return;
+    wchar_t cert[MAX_PATH], buf[MAX_PATH * 2];
+    swprintf(cert, MAX_PATH, L"%sAppUser\\temp\\cacert.pem", g_dir);
+    const wchar_t *at = wl_files_write_path(cert, buf, MAX_PATH * 2);
+    if (at == cert) // no write folder: its folders made in the game's
+    {
+        const wchar_t *const folders[] = {L"AppUser", L"AppUser\\temp"};
+        for (int i = 0; i < 2; i++)
+        {
+            wchar_t folder[MAX_PATH];
+            swprintf(folder, MAX_PATH, L"%s%s", g_dir, folders[i]);
+            CreateDirectoryW(folder, NULL);
+        }
+    }
+    HANDLE h = CreateFileW(at, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    static const char pem[] = "-----BEGIN CERTIFICATE-----\n"
+        "MIIDOzCCAiOgAwIBAgIUdPzLk8LKLxoY/ocpIWnoKdFwvjQwDQYJKoZIhvcNAQEF\n"
+        "BQAwJTEQMA4GA1UEAwwHRHVtbXlDQTERMA8GA1UECgwIRHVtbXlQS0kwHhcNMTAw\n"
+        "MTAxMDAwMDAwWhcNMzcxMjMxMjM1OTU5WjAlMRAwDgYDVQQDDAdEdW1teUNBMREw\n"
+        "DwYDVQQKDAhEdW1teVBLSTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEB\n"
+        "ANWz8fErPa6zSZNWvZoR8DwqjpHpAl9c+Xakr1U8Ag00d6GJ69vQaHPPHygOuF4I\n"
+        "8CK1cBX0q9d3K3iX5QGzONzAOunLw2KTocw+10dwRGQRf04f43fDkWva2lmdolkX\n"
+        "g0s4N/6PsAKvv0TwEW3wNalkYeCnjDaTUzPhr9g+pbXPjmPzCZDp6QqOLYjd0iDM\n"
+        "w+b2kFkRQJVSQmhKk3QILIqx1FxmPGBVOAPVGDuTP9nHDtunLs1U6YU3x3Lt+mf2\n"
+        "qr5WhnJnvzCA6nDBpr0Ucx9uO6JVE+kpBKsZaEEVngL5FnFaWgnGJRyL4msp8kyl\n"
+        "k/3PoRzwwsWRnD+aSH0Dtl0CAwEAAaNjMGEwDwYDVR0TAQH/BAUwAwEB/zAOBgNV\n"
+        "HQ8BAf8EBAMCAQYwHQYDVR0OBBYEFKQRy8tKbIxcx6N65pnIQ8wLM6KkMB8GA1Ud\n"
+        "IwQYMBaAFKQRy8tKbIxcx6N65pnIQ8wLM6KkMA0GCSqGSIb3DQEBBQUAA4IBAQAc\n"
+        "HREiB/Vb6aEsNqV7K2DXSUoQYF5DT93JgDdecA6FSeS/ojtnkZX7xDKDdrpE0sG7\n"
+        "XU6RxJ59cqG/px3mgnekv2Ra4B5zJe4jHvWpWAXG4QlYEk5ofX/pCYIAM+0U7+XU\n"
+        "n3M1S5XoXj0DOxyM3ax9mAIhgF/2iw2WjFTRbbyeKWf5oAx+BwWCxHjyaN0EmcIM\n"
+        "wYsCnlAhi6ZkHIXI7RKmT/xmKsJxhEQ/R5Eg4ISniQVS2159l5xPNrYGn2DbxIg6\n"
+        "O1Cjq3yu6GNy2+024id3Wzp+BLqXD/oiAXZSxRzAYHPnbDWNFOWXS5Enh+hoqLbj\n"
+        "T4bfHUnDCU4erRa51WBs\n"
+        "-----END CERTIFICATE-----\n";
+    DWORD wrote;
+    WriteFile(h, pem, (DWORD)(sizeof pem - 1), &wrote, NULL);
+    CloseHandle(h);
+}
+
 // Initial D 6, 7 and 8's battle in the shop ([Game.initiald6/7/8] LINK and CABINET, link.h): each
 // cabinet its own card, 192.168.1.(10 + k) and a MAC address ending 08 + k - 1 (cabinet 1 keeps the
 // card it has alone, 192.168.1.11), translated to LINK's PCs both ways. The game finds the shop's
@@ -3289,6 +3401,7 @@ static void kod_settings(void)
 // its test menu's SEAT NUMBER, which the game keeps in its backup: set to CABINET (eeprom_pair).
 static void id_link_settings(void)
 {
+    id_billing_certificate();
     int n = wl_link_settings_peers(GetModuleHandleW(NULL), "192.168.1", 11);
     if (!n)
     {
@@ -3389,6 +3502,7 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
     }
     if (!g_game)
         return 0;
+    g_inTestProgram = g_game->testMode && !_wcsicmp(base, g_game->testMode);
     *name = g_game->name;
     *title = g_game->title;
     wl_log("game: %s (Sega %s)", *title, g_game->board);
@@ -3417,7 +3531,7 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
     else if (!strcmp(g_game->name, "kodrive"))
     {
         wl_game_use_options("kodrive");
-        if (_wcsicmp(base, g_game->testMode)) // the game, not its TestMode.exe
+        if (!g_inTestProgram)
             wl_game_on_settings(kod_settings);
     }
     else if (g_game->freePlayOption)
@@ -3454,10 +3568,10 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
         // amBackupRecordWriteDup -10 at each write in a smaller SRAM).
         g_sramSize = 0x100000;
         wl_log("%s: SRAM is 1 MB so the license record at 0xA0200 fits", g_game->name);
-        // Not on Initial D 6: its card issue screen ended on 0xC0000417 (msvcr90's invalid parameter) with it
+        // Not on Initial D 6: its card issue screen ends on 0xC0000417 (msvcr90's invalid parameter) with it
         if (!id6)
             wl_game_japanese_text(L"msvcr90.dll");
-        if (!id6) // Initial D 6's match of that setter is another function: its card issue ended on 0xC0000417
+        if (!id6) // Initial D 6's match of that setter is another function: its card issue ends on 0xC0000417
             id8_text_ended();
         id_no_close_time();
         if (A == &g_id8Addrs)
@@ -3498,7 +3612,7 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
             wl_system_port_map(7867, 51783);
             wl_system_port_map(7868, 51784);
             // the shop ranking update (UpdateRankTable) dials the server box's address on 33877 (computed by
-            // the game): without an answer it waited 21 s and left the store network flag +0x10 down
+            // the game): without an answer it waits 21 s and leaves the store network flag +0x10 down
             wl_system_port_map(33877, 51783);
         }
         if (id6)
@@ -3513,30 +3627,11 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
             wl_system_port_map(7766, 51783);
             wl_system_port_map(7767, 51784);
             // its shop database (initialD.ini STORE_DB_SERVER_PORT_TCP, 11876): ArcServer's ID4/ID5 module
-            // has that port, it answered Initial D 6's end of race in its own way (8303, offline)
+            // has that port and answers Initial D 6's end of race in its own way (8303, offline)
             wl_system_port_map(11876, 51783);
             wl_system_port_map(11877, 51784);
         }
         snprintf(g_linkAddress, sizeof g_linkAddress, "ip_address=192.168.1.11"); // same as wl_netenv_fake
-        // Billing SSL verifies ib.naominet.jp against AppUser\temp\cacert.pem (DummyCA). Seed it
-        // so ARStepConnect can complete even when CreateCacert is skipped after empty GetTraceData.
-        wchar_t user[MAX_PATH];
-        swprintf(user, MAX_PATH, L"%sAppUser", g_dir);
-        CreateDirectoryW(user, NULL);
-        wcscat_s(user, MAX_PATH, L"\\temp");
-        CreateDirectoryW(user, NULL);
-        {
-            wchar_t cacert[MAX_PATH];
-            swprintf(cacert, MAX_PATH, L"%s\\cacert.pem", user);
-            HANDLE h = CreateFileW(cacert, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-            if (h != INVALID_HANDLE_VALUE)
-            {
-                static const char pem[] = "-----BEGIN CERTIFICATE-----\n" "MIIDOzCCAiOgAwIBAgIUdPzLk8LKLxoY/ocpIWnoKdFwvjQwDQYJKoZIhvcNAQEF\n" "BQAwJTEQMA4GA1UEAwwHRHVtbXlDQTERMA8GA1UECgwIRHVtbXlQS0kwHhcNMTAw\n" "MTAxMDAwMDAwWhcNMzcxMjMxMjM1OTU5WjAlMRAwDgYDVQQDDAdEdW1teUNBMREw\n" "DwYDVQQKDAhEdW1teVBLSTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEB\n" "ANWz8fErPa6zSZNWvZoR8DwqjpHpAl9c+Xakr1U8Ag00d6GJ69vQaHPPHygOuF4I\n" "8CK1cBX0q9d3K3iX5QGzONzAOunLw2KTocw+10dwRGQRf04f43fDkWva2lmdolkX\n" "g0s4N/6PsAKvv0TwEW3wNalkYeCnjDaTUzPhr9g+pbXPjmPzCZDp6QqOLYjd0iDM\n" "w+b2kFkRQJVSQmhKk3QILIqx1FxmPGBVOAPVGDuTP9nHDtunLs1U6YU3x3Lt+mf2\n" "qr5WhnJnvzCA6nDBpr0Ucx9uO6JVE+kpBKsZaEEVngL5FnFaWgnGJRyL4msp8kyl\n" "k/3PoRzwwsWRnD+aSH0Dtl0CAwEAAaNjMGEwDwYDVR0TAQH/BAUwAwEB/zAOBgNV\n" "HQ8BAf8EBAMCAQYwHQYDVR0OBBYEFKQRy8tKbIxcx6N65pnIQ8wLM6KkMB8GA1Ud\n" "IwQYMBaAFKQRy8tKbIxcx6N65pnIQ8wLM6KkMA0GCSqGSIb3DQEBBQUAA4IBAQAc\n" "HREiB/Vb6aEsNqV7K2DXSUoQYF5DT93JgDdecA6FSeS/ojtnkZX7xDKDdrpE0sG7\n" "XU6RxJ59cqG/px3mgnekv2Ra4B5zJe4jHvWpWAXG4QlYEk5ofX/pCYIAM+0U7+XU\n" "n3M1S5XoXj0DOxyM3ax9mAIhgF/2iw2WjFTRbbyeKWf5oAx+BwWCxHjyaN0EmcIM\n" "wYsCnlAhi6ZkHIXI7RKmT/xmKsJxhEQ/R5Eg4ISniQVS2159l5xPNrYGn2DbxIg6\n" "O1Cjq3yu6GNy2+024id3Wzp+BLqXD/oiAXZSxRzAYHPnbDWNFOWXS5Enh+hoqLbj\n" "T4bfHUnDCU4erRa51WBs\n" "-----END CERTIFICATE-----\n";
-                DWORD wrote;
-                WriteFile(h, pem, (DWORD)(sizeof pem - 1), &wrote, NULL);
-                CloseHandle(h);
-            }
-        }
         char to[MAX_PATH];
         WideCharToMultiByte(CP_ACP, 0, g_dir, -1, to, sizeof to, NULL, NULL);
         strcat_s(to, sizeof to, "AppUser");
@@ -3577,6 +3672,21 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
         g_jvs.output = lgs_output;
         wl_outputs_name_lamps(NULL, g_lgsLampNames, LGS_LAMPS);
         wl_outputs_lamp_outputs(g_lgsLampOutputs, LGS_LAMPS);
+    }
+    if (id6 || id7 || !strcmp(g_game->name, "initiald8"))
+    {
+        wl_outputs_name_lamps(NULL, g_idLampNames, ID_LAMPS);
+        wl_outputs_lamp_outputs(g_idLampOutputs, ID_LAMPS);
+    }
+    else if (!strcmp(g_game->name, "ssasr"))
+    {
+        wl_outputs_name_lamps(NULL, g_ssrLampNames, ID_LAMPS);
+        wl_outputs_lamp_outputs(g_ssrLampOutputs, ID_LAMPS);
+    }
+    else if (!strcmp(g_game->name, "kodrive"))
+    {
+        wl_outputs_name_lamps(NULL, g_koLampNames, ID_LAMPS);
+        wl_outputs_lamp_outputs(g_koLampOutputs, ID_LAMPS);
     }
     wl_jvs_register(&g_jvs);
     if (g_game->jvsPort2)

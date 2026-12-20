@@ -24,6 +24,7 @@
 
 #include "controls.h"
 #include "ffb.h"
+#include "ffbdirect.h"
 #include "game.h"
 #include "hooks.h"
 #include "inputs.h"
@@ -31,7 +32,9 @@
 #include "lang.h"
 #include "log.h"
 #include "menu.h"
+#include "pause.h"
 #include "settings.h"
+#include "vdinput.h"
 
 // ------------------------------------------------------------------------------
 // Bindings
@@ -260,6 +263,7 @@ static void read_ffb_device(void)
 
 static void close_haptic(void)
 {
+    wl_ffb_direct_closed();
     if (g_haptic)
         SDL_CloseHaptic(g_haptic);
     g_haptic = NULL;
@@ -375,18 +379,6 @@ static void condition_effect(SDL_HapticEffect *e, Uint16 type, double coeff, dou
     e->condition.right_sat[0] = e->condition.left_sat[0] = (Uint16)(saturation * 65535);
     e->condition.right_coeff[0] = e->condition.left_coeff[0] = (Sint16)(coeff * 32767);
     e->condition.center[0] = (Sint16)(-centre * 32767);
-}
-
-// ffb.h's damper: a resistance to the wheel's movement, as hard on both sides
-static void damper_effect(SDL_HapticEffect *e, double strength)
-{
-    memset(e, 0, sizeof *e);
-    e->type = SDL_HAPTIC_DAMPER;
-    e->condition.direction.type = SDL_HAPTIC_CARTESIAN;
-    e->condition.direction.dir[0] = 1;
-    e->condition.length = SDL_HAPTIC_INFINITY;
-    e->condition.right_sat[0] = e->condition.left_sat[0] = (Uint16)(strength * 65535);
-    e->condition.right_coeff[0] = e->condition.left_coeff[0] = (Sint16)(strength * 32767);
 }
 
 // ffb.h's vibration: a sine along the wheel's axis
@@ -574,14 +566,21 @@ static void update_haptic(void)
         return;
     restart_stopped();
     update_effects();
+    // The game's own effects played by the wheel: windowsloader's force, made of the same ones, is left
+    // out of it (the outputs and the agent still have it)
+    static int wasDirect;
+    int direct = wl_ffb_direct_update(g_haptic, g_ffbStrength, g_ffbInvert), changed = direct != wasDirect;
+    wasDirect = direct;
     unsigned serial;
     double f = wl_ffb_get(&serial);
-    if (serial == g_ffbSerial)
+    if (!changed && (direct || serial == g_ffbSerial))
         return;
     g_ffbSerial = serial;
+    if (direct)
+        f = 0;
     // > 0 pushes left, as SDL's: its direction is where the force comes from, the cartesian (1, 0) the
     // right (90 degrees in DirectInput, as vJoy reports it), so a positive level pushes to the left
-    // (linuxloader's forceFeedback.c the same; checked on a cabinet's wheel with Sega Rally 3)
+    // (linuxloader's forceFeedback.c the same)
     double level = f * g_ffbStrength * (g_ffbInvert ? -1 : 1);
     if (level > 1)
         level = 1;
@@ -610,6 +609,8 @@ static void close_devices(void)
 
 static void open_devices(void);
 
+static const char *volatile g_stage = "starting SDL"; // what the controls thread does, for the watch
+
 static void assign_devices(void)
 {
     AcquireSRWLockExclusive(&g_devicesLock);
@@ -618,8 +619,8 @@ static void assign_devices(void)
 }
 
 // The controllers connected at the last opening: SDL_Init announces them again
-// (SDL_EVENT_JOYSTICK_ADDED), which must not open them all a second time (closing and opening a
-// device again at once: vJoy's driver has been seen never to answer, the controls thread stuck)
+// (SDL_EVENT_JOYSTICK_ADDED), which must not open them all a second time (a device closed and
+// opened again at once: vJoy's driver may never answer, the controls thread stuck)
 #define MAX_KNOWN 64
 static SDL_JoystickID g_known[MAX_KNOWN];
 static int g_knownCount;
@@ -674,6 +675,7 @@ static void open_devices(void)
         // The menu says it too
         snprintf(g_playerNames[p], sizeof g_playerNames[p], d->joy ? "%s" : wl_tr("%s (ouverture refusée)"), SDL_GetJoystickNameForID(d->id));
     }
+    g_stage = "opening the force feedback device";
     open_haptic();
 }
 
@@ -789,7 +791,7 @@ static double input_value(const WlInput *in, InputBinds *b)
         return k > v ? k : v;
     }
 
-    // Axis: the source turned furthest wins; SDL's left is negative, ours positive
+    // Axis: the source turned furthest wins; SDL's left is negative, the agent's units' positive
     double v = 0;
     int left = binding_pressed(&b->low), right = binding_pressed(&b->high);
     for (int i = 0; i < b->main.count; i++)
@@ -798,7 +800,7 @@ static double input_value(const WlInput *in, InputBinds *b)
         if (!((s->kind == SRC_JOY_AXIS || s->kind == SRC_GC_AXIS) && s->part == PART_FULL))
         {
             if (pressed(s))
-                left = 1; // a key on the axis itself turns it left, as before
+                left = 1; // a key bound to the axis itself names no side: left
             continue;
         }
         double a = -apply_deadzone(axis_value(s), b->deadzone);
@@ -930,9 +932,6 @@ void wl_controls_ffb_stop(void)
         WaitForSingleObject(g_ffbStopDone, 300);
 }
 
-// ExitGame pressed: the game ends at once, as with the menu's "Quitter le jeu" (the launcher then
-// closes the programs it started with it). Not while the settings menu is open (Escape is its own
-// there), nor for a press already held before: only a new one counts
 static volatile LONG g_keyPresses[256]; // WM_KEYDOWN seen by the game's window since the last poll
 
 void wl_controls_key_pressed(int vk)
@@ -960,8 +959,24 @@ static int exit_keys_count(void)
 
 // A key counts when it is held, or was pressed in the game's window since the last poll
 // (wl_controls_key_pressed)
+// The presses of all ExitGame's keys taken at each poll, before any test: one left there would complete
+// a combination (Alt + F4) much later, when its other key is pressed alone
+static void exit_presses(unsigned char seen[256])
+{
+    memset(seen, 0, 256);
+    for (int i = 0; i < g_exitGame.count; i++)
+        for (int j = 0; j < g_exitGame.alt[i].count; j++)
+        {
+            const Source *s = &g_exitGame.alt[i].parts[j];
+            if (s->kind == SRC_KEY && s->index > 0 && s->index < 256 && InterlockedExchange(&g_keyPresses[s->index], 0))
+                seen[s->index] = 1;
+        }
+}
+
 static int exit_pressed(void)
 {
+    unsigned char seen[256];
+    exit_presses(seen);
     for (int i = 0; i < g_exitGame.count; i++)
     {
         int all = 1;
@@ -973,7 +988,7 @@ static int exit_pressed(void)
                 all = pressed(s);
                 continue;
             }
-            int counted = s->index > 0 && s->index < 256 && InterlockedExchange(&g_keyPresses[s->index], 0); // taken in any case
+            int counted = s->index > 0 && s->index < 256 && seen[s->index];
             all = exit_keys_count() && (counted || (GetAsyncKeyState(s->index) & 0x8000));
         }
         if (all)
@@ -983,7 +998,7 @@ static int exit_pressed(void)
 }
 
 // ExitGame's keys held while another program's window is in front (the game's not taking them):
-// told once a press, with the program in front, for a cabinet where Escape did not end the game
+// told once a press, with the program in front, so that the log explains an Escape without effect
 static void exit_keys_elsewhere(void)
 {
     static int was, told;
@@ -1012,6 +1027,9 @@ static void exit_keys_elsewhere(void)
     was = down;
 }
 
+// ExitGame pressed: the game ends at once, as with the menu's "Quitter le jeu" (the launcher then
+// closes the programs it started with it). Not while the settings menu is open (Escape is its own
+// there), nor for a press already held before: only a new one counts
 static void exit_step(void)
 {
     static int was = 1;
@@ -1052,7 +1070,6 @@ static void system_xinput(void)
 }
 
 static volatile LONG g_aliveTick;                         // GetTickCount at the controls loop's last turn
-static const char *volatile g_stage = "starting SDL"; // what the controls thread does, for the watch
 static void controls_alive(void);
 
 static DWORD WINAPI controls_thread(LPVOID)
@@ -1062,6 +1079,7 @@ static DWORD WINAPI controls_thread(LPVOID)
     wl_busy_enter(); // SDL's own file and device calls go through the hooks untouched
 
     system_xinput();
+    wl_dinput_wait_fix();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (!SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC))
     {
@@ -1115,15 +1133,16 @@ static DWORD WINAPI controls_thread(LPVOID)
             ffb_stop_now();
             SetEvent(g_ffbStopDone);
         }
+        wl_vdinput_tick(wl_paused());
         update_haptic();
         controls_alive();
         Sleep(2);
     }
 }
 
-// The controls thread's watch: a device's driver that never answers (vJoy's, seen once at its
-// opening) holds the controls thread, no key read any more, ExitGame neither. Told in the log,
-// and ExitGame's keys read here meanwhile (the keyboard's alone: SDL belongs to the stuck thread)
+// The controls thread's watch: a device's driver that never answers (vJoy's at its opening) holds
+// the controls thread, and no key is read, ExitGame's neither. Told in the log, and ExitGame's keys
+// read here meanwhile (the keyboard's alone: SDL belongs to the stuck thread)
 #define STUCK_MS 3000
 
 static void controls_alive(void)
@@ -1135,6 +1154,8 @@ static int exit_keys_pressed(void)
 {
     if (!focus_is_ours())
         return 0;
+    unsigned char seen[256];
+    exit_presses(seen);
     for (int i = 0; i < g_exitGame.count; i++)
     {
         int all = g_exitGame.alt[i].count > 0;
@@ -1144,7 +1165,7 @@ static int exit_keys_pressed(void)
             if (s->kind != SRC_KEY || s->index <= 0 || s->index >= 256)
                 all = 0;
             else
-                all = InterlockedExchange(&g_keyPresses[s->index], 0) || (GetAsyncKeyState(s->index) & 0x8000);
+                all = seen[s->index] || (GetAsyncKeyState(s->index) & 0x8000);
         }
         if (all)
             return 1;
@@ -1159,7 +1180,8 @@ static DWORD WINAPI controls_watch(LPVOID)
     for (;;)
     {
         Sleep(100);
-        DWORD now = GetTickCount(), since = now - (DWORD)g_aliveTick;
+        DWORD alive = (DWORD)g_aliveTick; // read first: later than now, the difference would wrap
+        DWORD now = GetTickCount(), since = now - alive;
         // This watch woke late itself: the whole process stood still (a game loading, its threads
         // held), the controls thread with it, not alone: not told, its time counted from now
         if (now - lastWatch > 1000 && !stuck)
@@ -1184,6 +1206,12 @@ static DWORD WINAPI controls_watch(LPVOID)
             wl_log("controls: the controls thread has not run for %lu s (%s): a device's driver not answering? No "
                    "control is read meanwhile; ExitGame's keys still are",
                    since / 1000, g_stage);
+            static int told; // what it waits for: the first times
+            if (told++ < 2)
+            {
+                wl_log("controls: the threads:");
+                wl_crash_log_threads();
+            }
         }
         int down = exit_keys_pressed();
         if (down && !was && !wl_menu_is_open())
@@ -1202,7 +1230,7 @@ void wl_controls_load(const wchar_t *iniPath)
     wcsncpy_s(g_ini, MAX_PATH, iniPath, _TRUNCATE);
     write_defaults();
     load_bindings();
-    g_ffbStrength = ffb_strength(GetPrivateProfileIntW(L"Config", L"FFB_Strength", 100, g_ini) / 100.0);
+    g_ffbStrength = ffb_strength((int)GetPrivateProfileIntW(L"Config", L"FFB_Strength", 100, g_ini) / 100.0);
     g_ffbInvert = GetPrivateProfileIntW(L"Config", L"FFB_Invert", 0, g_ini) != 0;
     read_ffb_device();
 }
@@ -1281,6 +1309,8 @@ static int controls_rows_read(const char *section, WlControlRow *rows, int max);
 int wl_controls_rows(const char *section, WlControlRow *rows, int max)
 {
     int n = controls_rows_read(section, rows, max);
+    // What the game really uses: else a change made in the menu would have no effect in it
+    wl_ctl_own_rows(g_ini, section, wl_game_name(), rows, n);
     wl_ctl_sort_rows(section, rows, n);
     return n;
 }
@@ -1326,12 +1356,9 @@ void wl_controls_set_row(const char *section, const char *key, const char *value
 {
     if (!g_ini[0])
         return;
-    wchar_t ws[64], wk[96], wv[1024];
-    MultiByteToWideChar(CP_UTF8, 0, section, -1, ws, 64);
-    MultiByteToWideChar(CP_UTF8, 0, key, -1, wk, 96);
-    MultiByteToWideChar(CP_UTF8, 0, value, -1, wv, 1024);
-    WritePrivateProfileStringW(ws, wk, wv, g_ini);
-    wl_log("controls: [%s] %s = %s (settings menu)", section, key, value);
+    int own; // the game's own key, the one it reads
+    wl_ctl_write_row(g_ini, section, wl_game_name(), key, value, &own);
+    wl_log("controls: [%s%s%s] %s = %s (settings menu)", section, own ? "." : "", own ? wl_game_name() : "", key, value);
     InterlockedExchange(&g_reload, 1);
 }
 

@@ -135,7 +135,7 @@ const char *wl_u8(const wchar_t *w, char *buf, size_t size)
         return "(null)";
     if (!WideCharToMultiByte(CP_UTF8, 0, w, -1, buf, (int)size, NULL, NULL))
     {
-        // Too long: keep what surely fits (4 UTF-8 bytes at most per UTF-16 unit)
+        // Too long: keep what surely fits (3 UTF-8 bytes at most per UTF-16 unit)
         size_t units = wcslen(w);
         if (units > size / 4)
             units = size / 4;

@@ -46,8 +46,8 @@
 // The game's settings are left as they are; it only reads some of them differently: no
 // exclusive full screen ([FullHD] ENABLE_FULL_SCREEN of GameData\config.ini) and the cabinets of
 // the link ([Network] NumCabinets and CabinetID of ShellData.ini: 1 and 1 alone, else from
-// [Game.daytona3] LINK and CABINET, see the link below). The camera (the players' photos) is
-// refused by system.cpp.
+// [Game.daytona3] LINK and CABINET, see the link below). The camera (the players' photos) is the
+// PC's or an emulated one (CAMERA, below).
 
 #include <winsock2.h>
 #include <windows.h>
@@ -498,7 +498,7 @@ static WlSegaShell g_shell = {
 //   accept, recvfrom, getpeername, getsockname of cabinet N's real address -> 192.168.1.N
 // Anything else is left to system.cpp, which keeps the game off the local network. Without LINK
 // the cabinet is alone, cabinet 1 of 1: a second cabinet's file (CabinetID = 2, the link's
-// identity from TeknoParrot) made it wait for cabinet 1 on "network discovery".
+// identity from TeknoParrot) would make it wait for cabinet 1 on "network discovery".
 #define LINK_MAX 8
 #define LINK_NET 0x0001A8C0u // 192.168.1.0, in network order
 #define LINK_MASK 0x00FFFFFFu
@@ -650,7 +650,7 @@ static void link_count(int cabinet, int sent, int bytes)
     InterlockedExchangeAdd(sent ? &g_sentBytes[cabinet - 1] : &g_receivedBytes[cabinet - 1], bytes);
     static volatile LONG last;
     LONG now = (LONG)GetTickCount(), was = last;
-    if (now - was < 10000 || InterlockedCompareExchange(&last, now, was) != was)
+    if ((DWORD)(now - was) < 10000 || InterlockedCompareExchange(&last, now, was) != was)
         return;
     char line[600];
     int at = snprintf(line, sizeof line, "daytona: link traffic since the last count:");
@@ -1058,7 +1058,7 @@ static int emulated_picture(void)
     if (!f)
         return 0;
     // The game shows its camera as a mirror (a selfie): the still picture mirrored first reads right
-    // (a cabinet's name painted behind the player read backwards otherwise)
+    // (its texts would be backwards otherwise)
     for (int y = 0; y < CAMERA_H; y++)
         for (int x = 0; x < CAMERA_W / 2; x++)
             for (int c = 0; c < 3; c++)
@@ -1073,9 +1073,9 @@ static int emulated_picture(void)
 }
 
 // The PC's camera, watched: its frames (size, kind, brightness) to the log, the first ones and
-// then every 10 s, and each time it goes dark or lit (all bytes nearly 0: a DV20 camera in the
-// cabinet room with the light off, the photo boxes black; kept, the player's face comes when the
-// light does). A camera that gives no frame for 3 s is given up for the emulated one. Its own
+// then every 10 s, and each time it goes dark or lit (all bytes nearly 0: a room without light
+// gives black photos from a working camera, which is kept: the player's face comes when the light
+// does). A camera that gives no frame for 3 s is given up for the emulated one. Its own
 // functions are kept; the game's calls only are watched (">>" calls read, read calls grab and
 // retrieve)
 static void *g_pcVtable[11], *g_watchVtable[11];
@@ -1283,8 +1283,8 @@ int wl_game_daytona(const wchar_t *exePath, const char **name, const char **titl
     // opens "../GameData/\debug.txt"), some 70 MB each time, again and again once it is short of
     // memory
     wl_files_cap("\\debug.txt", 32ull << 20);
-    // Its debug messages: thousands of asset loads ("Loaded nrt/dx11/....nrfc, QueSize 529") filled
-    // the log's 2000 before the link's own messages
+    // Its debug messages: thousands of asset loads ("Loaded nrt/dx11/....nrfc, QueSize 529") would
+    // fill the log's 2000 before the link's own messages
     static const char *const quiet[] = {".nrfc", NULL};
     wl_system_quiet_debug(quiet);
     wl_segashell_start(&g_shell);

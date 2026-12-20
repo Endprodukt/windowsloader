@@ -14,6 +14,8 @@
 #include "d3d8.hpp"
 
 bool wl_rs_active();
+bool wl_rs_fixes(); // the game's module asked wl_d3d8_picture_fixes
+void wl_rs_no_d3dx(); // d3dx9_43.dll missing, before the device: the picture left at the game's size
 bool wl_rs_wide(); // wide screen: the race wider than the game's shape
 // The present parameters of the game's device: its back buffer at the size chosen
 void wl_rs_present(D3DPRESENT_PARAMETERS &pp);
