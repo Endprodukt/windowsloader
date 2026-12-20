@@ -583,8 +583,8 @@ static unsigned char __cdecl motor_force(float f)
 // The lamps of The Fast and the Furious, its Drift and SuperCars, named in the menu as their Lamp
 // Test menus name them, sent to the outputs: RawLamps and lamp0.. in the menu's order, each lamp's
 // own name beside (LampView1..., NOTES.md "Name the outputs"). SuperCars' lights have a brightness:
-// brightView1... 0-255, their LampView1... 1 from half of it on, as Super Bikes 2's (one its Lamp
-// Test lights under half: at any brightness)
+// brightView1... 0-255, their LampView1... 1 from half of it on, as Super Bikes 2's (one only
+// seen lit under half: at any brightness)
 // ------------------------------------------------------------------------------
 
 struct RtLamp
@@ -593,7 +593,7 @@ struct RtLamp
     const char *lamp;   // its own output (LampStart)
     const char *bright; // its brightness's (brightStart), NULL without one
     const char *name;   // the menu's (WL_N)
-    bool dim;           // lit under half by the Lamp Test: its own output 1 at any brightness
+    bool dim;           // only seen lit under half: its own output 1 at any brightness
 };
 
 static const RtLamp *g_lamps;
@@ -1366,9 +1366,8 @@ typedef unsigned(__cdecl *SetControlFn)(unsigned code, unsigned value);
 // Its lights (its Lamp Test, as Super Bikes 2's): SetControl 0x10048 a mask of 16 lights, 0x1004a a
 // light's brightness (its number << 16 | 0..0xFFF; a light never given one counts lit). Its Lamp
 // Test: Start 0x1, Keypad 0x2, View1 0x4, View2 0x8, View3 0x10, Music 0x20, Top Speaker 0x40, Top
-// 0x80-0x200 (3), Leader 0x400, Seat 0x800, Seatback 0x1000, Pedestal 0x2000-0x8000 (3). Its
-// Leader line lights at 48 of 255, its Pedestal line the third one at 64: under half, both would
-// stay 0
+// 0x80-0x200 (3), Leader 0x400, Seat 0x800, Seatback 0x1000, Pedestal 0x2000-0x8000 (3). Leader
+// goes up to 48 of 255 only, in the Lamp Test as in the demo: from half on, it would stay 0
 static const RtLamp SC_LAMP_LIST[] = {
     {0x4, "LampView1", "brightView1", WL_N("Lumière VIEW1 (View1 Light)")},
     {0x8, "LampView2", "brightView2", WL_N("Lumière VIEW2 (View2 Light)")},
@@ -1382,7 +1381,7 @@ static const RtLamp SC_LAMP_LIST[] = {
     {0x800, "LampSeat", "brightSeat", WL_N("Lumières du siège (Seat Lights)")},
     {0x2000, "LampPedestal1", "brightPedestal1", WL_N("Socle 1 (Pedestal Lights)")},
     {0x4000, "LampPedestal2", "brightPedestal2", WL_N("Socle 2 (Pedestal Lights)")},
-    {0x8000, "LampPedestal3", "brightPedestal3", WL_N("Socle 3 (Pedestal Lights)"), true},
+    {0x8000, "LampPedestal3", "brightPedestal3", WL_N("Socle 3 (Pedestal Lights)")},
     {0x40, "LampTopSpeaker", "brightTopSpeaker", WL_N("Haut-parleur du haut (Top Speaker Lights)")},
     {0x2, "LampKeypad", "brightKeypad", WL_N("Clavier (Keypad Light)")},
     {0x1000, "LampSeatback", "brightSeatback", WL_N("Dossier (Seatback Lights)")}};
