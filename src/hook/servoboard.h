@@ -18,6 +18,20 @@
 // Daytona, Ford Racing, GRID and DiRT) are played by their games' modules.
 void wl_servoboard_register(const char *port);
 
+// What the board plays (ffb.h's values), given to a game's module at each change: it answers 1 to play
+// it itself with effects of its own (initiald8ffb.cpp), 0 to have it played as before. Not the
+// 838-15069's. wl_servoboard_play_again: played (or given) once more as the game last asked
+struct WlServoboardOutput
+{
+    double torque;
+    double spring, springCentre, springSaturation;
+    double damper;
+    double sine;
+    int periodMs;
+};
+void wl_servoboard_output(int (*taken)(const WlServoboardOutput *output));
+void wl_servoboard_play_again(void);
+
 // The ALLS motor board 838-15069 as THE ARCADE drives it (segatools' board/ffb.c, public domain): 80
 // on/off, 84 the torque (direction, force: 00 to the right, as the servoboard's), 85 a rumble (its
 // strength 0..127, its period 0..40), 86 a damper (0..40). The rumble and the damper are played by the

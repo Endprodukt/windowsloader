@@ -187,6 +187,7 @@ add_library(wl_hook SHARED
     src/hook/games/daytona.cpp
     src/hook/games/model2drive.cpp
     src/hook/games/fordracing.cpp
+    src/hook/games/initiald8display.cpp
     src/hook/games/ringedge.cpp
     src/hook/games/taito.cpp
     src/hook/games/konami.cpp
@@ -202,6 +203,7 @@ add_library(wl_hook SHARED
     src/hook/games/stormracer.cpp
     src/hook/games/rawthrills.cpp
     src/hook/games/rawthrills_ffb.cpp
+    src/hook/games/initiald8ffb.cpp
     src/hook/games/wahlap.cpp
     src/hook/games/uniana.cpp
     src/hook/games/cardrw.cpp

@@ -450,6 +450,31 @@ static const WlGameOption g_id8Options[] = {
           "(COIN ASSIGNMENTS). La toute première fois, pris au lancement suivant."),
      WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},
     WL_SERVOBOARD_OPTIONS("100"),
+    // initiald8ffb.cpp's physics force feedback, as g_rtcardOptions'
+    {"FFB_PHYSICS", WL_N("Retour de force physique"),
+     WL_N("Ajoute à la force du jeu des effets lus sur la voiture en course : le poids du volant, l'adhérence, le contre-braquage en "
+          "glisse, le sol sous chaque roue, les caniveaux, le moteur, les passages de vitesse et les chocs."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 0, NULL},
+    {"FFB_PHYSICS_STEERING", WL_N("Poids du volant (%)"),
+     WL_N("Le ressort et l'amortisseur du volant, plus durs avec la vitesse, en virage et au freinage, plus légers quand l'avant glisse."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    {"FFB_PHYSICS_DRIFT", WL_N("Glisse (%)"),
+     WL_N("Le volant tiré vers le contre-braquage quand la voiture glisse, le crissement des pneus, les roues qui patinent, les gros freinages."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    {"FFB_PHYSICS_ROAD", WL_N("Route (%)"),
+     WL_N("Le grain de l'asphalte, l'herbe, les feuilles, le caniveau et les bandes de ralentissement sous les roues."), WL_OPTION_INT, NULL, 0,
+     200, "100", 0, NULL},
+    {"FFB_PHYSICS_ENGINE", WL_N("Moteur (%)"),
+     WL_N("Les vibrations du moteur (plus fortes à l'arrêt au départ), le rupteur, les passages de vitesse, le turbo et les retours de flamme."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    {"FFB_PHYSICS_KERBS", WL_N("Bordures et bosses (%)"),
+     WL_N("Le bord et les plaques du caniveau, une roue qui y tombe, les joints de la route, les atterrissages."), WL_OPTION_INT, NULL, 0, 200,
+     "100", 0, NULL},
+    {"FFB_PHYSICS_IMPACTS", WL_N("Chocs (%)"),
+     WL_N("Les murs, les glissières et les voitures touchés, de leur côté et selon leur force ; le frottement le long d'un mur."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    {"FFB_PHYSICS_GAME", WL_N("Force du jeu (%)"), WL_N("La force que le jeu envoie lui-même au volant, gardée avec ces effets."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
     ID_LINK_OPTIONS(WL_N("Les adresses réelles des PC des bornes, la borne 1 d'abord, la même ligne sur chacun : "
                          "192.168.1.21,192.168.1.22. Chaque borne a alors sa carte réseau (192.168.1.11, .12...) et parle aux autres ; "
                          "la server box reste sur le serveur (hôte ci-dessus). AUTO : les bornes se trouvent seules. Vide : la borne "
@@ -795,9 +820,9 @@ static const struct
     TABLE(wacky),
 };
 
-int wl_game_options_wide(const WlGameOption *table)
+int wl_game_options_wide(const char *game, const WlGameOption *table)
 {
-    return table && table == g_rtcardOptions;
+    return (table && table == g_rtcardOptions) || (game && !strcmp(game, "initiald8"));
 }
 
 const WlGameOption *wl_game_options_table(const char *id, int *count)

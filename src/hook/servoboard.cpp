@@ -301,6 +301,8 @@ static void play_15069(void) // under g_fxLock
     wl_ffb_set_vibration(rumble, 10 + g_rumblePeriod * 4);
 }
 
+static int (*g_outputTaken)(const WlServoboardOutput *); // a game's module playing it itself
+
 static void play(void) // under g_fxLock
 {
     if (g_15069)
@@ -325,9 +327,27 @@ static void play(void) // under g_fxLock
         }
         damper = board_out(g_damperParam * (g_damperSpeed > 0x10 ? 16.0 / g_damperSpeed : 1.0));
     }
-    wl_ffb_set_parts(torque, 0, 0, 0);
-    wl_ffb_set_conditions(spring, g_springCentre * SPRING_CENTRE_PER_COUNT, saturation, damper);
-    wl_ffb_set_vibration(sine, sine ? 2000 / g_sineFrequency : 0);
+    WlServoboardOutput o = {torque, spring, g_springCentre * SPRING_CENTRE_PER_COUNT, saturation, damper, sine, sine ? 2000 / g_sineFrequency : 0};
+    if (g_outputTaken && g_outputTaken(&o))
+        return;
+    wl_ffb_set_parts(o.torque, 0, 0, 0);
+    wl_ffb_set_conditions(o.spring, o.springCentre, o.springSaturation, o.damper);
+    wl_ffb_set_vibration(o.sine, o.periodMs);
+}
+
+void wl_servoboard_play_again(void)
+{
+    EnterCriticalSection(&g_fxLock);
+    play();
+    LeaveCriticalSection(&g_fxLock);
+}
+
+void wl_servoboard_output(int (*taken)(const WlServoboardOutput *output))
+{
+    EnterCriticalSection(&g_fxLock);
+    g_outputTaken = taken;
+    play();
+    LeaveCriticalSection(&g_fxLock);
 }
 
 static DWORD WINAPI effects_thread(LPVOID unused)

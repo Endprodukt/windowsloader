@@ -135,7 +135,7 @@ More in [README.md](README.md), "Build".
   ini, a write folder (both files copied there, nothing saved when it cannot be written), the missing games
   greyed and never started (Enter, double click, menu), Escape in an open list closing only the list.
 - The picker's settings window offers 21:9 and sizes wider than 16:9 only to the games with a wide picture
-  (wl_game_options_wide: The Fast and the Furious, Drift, SuperCars), and the internal resolution to every game (the menu knows which modules take it; the picker does not).
+  (wl_game_options_wide: The Fast and the Furious, Drift, SuperCars, Initial D 8), and the internal resolution to every game (the menu knows which modules take it; the picker does not).
 - `[Launcher] SHOW_MISSING_GAMES` is not yet in the default `windowsloader.ini` text (display.cpp).
 - `[Outputs] OUTPUTS_MODE = WINDOWS`, MAME's Windows outputs: MAMEHooker with real lamps, and the menu's list clicked in game.
 - The picker's binding by pressing (17/12/2026): the Tab menu's binding page moved to `src/common/bindui.cpp`,
@@ -253,6 +253,12 @@ To decide:
     itself after that.
   - Not checked: an in-store battle to its end; `FREE_PLAY` in 7; the display modes and the Tab menu in 7 and 8.
   - Not done: battles between pairs and tag battles need a fuller server box than ArcServer's.
+  - 8's size and 21:9 (2026-12-19, initiald8display.cpp): told 768 lines always (1360 columns in the menus, 1835 in
+    a 3440x1440 race), its window's viewports scaled; "Create/Exit seq...Race" switch the width. Not checked: 4:3
+    sizes, 64:27, co-op and in-store battles, the Tab menu's size change while it runs (next start only).
+  - To look at: a crash of 8 itself is described elsewhere (its texture class' global +0x1063830 cleared by any
+    descriptor's destructor, +0x754B70, then read at +0x754856); not seen here, no guard.
+  - To do: the card's copy (cardrw.cpp, local_write) is written in place: a stop in the middle loses it.
 - **Initial D Zero**
   - Bug: 1.31 with a server shows "ERROR 8008" (the ALL.Net router), then goes on. Not without a server.
   - Bug: 1.31: Test does not validate in GAME TEST MODE.
@@ -434,6 +440,24 @@ To decide:
   mode's lamps in all three, SuperCars' brightness ramps. Not exported: SuperCars' LED display (tachometer,
   speedometer: its serial LedDisplay, 48 bytes at 0x4790628 filled once it is open); Drift's LED Test drives
   nothing (0x59e5f8, read by nothing).
+- **Initial D Arcade Stage 8: physics force feedback** (2026-12-19, initiald8ffb.cpp, `FFB_PHYSICS`)
+  - The player's car is cMoriCar, its update +0x6e3f40 hooked and its fields read after it (listed in the file): the
+    event bits of its sounds (+0x1bb0), the physics' block (+0x1018). The game's force comes through the servoboard
+    (wl_servoboard_output), the effects are added to it.
+  - On a real wheel (a Fanatec ClubSport V2.5, the user, 2026-12-19): the engine too fast, too strong and
+    knocking. It was the wheel's sine, its period sent anew as the revs moved (12 to 50 Hz); now a wave of 7 to
+    16 Hz made in the constant force, about a third as strong on the move. Standing good, but wanted stronger:
+    near The Fast and the Furious' (0.16 at full revs, the revs' kick 0.18 at most). The gear changes (0.15
+    swing, 0.17 sine) were not felt, though played (16 in the user's log): under the game's own centring (to
+    0.35); now no swing to a side (nothing real pulls the wheel there) but a thump of 80 ms (the sine, 0.48 up,
+    0.60 down) and the spring 35 % heavier for 140 ms, then, up a gear, 20 % lighter for 300 ms. To feel again;
+    the other strengths are still first guesses.
+  - Seen in the agent's races: revving at the countdown, gear changes, walls, guard rails and cars on the right side,
+    the gutter's edge, slides to 30 degrees with the counter-steer to their side, braking; off and on again in a race.
+  - Not met in those races (Lake Akina), only read in the code: landings, the road's joints, the gutter's covers, a
+    wheel dropped in the gutter, the slowing strips, oil, grass, leaves, the rev limiter's and the turbo's bits.
+  - Limit: only the program whose car update has the known bytes (compared at the start); Initial D 6, 7 and Zero
+    have none. The wheels never lock in the game, and their speeds jump while a car or a wall is touched.
 - **The Fast and the Furious, Drift, SuperCars: physics force feedback** (rawthrills_ffb.cpp, `FFB_PHYSICS`)
   - Not checked: on a real wheel. Tried in the agent mode only (2026-12-17): the effects logged in races of the
     three games (spring 0.15-0.3 at speed, counter-steer centre to 0.35, knocks, landings, gear changes);

@@ -29,7 +29,9 @@
 // a multisampled one is resolved into a second before the copy). Without framebuffer objects (an
 // old driver) the window stays as the game made it.
 // The picture is the whole framebuffer, or the part its module gives (wl_gl_picture: Frenzy
-// Express's 640x480, drawn in the corner of a window the size of the screen).
+// Express's 640x480, drawn in the corner of a window the size of the screen). A module may also give
+// the framebuffer's size, and the width drawn in each frame (wl_gl_frame: Initial D 8, its menus at
+// 16:9 in a 21:9 picture).
 // opengl32.dll is the game's: windowsloader's own calls are linked delay-loaded, so that only an
 // OpenGL game loads it, and made between wl_busy_enter and wl_busy_leave (past these hooks).
 
@@ -136,6 +138,7 @@ struct GlTarget
     HWND wnd;
     int w, h;          // the framebuffer's size: the window's client area at the first SwapBuffers
     int picW, picH;    // the picture, in its lower left corner
+    int drawnW;        // the width of it drawn in this frame (wl_gl_frame), picW but for a narrower one
     int samples;
     GLuint fbo, color, depth;     // the game's
     GLuint resolve, resolveColor; // multisampled: the single-sample copy the picture is taken from
@@ -145,6 +148,8 @@ static GlTarget g_targets[4];
 static SRWLOCK g_targetLock = SRWLOCK_INIT;
 static __declspec(thread) GlTarget *t_target; // the current context's, while it draws in its window
 static int g_picW, g_picH;                    // wl_gl_picture's, 0 for the whole framebuffer
+static int g_frameW, g_frameH;                // wl_gl_frame's, 0 for the window's client area
+static int (*g_drawn)(void);                  // and the width drawn in the next frame
 static int g_failed;                          // a framebuffer refused once: no other tried
 static HWND g_placedWnd;
 
@@ -222,6 +227,7 @@ static GlTarget *make_target(HGLRC rc, HWND wnd, int w, int h)
     t.h = h;
     t.picW = g_picW > 0 && g_picW <= w ? g_picW : w;
     t.picH = g_picH > 0 && g_picH <= h ? g_picH : h;
+    t.drawnW = t.picW;
     t.samples = samples;
     GLenum colorFormat = alpha ? GL_RGBA8_ : GL_RGB8_; // no alpha: the game's blending reads 1 there, as in its window
     t.color = renderbuffer(colorFormat, samples, w, h);
@@ -288,7 +294,7 @@ static GlTarget *swap_target(HWND wnd)
     if (!GetClientRect(wnd, &r) || r.right <= 0 || r.bottom <= 0)
         return NULL;
     wl_busy_enter();
-    t = make_target(rc, wnd, r.right, r.bottom);
+    t = make_target(rc, wnd, g_frameW ? g_frameW : r.right, g_frameH ? g_frameH : r.bottom);
     wl_busy_leave();
     return t_target = t;
 }
@@ -304,6 +310,12 @@ static void present(GlTarget *t)
         frame = client;
     if (pic.right <= pic.left || pic.bottom <= pic.top)
         pic = client;
+    if (t->drawnW < t->picW) // a narrower frame, at the same scale in the picture's middle
+    {
+        int side = MulDiv(pic.right - pic.left, t->picW - t->drawnW, 2 * t->picW);
+        pic.left += side;
+        pic.right -= side;
+    }
     int H = client.bottom;
     GLint drawWas = bound(GL_DRAW_FRAMEBUFFER_BINDING_), readWas = bound(GL_READ_FRAMEBUFFER_BINDING_);
     glPushAttrib(GL_ENABLE_BIT | GL_SCISSOR_BIT | GL_COLOR_BUFFER_BIT);
@@ -324,8 +336,8 @@ static void present(GlTarget *t)
     // The frame: a cropped picture is cut to it
     glEnable(GL_SCISSOR_TEST);
     glScissor(frame.left, H - frame.bottom, frame.right - frame.left, frame.bottom - frame.top);
-    int same = pic.right - pic.left == t->picW && pic.bottom - pic.top == t->picH;
-    g_fb.blitFramebuffer(0, 0, t->picW, t->picH, pic.left, H - pic.bottom, pic.right, H - pic.top, GL_COLOR_BUFFER_BIT,
+    int same = pic.right - pic.left == t->drawnW && pic.bottom - pic.top == t->picH;
+    g_fb.blitFramebuffer(0, 0, t->drawnW, t->picH, pic.left, H - pic.bottom, pic.right, H - pic.top, GL_COLOR_BUFFER_BIT,
                          same ? GL_NEAREST : GL_LINEAR);
     g_fb.bindFramebuffer(GL_DRAW_FRAMEBUFFER_, (GLuint)drawWas);
     g_fb.bindFramebuffer(GL_READ_FRAMEBUFFER_, (GLuint)readWas);
@@ -335,6 +347,11 @@ static void present(GlTarget *t)
 int wl_gl_redirected(void)
 {
     return t_target != NULL;
+}
+
+int wl_gl_in_window(void)
+{
+    return bound(GL_DRAW_FRAMEBUFFER_BINDING_) == (t_target ? (GLint)t_target->fbo : 0);
 }
 
 int wl_gl_present(void)
@@ -571,6 +588,13 @@ void wl_gl_picture(int width, int height)
     wl_log("OpenGL: the game's picture is %dx%d, in the lower left corner of its window", width, height);
 }
 
+void wl_gl_frame(int width, int height, int (*drawn)(void))
+{
+    g_frameW = width;
+    g_frameH = height;
+    g_drawn = drawn;
+}
+
 // ------------------------------------------------------------------------------
 // SwapBuffers
 // ------------------------------------------------------------------------------
@@ -601,7 +625,7 @@ static BOOL WINAPI hSwapBuffers(HDC dc)
         present(t);
         wl_busy_leave();
         wl_menu_notice_gl(dc); // a write folder that cannot be written: said over the game for 20 s
-        w = t->picW;
+        w = t->drawnW;
         h = t->picH;
         RECT c;
         if (!wl_shot_window())
@@ -622,6 +646,11 @@ static BOOL WINAPI hSwapBuffers(HDC dc)
             take_pending_shot(0, w, h);
     }
     BOOL ok = oSwapBuffers(dc);
+    if (t && g_drawn)
+    {
+        int next = g_drawn();
+        t->drawnW = next > 0 && next < t->picW ? next : t->picW;
+    }
     wl_frame_presented();
 
     ULONGLONG now = GetTickCount64();

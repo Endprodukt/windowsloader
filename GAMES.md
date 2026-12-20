@@ -45,7 +45,7 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
 | [Let's Go Safari](#lets-go-safari-lgs) | `lgs` | RingWide, 2014 | 1280x720 | plays | vibration only | — | — |
 | [Initial D Arcade Stage 6 AA](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald6` | RingEdge, 2011 | 1360x768 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
 | [Initial D Arcade Stage 7 AAX](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald7` | RingEdge, 2012 | 1360x768 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
-| [Initial D Arcade Stage 8 Infinity](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald8` | RingEdge, 2014 | 1360x768 | plays | Sega servoboard | 2 (in-store battle) | cards, battle |
+| [Initial D Arcade Stage 8 Infinity](#initial-d-arcade-stage-6-aa-7-aax-and-8-infinity-initiald6-initiald7-initiald8) | `initiald8` | RingEdge, 2014 | 1360x768 | plays | Sega servoboard, physics | 2 (in-store battle) | cards, battle |
 | [Initial D Arcade Stage Zero Ver.1.31, Ver.2](#initial-d-arcade-stage-zero-ver131-and-ver2-idz) | `idz` | Nu, 2017 | 1920x1080 (to confirm) | plays, with reservations | Sega servoboard | 2 (in-store battle) | cards |
 | [Initial D THE ARCADE](#initial-d-the-arcade-idac) | `idac` | ALLS, 2021 | not known | to try | Sega motor board | 4, not checked | cards, matching |
 | [Sega World Drivers Championship](#sega-world-drivers-championship-swdc) | `swdc` | ALLS | 1920x1080 (to confirm) | plays, with reservations | Sega servoboard | not checked | cards |
@@ -634,6 +634,18 @@ its end. The player's card was checked on a PC.
 
 **Native resolution**: 1360x768 for the three; 640x480 was accepted too.
 
+**Internal resolution and wide screen, 8 Infinity only** (`..._redumped_.exe`): `[Display] WIDTH`, `HEIGHT` (the
+Tab menu's Internal resolution) is the size of its picture and of its 3D, in place of initialD.ini's and
+renderer.ini's (962x768 in most copies, stretched to any window). `ASPECT_RATIO = 21:9`: the size's own shape
+when wider than 2.2:1 (3440x1440), else 64:27; the race fills it, more of the view on the sides and the
+instruments at the screen's edges; the menus, the story's scenes, the videos and the results stay at 16:9
+with black bars. Both taken at the next start. At any size the game goes on counting 1360x768 and only what it
+draws in its window is scaled: the story scenes' speech bubbles, "START : BATTLE" and thin black frame, whose
+places are written for that size, were misplaced in a larger picture, the frame's side a line across it.
+Seen at 3440x1440 and 2560x1080 (21:9) and at 1920x1080: the title film, menus, a story scene, VS, a race, its results.
+Not seen: 64:27 from a 16:9 size, a 4:3 one, co-op and in-store battles. Initial D 6 and 7 have other code and
+keep their files' sizes.
+
 **Own options** (`[Game.initiald6]`, `[Game.initiald7]`, `[Game.initiald8]`, the same for the three)
 
 | Option | Values (default) | What it does |
@@ -646,6 +658,9 @@ its end. The player's card was checked on a PC.
 | `FREE_PLAY` | true, false (true) | Free play, written to the board's settings (`wl_eeprom.bin`); on an empty save, from the next start |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
 | `FFB_GAIN` | 0 to 400 % (100) | This game's torque and vibration |
+| `FFB_PHYSICS` | `true`, `false` (`false`) | 8 Infinity only: physics force feedback, effects read from the car added to the game's force (see Force feedback) |
+| `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
+| `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
 | `LINK` | empty, addresses, `AUTO` (empty) | The PCs of the in-store battle, cabinet 1 first |
 | `CABINET` | 0 to 8 (0) | Number in the link, the seat for 1 and 2; 0: from the PC's address |
 
@@ -680,6 +695,19 @@ keyboard is hidden: each control reaches them once, through the JVS board. No ke
 
 **Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
 strength.
+
+The game's own force is a centring, the counter-steer, a push from a wheel on a wall and a vibration of the
+ground. With `FFB_PHYSICS` (8 Infinity, initiald8ffb.cpp) effects read from the player's car 60 times a second
+are added to it, from the start's countdown on: the steering's weight (a spring by the speed, the cornering and
+the braking, lighter when the front tyres slide; a heavy damper standing), the counter-steer in a drift, the
+tyres' scrub, the wheels spinning, the judder of hard braking; under each wheel the asphalt's grain, grass,
+leaves, gutter (it pulls to its side), slowing strips and oil; the gutter's edge and covers, a wheel dropping
+into it, the road's joints and the landings; the engine's revs (a shake of 7 to 16 Hz, light on the move, strong
+standing; revving at the start rocks the wheel), the rev limiter, the gear changes (a thump, the steering
+heavier, then lighter), the turbo and the backfires; walls, guard rails and cars, from their side and by their
+strength, the scrape along a wall and a car leaning on the side. `FFB_PHYSICS_*` set each group's strength,
+changed at once from the menu. Off by default. Driven on one wheel (a Fanatec ClubSport V2.5); the strengths are
+still being tuned.
 
 **Link**
 - Local, the in-store battle: two seats, cabinets 1 and 2 of `LINK`. windowsloader writes pair A, seats 1 and
@@ -1667,7 +1695,7 @@ start.
 
 **Force feedback.** Computed by each game that has a motor. These games have no force option of their own: the
 strength, the direction and the gain are the general ones (`FFB_Strength`, `FFB_Invert`, `FFB_GAIN_CONSTANT`). The Fast and the
-Furious, Drift and SuperCars can add effects from their car's physics (`FFB_PHYSICS`, see their sheets; the spring,
+Furious, Drift, SuperCars and Initial D Arcade Stage 8 can add effects from their car's physics (`FFB_PHYSICS`, see their sheets; the spring,
 the damper and the vibration then use `FFB_GAIN_SPRING`, `FFB_GAIN_DAMPER`, `FFB_GAIN_SINE`).
 
 **Link.** Up to 8 cabinets. Put the same `LINK = address,address` line in
