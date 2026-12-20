@@ -63,7 +63,8 @@ The same names as linuxloader's, so that BackForceFeeder finds them everywhere:
 - `RawLamps` and `lampN` stay sent beside the names, unchanged: settings rely on them. A name once released does not
   change either.
 - The value is 0 or 1; the brightness, where the game gives it, goes apart (`brightStart`), 0 to 255. The
-  lamp is 1 from half of it on, so that a fading one flashes (the same in linuxloader).
+  lamp is 1 from half of it on, so that a fading one flashes (the same in linuxloader). A lamp the
+  game's test lights under half is 1 at any brightness (SuperCars' `LampLeader` and `LampPedestal3`).
 - Name only what is known, from the game's output test or its code. Without a known use: the label of the game's test
   (`LampRed1`), or `LampCabinet1` for a lamp of the cabinet. The rest stays `lampN`.
 - Taken in linuxloader, to use again for the same uses: `LampHead`, `LampKeypad`, `LampSeat`, `LampUp`, `LampDown`,
@@ -401,8 +402,8 @@ To decide:
   - Limit: Drift, SuperCars and Super Bikes 2 run at 47 to 58 frames/s in 1920x1080 on a Core i5-4590.
 - **The Fast and the Furious, Drift, SuperCars**
   - To tune on a real wheel: the physics force feedback (`FFB_PHYSICS`).
-  - Not checked on a cabinet: the lamps (The Fast and the Furious' and Drift's board byte, SuperCars'
-    `SetControl` lights).
+  - Not checked on a cabinet: The Fast and the Furious' and Drift's Start and Tunes lamps one by one (seen
+    with All On only); SuperCars' `LampLeader` and `LampPedestal3`, 1 at any brightness, in a race.
   - Wide screen, not checked: The Fast and the Furious' tour results after a won race (S.F. Tour); SuperCars'
     demo race.
   - Wide screen, limit: The Fast and the Furious' results zoom in wide for about a second; SuperCars at a
