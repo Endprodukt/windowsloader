@@ -1001,7 +1001,7 @@ static void options_open(const Entry *e)
         ini_get(f, section, g_opt.options[i].key, "", read, sizeof read);
         wl_game_option_normalize(&g_opt.options[i], read, g_opt.values[i], WL_OPTION_VALUE_SIZE);
     }
-    g_opt.wide = wl_game_options_wide(g_opt.options);
+    g_opt.wide = wl_game_options_wide(e->game->name, g_opt.options);
     // As display.cpp reads them
     char v[64];
     ini_get(f, "Display", "ASPECT_RATIO", "ORIGINAL", v, sizeof v);
