@@ -282,6 +282,10 @@ To decide:
   - 8's size and 21:9 (2026-12-19, initiald8display.cpp): told 768 lines always (1360 columns in the menus, 1835 in
     a 3440x1440 race), its window's viewports scaled; "Create/Exit seq...Race" switch the width. Not checked: 4:3
     sizes, 64:27, co-op and in-store battles, the Tab menu's size change while it runs (next start only).
+    Fixed 2026-12-21 (seen by the user online, Akina's water cup): the title over the name ("Racer Debut", text
+    layer 0x20-0x29, only online) and the black ring of the water cup's gauge (its middle 120-270 from the
+    middle) stayed at 16:9's place. An instrument's piece now goes by its middle past 120, or with the edge it
+    reaches to (a bar growing from it moved only part of the time). Seen in the user's race at 3440x1440.
   - To look at: a crash of 8 itself is described elsewhere (its texture class' global +0x1063830 cleared by any
     descriptor's destructor, +0x754B70, then read at +0x754856); not seen here, no guard.
   - To do: the card's copy (cardrw.cpp, local_write) is written in place: a stop in the middle loses it.
