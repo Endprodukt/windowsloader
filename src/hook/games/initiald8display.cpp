@@ -272,7 +272,10 @@ static int vertex_size(const Record *r)
 }
 
 // What a primitive moves by to be as far from the picture's edge as it was from 16:9's: 0 in the
-// middle. In the 2D's units: 768 for the height, 0 in the middle
+// middle. In the 2D's units: 768 for the height, 0 in the middle, 16:9's edges at -680 and 680. One
+// reaching to an edge goes with it (a bar growing from it towards the middle); otherwise by its middle,
+// past 120 (a piece of an instrument lies that close: the ring of the water cup's gauge; the middle's
+// own pieces are about 0)
 static float edge_shift(const Record *r, int size)
 {
     float low = 1e9f, high = -1e9f;
@@ -283,7 +286,9 @@ static float edge_shift(const Record *r, int size)
         high = x > high ? x : high;
     }
     float middle = (low + high) / 2, shift = (g_told - COLUMNS) / 2.0f;
-    return middle > 270 ? shift : middle < -270 ? -shift : 0;
+    if ((low < -600) != (high > 600))
+        return low < -600 ? -shift : shift;
+    return low < -600 ? 0 : middle > 120 ? shift : middle < -120 ? -shift : 0;
 }
 
 // A copy good for several frames: the game may draw its own again
@@ -331,9 +336,9 @@ static int instrument(const Record *r)
     if (g_effect)
         return strstr(g_effect, "RAChud_") || strstr(g_effect, "RACmeter_") || strstr(g_effect, "CMN_allnet_");
     // The names and cars written on them, by the game's text: their layers, those of the VS screen's
-    // are from 0x2A
+    // are from 0x2A (0x20 to 0x29: the title over the name online, "Racer Debut"; none offline)
     const DWORD layer = (r->layer >> 12) - 0x20000;
-    return layer >= 1 && layer < 0x20;
+    return layer >= 1 && layer < 0x2A;
 }
 
 static void(__fastcall *oAdd)(void *, void *, void *);
