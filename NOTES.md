@@ -128,6 +128,8 @@ More in [README.md](README.md), "Build".
 ### To check next
 
 - D1GP Arcade, Valve Limit R, Wasteland Racers: the link without DirectPlay's NAT helper.
+- D1GP, Valve Limit R and Wasteland Racers: a cabinet quitting a linked race. DirectPlay's session is closed at the
+  end only if their objects are peers, as in Wacky Races and Chase H.Q. 2 (checked), which is not known.
 - Mario Kart DX 1.18 and Initial D 6 to 8: a linked race played to its end.
 - Initial D and SWDC without a server: a whole race.
 - The picker, the Tab menu and the games at 320x240.

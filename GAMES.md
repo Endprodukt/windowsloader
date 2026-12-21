@@ -1384,6 +1384,9 @@ result is kept in `rtc.dat`. The steering's calibration at each start is skipped
 - Local: 2 cabinets, DirectPlay 8 on UDP 13400. Windows' DirectPlay feature must be on. Cabinet 1 is the
   host, cabinet 2 connects to `LINK`'s first PC; the network ID is the cabinet's number less 1. Start cabinet
   1 first: without an answer, the other one hosts by itself. Checked with two cabinets, a duel.
+- When a cabinet quits, windowsloader closes its DirectPlay session first, so the other is told at once.
+  Checked on two cabinets with 20261220-3, one race for each cabinet leaving: the other's race went on without a
+  stop. Not measured with an earlier version.
 - Online: none.
 
 **Lamps and outputs**: `LampStart`, `LampBoost` (the PATO-NITRO button; 0 or 1), and `LampPato1` to `LampPato6`, the PATO LIGHT.
@@ -1551,6 +1554,11 @@ the reader on the car's choice opens the password's entry and fills it in.
   the others connect to `LINK`'s first PC; the LINKID is the cabinet's number less 1. Start cabinet 1 first: a
   client waits about a minute, then hosts by itself. Checked with two cabinets, a race of two with separate
   cars, also straight after a game played alone.
+- When a cabinet quits (Escape, the menu, Alt+F4, the game's own end), windowsloader closes its DirectPlay
+  session first, so the others are told at once. Up to 20261220-2 included they found out only after about
+  30 s, their race standing still when cabinet 1, the host, had quit. Measured with a test program on one PC
+  (0.02 s instead of 32 s), then on two cabinets, cabinet 1 leaving: a stop of 29.6 s with 20261220-2, none with
+  20261220-3; none either when cabinet 2 leaves. One race each.
 - Online: none. `ARCSERVER` only keeps the cards' passwords.
 
 **Lamps and outputs**: the JVS board's outputs raw (`lamp<n>`), with `LampStart`, `LampView1`, `LampPanel` (`lamp8`, `lamp7`,
