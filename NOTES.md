@@ -246,6 +246,8 @@ To decide:
   - Bug: about one time in four, a cabinet goes to the car choice without waiting for the other. Cause unknown.
   - Bug: with Revo's Safari, wires are drawn stretched across the picture.
   - Bug: a wheel notch in the first 1.2 s of the environments page may be lost.
+  - Revo's Alpine 2 takes 1701 of the game's 2048 objects, a table without a check, not changed: the log says when
+    it is nearly full. Not checked: Revo's Tropical A and Arctic B championships.
   - Not checked: Revo championships from one stage to the next, their results, and Safari's time limits, perhaps
     too short. `CHASE_CAM` and `HIDDEN_CAMERAS` linked or in a championship.
   - Not done: Revo's tracks in Classic Race.

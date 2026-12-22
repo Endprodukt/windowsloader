@@ -75,6 +75,11 @@ typedef struct
 static CodeHook g_codeHooks[128];
 static volatile LONG g_codeHookCount;
 static int g_codeWaiting; // code hooks whose module is not loaded again yet
+// From wl_hooks_init to the first wl_hooks_install_pending (windowsloader's start, the game not
+// running yet): wl_hook_code's hooks only queued, all enabled together by that first install.
+// MinHook freezes the other threads at each activation, a snapshot of every thread of the system
+// (about 40 ms each): Initial D 8's 27 hooks took 1.1 s one by one.
+static int g_deferApply;
 
 // A module unloaded, whoever unloads it (Windows' DLLs too), told by the loader: its hooks marked,
 // installed again at its next load (a game freeing iphlpapi, mf or hid, then loading it again). The
@@ -125,6 +130,7 @@ void wl_hooks_init(void)
     PVOID cookie;
     if (!reg || reg(0, on_dll_notification, NULL, &cookie) < 0)
         wl_log("hooks: no notification of the modules unloaded, their hooks not installed again");
+    g_deferApply = 1;
 }
 
 void wl_hooks_add(WlHook *hooks, int count)
@@ -204,11 +210,12 @@ static int in_module(HMODULE mod, const void *p)
 
 void wl_hooks_install_pending(void)
 {
-    if (!g_pending && !g_freed && !g_codeWaiting)
+    if (!g_pending && !g_freed && !g_codeWaiting && !g_deferApply)
         return;
     wl_busy_enter();
     EnterCriticalSection(&g_hookLock);
-    int queued = 0;
+    int queued = g_deferApply; // the start's code hooks, queued (wl_hook_code)
+    g_deferApply = 0;
     if (InterlockedExchange(&g_freed, 0))
     {
         for (int i = 0; i < g_codeHookCount; i++)
@@ -286,7 +293,8 @@ int wl_hook_code(void *target, void *detour, void **original, const char *what)
     wl_busy_enter();
     EnterCriticalSection(&g_hookLock);
     int ok = queue_one(target, detour, original, what);
-    apply_queued(ok);
+    if (!g_deferApply)
+        apply_queued(ok);
     // In a DLL (not the game's program, never unloaded): kept, to be installed again
     HMODULE mod = NULL;
     if (ok && g_codeHookCount < (LONG)(sizeof g_codeHooks / sizeof g_codeHooks[0]) &&
