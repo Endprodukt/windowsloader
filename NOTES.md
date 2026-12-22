@@ -390,6 +390,13 @@ To decide:
 - **SnoCross**
   - Bug: a crash in Windows' heap seen once in a link.
 - **Dirty Drivin'**
+  - To check: the brake in a linked race (good alone on a cabinet, as the race's start without the push to the left).
+  - Vibrations: on a direct drive wheel, 50 % is enough (`FFB_RUMBLE`); those felt in the air are the game's own, its
+    Air Engine Rumble. The direction is right on a mirrored track, and in the service menu's wheel test after one.
+  - The picture's size when started from a front end: 680x384 instead of 1360x768 most times up to 20261220-3. The front
+    end came back in front for a moment, CreateDevice answered "device lost" and the game fell back to its window's
+    size; the device is asked again since: 1360x768 in ten starts out of ten on a cabinet, eight of them refused once.
+    To check: another Direct3D 9 game, all of them go through it.
   - Limit: CRANK FORWARD only comes from the cabinet's own board.
 - **Batman**
   - Corrected, confirmed by the user who saw it: the picture in the top left corner, on a screen without
