@@ -1130,13 +1130,15 @@ static int agent_mode(void)
     return GetEnvironmentVariableW(WL_ENV_AGENT, agent, 8) && agent[0] == L'1';
 }
 
-// Agent mode leaves the game's window behind (focus_start), but Direct3D 9 refuses a windowed device
-// (D3DERR_NOTAVAILABLE) while another program shows a full screen window in front (a front end):
-// the window (its top level one: the device's may be the multisampling child) is then put in front,
-// the device asked again by the caller. 1: done
-int wl_display_agent_front(HWND wnd)
+// Direct3D 9 refuses a windowed device while another program shows a full screen window in front (a
+// front end): D3DERR_NOTAVAILABLE in agent mode, which leaves the game's window behind (focus_start);
+// D3DERR_DEVICELOST (lost) when the front end comes back for a moment, the game having hidden its
+// window (Dirty Drivin' then takes its small window's size, 680x384, for good). The window (its top
+// level one: the device's may be the multisampling child) is put in front, the device asked again by
+// the caller. 1: done
+int wl_display_refused_front(HWND wnd, int lost)
 {
-    if (!agent_mode() || !wnd || !IsWindow(wnd))
+    if ((!lost && !agent_mode()) || !wnd || !IsWindow(wnd))
         return 0;
     HWND top = GetAncestor(wnd, GA_ROOT);
     if (top)
@@ -1144,7 +1146,12 @@ int wl_display_agent_front(HWND wnd)
     HWND fg = GetForegroundWindow();
     char what[160];
     describe_window(fg, what, sizeof what);
-    wl_log("display: the device refused with %s in front: the game's window %p put in front (agent mode)", what, wnd);
+    // From another thread, it would wait for the window's, which may be waiting for the device: only asked again
+    const int left = lost && !owns(wnd);
+    wl_log("display: the device refused with %s in front: the game's window %p %s (%s)", what, wnd, left ? "left there" : "put in front",
+           lost ? "device lost" : "agent mode");
+    if (left)
+        return 1;
     take_focus(wnd);
     if (!focus_is_ours())
         wl_log("display: the game's window could not be put in front");
@@ -1153,7 +1160,7 @@ int wl_display_agent_front(HWND wnd)
 
 // The other program leaves its full screen once it has seen it lost the front, on its own thread:
 // a while given, the messages sent to this thread's windows handled meanwhile (the posted ones left)
-void wl_display_agent_wait(void)
+void wl_display_refused_wait(void)
 {
     MSG m;
     PeekMessageW(&m, NULL, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
