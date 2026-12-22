@@ -1799,6 +1799,58 @@ void wl_display_gl_window(HWND wnd, int width, int height)
     wl_display_window(wnd, width, height);
 }
 
+// A title given to another thread's window waits for that thread, which may itself be waiting for the
+// picture (Unity's main thread, Need for Speed Heat Takedown): each would hold the other, the frame
+// late by the whole timeout, once a second. A thread of its own waits instead of the presenting one.
+#define TITLE_SIZE 320
+static struct
+{
+    SRWLOCK lock;
+    HANDLE ready;
+    HWND wnd;
+    wchar_t text[TITLE_SIZE];
+} g_title = {SRWLOCK_INIT, NULL, NULL, L""};
+
+static DWORD WINAPI title_thread(LPVOID)
+{
+    for (;;)
+    {
+        WaitForSingleObject(g_title.ready, INFINITE);
+        wchar_t text[TITLE_SIZE];
+        AcquireSRWLockExclusive(&g_title.lock);
+        HWND wnd = g_title.wnd;
+        memcpy(text, g_title.text, sizeof text);
+        ReleaseSRWLockExclusive(&g_title.lock);
+        DWORD_PTR result;
+        SendMessageTimeoutW(wnd, WM_SETTEXT, 0, (LPARAM)text, SMTO_ABORTIFHUNG, 1000, &result);
+    }
+}
+
+static void write_title(HWND wnd, const wchar_t *text)
+{
+    if (owns(wnd))
+    {
+        SendMessageW(wnd, WM_SETTEXT, 0, (LPARAM)text);
+        return;
+    }
+    static volatile LONG started; // a game may present from several threads
+    if (!InterlockedExchange(&started, 1))
+    {
+        g_title.ready = CreateEventW(NULL, FALSE, FALSE, NULL);
+        HANDLE t = g_title.ready ? CreateThread(NULL, 0, title_thread, NULL, 0, NULL) : NULL;
+        if (t)
+            CloseHandle(t);
+        else
+            wl_log("display: no thread for the window's title (%lu): not written", GetLastError());
+    }
+    AcquireSRWLockExclusive(&g_title.lock);
+    g_title.wnd = wnd;
+    wcscpy_s(g_title.text, TITLE_SIZE, text);
+    ReleaseSRWLockExclusive(&g_title.lock);
+    if (g_title.ready)
+        SetEvent(g_title.ready);
+}
+
 // The game's name between brackets, the frames per second and the build in the window's title, once
 // a second: "<the game's title> [segarally3] - 59.9 fps - windowsloader <version> <edition>" (the
 // brackets let BackForceFeeder find the game). Timed by Windows' performance counter (not the game's,
@@ -1842,16 +1894,14 @@ static void title_fps(HWND wnd)
         // loading thread holds: both would stop for good)
         InternalGetWindowText(wnd, title, 128);
     }
-    wchar_t text[320]; // the title (128 at most) and the rest fit
-    int n = swprintf(text, 320, L"%s", title);
+    wchar_t text[TITLE_SIZE]; // the title (128 at most) and the rest fit
+    int n = swprintf(text, TITLE_SIZE, L"%s", title);
     if (strcmp(wl_game_name(), "unknown"))
-        n += swprintf(text + n, 320 - n, L"%s[%S]", n ? L" " : L"", wl_game_name());
+        n += swprintf(text + n, TITLE_SIZE - n, L"%s[%S]", n ? L" " : L"", wl_game_name());
     if (showFrame)
-        n += swprintf(text + n, 320 - n, L"%sframe %u", n ? L" - " : L"", wl_d3d9_frames());
-    swprintf(text + n, 320 - n, L"%s%.1f fps - windowsloader %S %S", n ? L" - " : L"", fps, WL_BUILD_VERSION, WL_EDITION);
-    // The window's own thread may be another one: never wait long for it
-    DWORD_PTR result;
-    SendMessageTimeoutW(wnd, WM_SETTEXT, 0, (LPARAM)text, SMTO_ABORTIFHUNG, 50, &result);
+        n += swprintf(text + n, TITLE_SIZE - n, L"%sframe %u", n ? L" - " : L"", wl_d3d9_frames());
+    swprintf(text + n, TITLE_SIZE - n, L"%s%.1f fps - windowsloader %S %S", n ? L" - " : L"", fps, WL_BUILD_VERSION, WL_EDITION);
+    write_title(wnd, text);
 }
 
 void wl_display_title(HWND wnd)
