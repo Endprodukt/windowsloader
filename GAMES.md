@@ -82,6 +82,7 @@ common to all games; the open points and known bugs are in [NOTES.md](NOTES.md).
 | [Frenzy Express](#frenzy-express-frenzyexpress) | `frenzyexpress` | Uniana PC, 2001 | 640x480 | plays | game's torque | — | — |
 | [NASCAR Team Racing, NASCAR Racing](#nascar-team-racing-nascar-racing-nascar) | `nascar` | Global VR PC, 2009 and 2007 | 1360x768 | in progress: the race alone | spring and sines | — | — |
 | [Need for Speed Underground](#need-for-speed-underground-nfsu) | `nfsu` | Global VR PC, 2005 | 800x600 | in progress: the race alone | spring and sines | — | — |
+| [Need for Speed Heat Takedown](#need-for-speed-heat-takedown-nfsheat) | `nfsheat` | Adrenaline PC, 2023 | 1920x1080 | plays, with reservations | spring, shake and shocks, made from the car's state | — | — |
 
 ## Sega
 
@@ -2770,3 +2771,51 @@ None.
 - The cabinet's menus, its database and its player accounts are not played; the track and the car are the
   race's own defaults.
 - The end was checked with the time run out only, not with a race finished.
+
+### Need for Speed Heat Takedown (`nfsheat`)
+
+Adrenaline Amusements PC (made by Sarbakan), 2023, 64 bits, Direct3D 11 (Unity 2021.2, Mono), `Game.exe` (CRC-32
+`B27EF839`, version 210212R). It plays alone. On a cabinet, its wheel simulated: whole races, the saves kept from one
+start to the next; not played there by hand yet. A copy patched for another loader (BepInEx, a
+`winhttp.dll` beside the game) is played with those patches off: nothing to remove.
+
+**Native resolution**: 1920x1080; it follows the screen's.
+
+**Own options**: none.
+
+**Controls**
+
+| Game's control | controls.ini key | Type | What it does |
+|---|---|---|---|
+| Steering | `P1_Steer` | wheel axis, 0 to 65534, middle 32767 | Steers, chooses in the menus |
+| Accelerator | `P1_Gas` | pedal, 0 to 65535 | Accelerates; joins the game after a coin, confirms in the menus |
+| Brake | `P1_Brake` | pedal, 0 to 65535 | Brakes |
+| Boost | `Nitro` | button | The nitro |
+| Coin | `P1_Coin` | button | Coin |
+| Test | `Test` | button | Opens the operator's menu |
+| Service | `P1_Service` | button | Operator's menu: selects |
+| MenuUp | `SelectUp` | button | Operator's menu: previous |
+| MenuDown | `SelectDown` | button | Operator's menu: next |
+
+There is no Start button: a coin, then the accelerator. The controls go through the cabinet's steering board,
+emulated on COM3.
+
+**Force feedback**: a spring that stiffens with the speed, the shake of drifts and shocks, held by the wheel itself, and a
+push from the side when the car is thrown sideways (another car, a wall). The cabinet's board made them from the state of the car; they are remade here
+from the same state, with estimated strengths (openarcadeloader's). `FFB_GAIN_SPRING`, `FFB_GAIN_SINE` and
+`FFB_GAIN_CONSTANT` adjust them.
+
+**Link**: none yet. The cabinets meet through a server program (Photon Server) which is not in the known copy.
+
+**Lamps and outputs**: `LampBoost` (the nitro button, 0 or 1); `LampSpotlight_r`, `_g`, `_b` (0 to 255) and
+`LampSpotlightChaser` (0 or 1); `LampStrip1_r` to `LampStrip16_b`, the mean colour of each LED strip (0 to 255: 1 to 4 on
+the first board, 9 and 10 on the second are used); `LampStripPower1` to `LampStripPower4` (0 or 1).
+
+**Known limits**
+
+- The strength and the direction of the forces were not felt on a wheel.
+- It asks much of the graphics card: 25 to 55 frames/s in a race in 1920x1080 on a laptop's GeForce RTX 3050, 14 to 48
+  on a cabinet's PC (27 to 57 in 1280x720), 60 in the
+  menus. A smaller picture is asked with Unity's arguments after the program's name: `-screen-width 1280 -screen-height 720`.
+- The players' camera is not given to the game: a drawn face instead of the photo.
+- Its connections to outside servers are refused, as for the other games.

@@ -449,11 +449,18 @@ To decide:
     is), the wheel's direction.
   - Not done: the cabinet's menu, its database and its coins; the choice of track and car in Need for Speed.
   - Limit: NASCAR's fantasy tracks are refused by the race started alone.
+- **Need for Speed Heat Takedown**
+  - Not checked: a game played by hand on a cabinet (races there with the wheel simulated); the strength and the
+    direction of the forces on a wheel (`steering_forces`, estimates); the end of a race; the sound, whose mix is low
+    (made for the cabinet's amplifier).
+  - Not done: the link (Photon, whose server program is not in the copy) and the players' camera.
+  - The frame rate on a cabinet's PC: 14 to 48 in a race in 1920x1080, 27 to 57 in 1280x720. If it is too short, a
+    lower resolution for the 3D picture alone (HDRP's dynamic resolution, as openarcadeloader does) keeps the texts sharp.
 
 ### Games asked for, not started
 
 They need a copy of the game: Wangan Midnight Maximum Tune 6R and 6RR; Chase Chase Jokers; Mighty Moto; Big Foot
-Crush; Need for Speed GT, Carbon and Heat Takedown; Twisted; Redline Rampage; Hot Wheels (King of the Road and
+Crush; Need for Speed GT and Carbon; Twisted; Redline Rampage; Hot Wheels (King of the Road and
 Victory Lap); Re-Volt; Sega Rally 2; Arctic Thunder and Ultimate Arctic Thunder; Hydro Thunder; Offroad Thunder;
 Pop Moto; Senninha GP; Extreme Off Road; Radikal Bikers; Ballistics; Photo Finish Racing; Super Alpine Racer;
 X-Games Snowboarder.
