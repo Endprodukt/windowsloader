@@ -454,6 +454,10 @@ To decide:
     direction of the forces on a wheel (`steering_forces`, estimates); the end of a race; the sound, whose mix is low
     (made for the cabinet's amplifier).
   - Not done: the link (Photon, whose server program is not in the copy) and the players' camera.
+  - Freezes of about 350 ms in some races on a cabinet, not explained: in the two measured, no shader made nor
+    garbage collection of Mono's, no file opened just before. None in the last four races: `[Display] FRAME_STATS` =
+    true logs where the game's threads are during the next one. The first race after the PC starts also freezes for
+    up to 1.8 s, its files read from the disk; read once before, it no longer does.
   - The frame rate on a cabinet's PC: 14 to 48 in a race in 1920x1080, 27 to 57 in 1280x720. If it is too short, a
     lower resolution for the 3D picture alone (HDRP's dynamic resolution, as openarcadeloader does) keeps the texts sharp.
 
