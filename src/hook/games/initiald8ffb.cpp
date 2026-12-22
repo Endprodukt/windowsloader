@@ -186,6 +186,14 @@ static float clampf(float v, float lo, float hi)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
+static int all_finite(const float *v, int count)
+{
+    for (int i = 0; i < count; i++)
+        if (!isfinite(v[i]))
+            return 0;
+    return 1;
+}
+
 static int read_car(const unsigned char *car, Reading *r)
 {
     __try
@@ -226,6 +234,11 @@ static int read_car(const unsigned char *car, Reading *r)
         return 0;
     }
     if (!(fabsf(r->velocity[0]) < 300 && fabsf(r->velocity[1]) < 300 && fabsf(r->height) < 1e5f))
+        return 0;
+    // One value not a number would stay in the smoothed ones
+    const float single[] = {r->kmh, r->gas, r->brake, r->understeer, r->skid, r->revs, r->startRevs};
+    if (!all_finite(r->hubs, 4) || !all_finite(r->wheels[0], 12) || !all_finite(r->wheelSpeeds, 4) || !all_finite(r->wallPush, 2) ||
+        !all_finite(r->carPush, 2) || !all_finite(r->corners, 4) || !all_finite(single, sizeof single / sizeof single[0]))
         return 0;
     r->revs = r->revs >= 0 ? fminf(r->revs, 1.1f) : 0;
     r->gas = r->gas >= 0 ? fminf(r->gas, 1) : 0;
@@ -480,6 +493,15 @@ static float shove(float t, float rise, float fall)
     return (1.0f - expf(-t / rise)) * expf(-t / fall);
 }
 
+// Nothing kept between the ticks; the knocks already met not played at the next one
+static void effects_reset(DWORD now)
+{
+    memset(&g_fx, 0, sizeof g_fx);
+    g_fx.lastMs = now;
+    for (int i = 0; i < KNOCKS; i++)
+        g_fx.counts[i] = g_s.knocks[i].count;
+}
+
 static void effects(DWORD now, Out *out) // under g_lock
 {
     auto &s = g_s;
@@ -491,10 +513,7 @@ static void effects(DWORD now, Out *out) // under g_lock
     int live = s.valid && !s.last.over && now - s.ms < 200;
     if (!live && fx.live < 0.02f)
     {
-        memset(&fx, 0, sizeof fx);
-        fx.lastMs = now;
-        for (int i = 0; i < KNOCKS; i++)
-            fx.counts[i] = s.knocks[i].count; // not played at the next one
+        effects_reset(now);
         return;
     }
     follow(&fx.live, live ? 1.0f : 0.0f, dt, live ? 0.15f : 0.10f);
@@ -688,6 +707,15 @@ static void effects(DWORD now, Out *out) // under g_lock
     out->springSaturation = clampf(out->spring * 1.6f, 0.0f, 1.0f);
     out->damper = clampf(out->damper * fx.live, 0.0f, 1.0f);
     out->sine = clampf(out->sine * fx.live, 0.0f, 1.0f);
+
+    // The clamps let a value that is not a number through to the wheel: none of the effects then, all started anew
+    const float sent[] = {out->constant, out->spring, out->springCentre, out->springSaturation, out->damper, out->sine};
+    if (!all_finite(sent, sizeof sent / sizeof sent[0]))
+    {
+        memset(out, 0, sizeof *out);
+        effects_reset(now);
+        s.valid = 0;
+    }
 }
 
 // ------------------------------------------------------------------------------
@@ -718,7 +746,8 @@ static DWORD WINAPI id8_ffb_thread(void *)
     for (;; Sleep(was ? 8 : 50))
     {
         int on = g_on != 0;
-        if (on != was)
+        const int changed = on != was; // the three effects sent once, a zero too: the game's own are still playing
+        if (changed)
         {
             wl_log("initiald8: physics force feedback %s", on ? "on" : "off");
             if (on) // its ticks: Windows' timer at 1 ms while on (15.6 ms by default)
@@ -750,13 +779,13 @@ static DWORD WINAPI id8_ffb_thread(void *)
         }
         o.sine = clampf(o.sine, 0.0f, 1.0f);
         float f = quantize(clampf((float)game.torque * own + o.constant, -1.0f, 1.0f));
-        if (f != sent)
+        if (changed || f != sent)
         {
             wl_ffb_set(f);
             sent = f;
         }
         // Sent when changed enough to be felt, as rawthrills_ffb.cpp's
-        if (fabsf(o.spring - last.spring) >= 0.005f || fabsf(o.springCentre - last.springCentre) >= 0.005f || fabsf(o.damper - last.damper) >= 0.005f ||
+        if (changed || fabsf(o.spring - last.spring) >= 0.005f || fabsf(o.springCentre - last.springCentre) >= 0.005f || fabsf(o.damper - last.damper) >= 0.005f ||
             ((o.spring == 0) != (last.spring == 0)) || ((o.damper == 0) != (last.damper == 0)) || ((o.springCentre == 0) != (last.springCentre == 0)))
         {
             wl_ffb_set_conditions(quantize(o.spring), quantize(o.springCentre), quantize(o.springSaturation), quantize(o.damper));
@@ -764,7 +793,7 @@ static DWORD WINAPI id8_ffb_thread(void *)
             last.springCentre = o.springCentre;
             last.damper = o.damper;
         }
-        if (fabsf(o.sine - last.sine) >= 0.003f || ((o.sine == 0) != (last.sine == 0)) || (o.sine > 0 && abs(o.periodMs - last.periodMs) * 10 > last.periodMs))
+        if (changed || fabsf(o.sine - last.sine) >= 0.003f || ((o.sine == 0) != (last.sine == 0)) || (o.sine > 0 && abs(o.periodMs - last.periodMs) * 10 > last.periodMs))
         {
             wl_ffb_set_vibration(quantize(o.sine), o.periodMs);
             last.sine = o.sine;

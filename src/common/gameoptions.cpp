@@ -430,28 +430,50 @@ static const WlOptionChoice g_id8Servers[] = {
     {NULL, NULL},
 };
 
+static const char g_id8ServerLabel[] = WL_N("Serveur");
+static const char g_id8ServerHelp[] =
+    WL_N("LOCAL : la borne reste hors ligne (pas de server box). ARTEMIS : la borne trouve sa server box et ses serveurs sur ton serveur "
+         "(hôte ci-dessous). Pris au prochain lancement.");
+static const char g_id8HostLabel[] = WL_N("Hôte du serveur");
+static const char g_id8HostHelp[] =
+    WL_N("IP ou nom d'hôte d'ArcServer (sans http:// ni port). Exemple : 192.168.1.10 ou mon-serveur.fr. Vide : la borne reste hors ligne. Pris au prochain lancement.");
+static const char g_id8PortLabel[] = WL_N("Port du serveur");
+static const char g_id8PortHelp[] =
+    WL_N("Port HTTP d'ArcServer (8088 en swap, derrière le proxy ; 80 si Nginx route déjà). Pris au prochain lancement.");
+static const char g_id8AimeLabel[] = WL_N("Numéro de carte Aime");
+static const char g_id8AimeHelp[] =
+    WL_N("Les 20 chiffres de ta carte. Insert pose ta carte Initial D dans le lecteur : ses données sont sur ArcServer (copie dans le "
+         "dossier du jeu, cards\\). Vide : pas de carte, on joue en invité (Insert ne fait rien) ; une carte achetée dans le jeu "
+         "reçoit alors un numéro à elle, écrit ici.");
+static const char g_id8FreePlayLabel[] = WL_N("Jeu gratuit");
+static const char g_id8FreePlayHelp[] =
+    WL_N("Décoché : une partie par pièce. Écrit au lancement dans la mémoire de la borne, là où le menu de test du système le met "
+         "(COIN ASSIGNMENTS). La toute première fois, pris au lancement suivant.");
+static const char g_id8LinkHelp[] =
+    WL_N("Les adresses réelles des PC des bornes, la borne 1 d'abord, la même ligne sur chacun : "
+         "192.168.1.21,192.168.1.22. Chaque borne a alors sa carte réseau (192.168.1.11, .12...) et parle aux autres ; "
+         "la server box reste sur le serveur (hôte ci-dessus). AUTO : les bornes se trouvent seules. Vide : la borne "
+         "reste seule. Pris au prochain lancement.");
+static const char g_id8CabinetHelp[] =
+    WL_N("Sa place dans LINK ; 0 : trouvée par l'adresse du PC dans LINK. Les bornes 1 et 2 sont réglées seules en "
+         "paire A, sièges 1 et 2 (sur une sauvegarde neuve, au deuxième lancement). Pris au prochain lancement.");
+// Initial D 6, 7 and 8 the same: their server and their card, then their link
+#define ID_COMMON_OPTIONS                                                                                          \
+    {"TITLE_SERVER", g_id8ServerLabel, g_id8ServerHelp, WL_OPTION_CHOICE, g_id8Servers, 0, 0, "ARTEMIS", 1, NULL}, \
+    {"TITLE_HOST", g_id8HostLabel, g_id8HostHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},                        \
+    {"TITLE_PORT", g_id8PortLabel, g_id8PortHelp, WL_OPTION_TEXT, NULL, 0, 0, "8088", 1, NULL},                    \
+    {"AIME_ACCESS_CODE", g_id8AimeLabel, g_id8AimeHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},                  \
+    WL_CARD_READER_OPTIONS,                                                                                        \
+    {"FREE_PLAY", g_id8FreePlayLabel, g_id8FreePlayHelp, WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},             \
+    WL_SERVOBOARD_OPTIONS("100")
+
+static const WlGameOption g_id67Options[] = {
+    ID_COMMON_OPTIONS,
+    ID_LINK_OPTIONS(g_id8LinkHelp, g_id8CabinetHelp),
+};
+
 static const WlGameOption g_id8Options[] = {
-    {"TITLE_SERVER", WL_N("Serveur"),
-     WL_N("LOCAL : la borne reste hors ligne (pas de server box). ARTEMIS : la borne trouve sa server box et ses serveurs sur ton serveur "
-          "(hôte ci-dessous). Pris au prochain lancement."),
-     WL_OPTION_CHOICE, g_id8Servers, 0, 0, "ARTEMIS", 1, NULL},
-    {"TITLE_HOST", WL_N("Hôte du serveur"),
-     WL_N("IP ou nom d'hôte d'ArcServer (sans http:// ni port). Exemple : 192.168.1.10 ou mon-serveur.fr. Vide : la borne reste hors ligne. Pris au prochain lancement."),
-     WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},
-    {"TITLE_PORT", WL_N("Port du serveur"),
-     WL_N("Port HTTP d'ArcServer (8088 en swap, derrière le proxy ; 80 si Nginx route déjà). Pris au prochain lancement."), WL_OPTION_TEXT, NULL, 0,
-     0, "8088", 1, NULL},
-    {"AIME_ACCESS_CODE", WL_N("Numéro de carte Aime"),
-     WL_N("Les 20 chiffres de ta carte. Insert pose ta carte Initial D dans le lecteur : ses données sont sur ArcServer (copie dans le "
-          "dossier du jeu, cards\\). Vide : pas de carte, on joue en invité (Insert ne fait rien) ; une carte achetée dans le jeu "
-          "reçoit alors un numéro à elle, écrit ici."),
-     WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},
-    WL_CARD_READER_OPTIONS,
-    {"FREE_PLAY", WL_N("Jeu gratuit"),
-     WL_N("Décoché : une partie par pièce. Écrit au lancement dans la mémoire de la borne, là où le menu de test du système le met "
-          "(COIN ASSIGNMENTS). La toute première fois, pris au lancement suivant."),
-     WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},
-    WL_SERVOBOARD_OPTIONS("100"),
+    ID_COMMON_OPTIONS,
     // initiald8ffb.cpp's physics force feedback, as g_rtcardOptions'
     {"FFB_PHYSICS", WL_N("Retour de force physique"),
      WL_N("Ajoute à la force du jeu des effets lus sur la voiture en course : le poids du volant, l'adhérence, le contre-braquage en "
@@ -477,12 +499,7 @@ static const WlGameOption g_id8Options[] = {
      WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
     {"FFB_PHYSICS_GAME", WL_N("Force du jeu (%)"), WL_N("La force que le jeu envoie lui-même au volant, gardée avec ces effets."),
      WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
-    ID_LINK_OPTIONS(WL_N("Les adresses réelles des PC des bornes, la borne 1 d'abord, la même ligne sur chacun : "
-                         "192.168.1.21,192.168.1.22. Chaque borne a alors sa carte réseau (192.168.1.11, .12...) et parle aux autres ; "
-                         "la server box reste sur le serveur (hôte ci-dessus). AUTO : les bornes se trouvent seules. Vide : la borne "
-                         "reste seule. Pris au prochain lancement."),
-                    WL_N("Sa place dans LINK ; 0 : trouvée par l'adresse du PC dans LINK. Les bornes 1 et 2 sont réglées seules en "
-                         "paire A, sièges 1 et 2 (sur une sauvegarde neuve, au deuxième lancement). Pris au prochain lancement.")),
+    ID_LINK_OPTIONS(g_id8LinkHelp, g_id8CabinetHelp),
 };
 // ringedge.cpp's
 static const WlGameOption g_creditOptions[] = {
@@ -614,6 +631,12 @@ static const WlGameOption g_rf3dOptions[] = {
 // screen, told as it is, they fill only a corner (the race the whole picture). Always 1360x768
 static const WlGameOption g_dirtydrivinOptions[] = {
     {"VIRTUAL_DISPLAY", g_vscreenLabel, g_vscreenHelp, WL_OPTION_TEXT, NULL, 0, 0, "1360x768", 1, NULL},
+    {"AUTO_GAS", WL_N("Accélération automatique"),
+     WL_N("Coché, le camion roule seul après 10 s sans accélérer, comme sur la borne (ses réglages Auto Gas, au menu de service). "
+          "Décoché, il ne roule que si l'on accélère."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 0, NULL},
+    {"FFB_RUMBLE", WL_N("Vibrations (%)"), WL_N("Les vibrations du jeu dans le volant, réduites ou renforcées. La force n'en dépend pas."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
     {"LINK", WL_N("Link entre bornes (LAN)"),
      WL_N("AUTO : les bornes qui lancent le jeu en LAN se trouvent seules sur le réseau et prennent les numéros 1 à 8 libres, son "
           "Network.MachineId, dans n'importe quel ordre et en n'importe quel nombre. Vide ou OFF : la borne seule, son réseau coupé. "
@@ -798,6 +821,7 @@ static const struct
     TABLE(swdc),
     TABLE(idz),
     TABLE(idac),
+    TABLE(id67),
     TABLE(id8),
     TABLE(amauthd),
     TABLE(showdown),
@@ -831,9 +855,9 @@ static const struct
     TABLE(wacky),
 };
 
-int wl_game_options_wide(const char *game, const WlGameOption *table)
+int wl_game_options_wide(const WlGameOption *table)
 {
-    return (table && table == g_rtcardOptions) || (game && !strcmp(game, "initiald8"));
+    return table && (table == g_rtcardOptions || table == g_id8Options);
 }
 
 const WlGameOption *wl_game_options_table(const char *id, int *count)
@@ -861,9 +885,9 @@ const char *wl_game_options_table_of(const char *name, const char *version)
         {"mkdx", "1.06.35", "mkdx105"},
         {"mkdx", "1.06", "mkdx105"},
         {"mkdx", NULL, "mkdx"},
-        // ringedge.cpp: Initial D 6, 7 and 8 the same (their server, their card)
-        {"initiald6", NULL, "id8"},
-        {"initiald7", NULL, "id8"},
+        // ringedge.cpp: Initial D 6 and 7 the same (their server, their card), 8 with its physics force feedback
+        {"initiald6", NULL, "id67"},
+        {"initiald7", NULL, "id67"},
         {"initiald8", NULL, "id8"},
         {"daytona3", NULL, "daytona"},
         {"daytona3nse", NULL, "daytona"},
