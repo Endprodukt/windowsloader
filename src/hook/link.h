@@ -66,6 +66,12 @@ void wl_link_name_is_address(void);
 // GetAdaptersInfo, gethostbyname of its name) as the game does, the card of LINK alone, so it
 // listens there and not on a VPN's. Called after each CoCreateInstance (system.cpp), once
 void wl_link_dpnet(void);
+// A DirectPlay object the game made (system.cpp's CoCreateInstance): its peers kept, linked or not
+void wl_link_dpnet_created(const GUID *cls, void *object);
+// The end of the game (ExitProcess, TerminateProcess of itself): the peers' sessions closed, so
+// that the other cabinets are told at once, the game's handlers no longer called. Waited for 2 s at
+// most; nothing when there is no peer
+void wl_link_dpnet_close(void);
 // Linked, a DLL of the game's that has sockets of its own (Crazy Ride's Plugins\McastUDP.dll,
 // loaded after the settings): its import table's functions made the link's too
 void wl_link_module(HMODULE mod);

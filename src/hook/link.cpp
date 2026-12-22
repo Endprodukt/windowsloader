@@ -39,6 +39,7 @@
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
 #include <windows.h>
+#include <unknwn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1620,6 +1621,181 @@ void wl_link_dpnet(void)
         if (patch_system(dpnet, table[i].dll, table[i].name, table[i].fn, table[i].original))
             at += snprintf(found + at, sizeof found - at, "%s%s", at ? " " : "", table[i].name);
     wl_log("link: Windows' DirectPlay (dpnet.dll) loaded, its functions taken: %s", found[0] ? found : "none");
+}
+
+// ------------------------------------------------------------------------------
+// DirectPlay's sessions closed when the game is ended
+// ------------------------------------------------------------------------------
+// A peer ended by TerminateProcess (Escape, the menu's and the agent's quit) leaves its session
+// without a word: the others notice it only after DirectPlay's keep-alive, some 30 s in which their
+// race stands still (Wacky Races: its next cabinet hosts only then). Closed first, it is told at once.
+// The peers alive are kept from their creation to their last Release. dpnet.dll's QueryInterface,
+// AddRef and Release are shared by its client, server and peer objects; a last Release closes the
+// session itself and calls the game's message handler, so the lock is never held over one.
+static const GUID g_dpPeer = {0x286F484D, 0x375E, 0x4458, {0xA2, 0x72, 0xB1, 0x38, 0xE2, 0xF8, 0x0A, 0x6A}};
+static const GUID g_dpPeerIid = {0x5102DACF, 0x241B, 0x11D3, {0xAE, 0xA7, 0x00, 0x60, 0x97, 0xB0, 0x14, 0x11}};
+enum
+{
+    SLOT_DP_ADDREF = 1,
+    SLOT_DP_RELEASE = 2,
+    SLOT_DP_INITIALIZE = 3,
+    SLOT_DP_CLOSE = 24, // IDirectPlay8Peer::Close
+};
+typedef HRESULT(WINAPI *DpHandler)(void *context, DWORD id, void *message);
+struct DpGame
+{
+    void *context;
+    DpHandler handler;
+};
+static SRWLOCK g_dpLock = SRWLOCK_INIT;
+static IUnknown *g_dpPeers[8];
+static volatile LONG g_dpKept, g_dpHooked, g_dpEnding;
+static ULONG(STDMETHODCALLTYPE *oDpAddRef)(IUnknown *);
+static ULONG(STDMETHODCALLTYPE *oDpRelease)(IUnknown *);
+static HRESULT(STDMETHODCALLTYPE *oDpInitialize)(IUnknown *, void *, DpHandler, DWORD);
+static void *g_dpReleaseAt, *g_dpInitializeAt; // the functions hooked
+
+static int dp_kept_at(IUnknown *self)
+{
+    for (int i = 0; i < (int)(sizeof g_dpPeers / sizeof g_dpPeers[0]); i++)
+        if (g_dpPeers[i] == self)
+            return i;
+    return -1;
+}
+
+static ULONG STDMETHODCALLTYPE hDpRelease(IUnknown *self)
+{
+    AcquireSRWLockExclusive(&g_dpLock);
+    int at = dp_kept_at(self);
+    if (at < 0)
+    {
+        ReleaseSRWLockExclusive(&g_dpLock);
+        return oDpRelease(self);
+    }
+    // Its count read without the last Release: that one is made outside the lock, the peer no longer
+    // kept, so that dp_close_all never takes it while it is destroyed
+    oDpAddRef(self);
+    if (oDpRelease(self) > 1)
+    {
+        ULONG left = oDpRelease(self);
+        ReleaseSRWLockExclusive(&g_dpLock);
+        return left;
+    }
+    g_dpPeers[at] = NULL;
+    InterlockedDecrement(&g_dpKept);
+    ReleaseSRWLockExclusive(&g_dpLock);
+    return oDpRelease(self);
+}
+
+// The game's handler, but none of its code once the game ends: it would run in a game already
+// half gone (after its atexit), or answer the session's end (hosting anew, saving, ending itself)
+static HRESULT WINAPI dp_handler(void *context, DWORD id, void *message)
+{
+    DpGame *game = (DpGame *)context;
+    if (g_dpEnding)
+        return 0; // DPN_OK: a received buffer given back at once
+    return game->handler(game->context, id, message);
+}
+
+static HRESULT STDMETHODCALLTYPE hDpInitialize(IUnknown *self, void *context, DpHandler handler, DWORD flags)
+{
+    DpGame *game = handler ? (DpGame *)malloc(sizeof *game) : NULL; // never freed: a few bytes per Initialize
+    if (!game)
+        return oDpInitialize(self, context, handler, flags);
+    game->context = context;
+    game->handler = handler;
+    return oDpInitialize(self, game, dp_handler, flags);
+}
+
+void wl_link_dpnet_created(const GUID *cls, void *object)
+{
+    if (!object || !IsEqualGUID(*cls, g_dpPeer))
+        return;
+    IUnknown *peer = NULL;
+    if (FAILED(((IUnknown *)object)->QueryInterface(g_dpPeerIid, (void **)&peer)) || !peer)
+        return;
+    void **vtable = *(void ***)peer;
+    AcquireSRWLockExclusive(&g_dpLock);
+    if (!g_dpHooked)
+    {
+        // dpnet.dll kept in memory: a peer the game never releases is still closed at the end
+        HMODULE dpnet;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)vtable[SLOT_DP_RELEASE], &dpnet);
+        oDpAddRef = (ULONG(STDMETHODCALLTYPE *)(IUnknown *))vtable[SLOT_DP_ADDREF];
+        int released = wl_hook_code(vtable[SLOT_DP_RELEASE], (void *)hDpRelease, (void **)&oDpRelease, "IDirectPlay8Peer::Release (its session closed at the end)");
+        int initialized = wl_hook_code(vtable[SLOT_DP_INITIALIZE], (void *)hDpInitialize, (void **)&oDpInitialize,
+                                       "IDirectPlay8Peer::Initialize (its handler quiet at the end)");
+        g_dpReleaseAt = vtable[SLOT_DP_RELEASE];
+        g_dpInitializeAt = vtable[SLOT_DP_INITIALIZE];
+        g_dpHooked = released && initialized ? 1 : -1;
+    }
+    int kept = 0;
+    // Only a peer whose Release is the one hooked (another copy of DirectPlay's would end unseen)
+    if (g_dpHooked > 0 && vtable[SLOT_DP_RELEASE] == g_dpReleaseAt && vtable[SLOT_DP_INITIALIZE] == g_dpInitializeAt)
+        for (int i = 0; i < (int)(sizeof g_dpPeers / sizeof g_dpPeers[0]) && !kept; i++)
+            if (!g_dpPeers[i])
+            {
+                g_dpPeers[i] = peer;
+                InterlockedIncrement(&g_dpKept);
+                kept = 1;
+            }
+    ReleaseSRWLockExclusive(&g_dpLock);
+    // Kept without a reference of its own: its last Release must still end it as the game expects
+    peer->Release();
+    if (!kept)
+        wl_log("link: a DirectPlay peer %s: its session not closed at the end", g_dpHooked > 0 ? "more than 8" : "not followed (hooks refused)");
+}
+
+// A fault in DirectPlay at the end must not leave the game standing behind Windows' error box
+static HRESULT dp_close(IUnknown *peer)
+{
+    __try
+    {
+        return ((HRESULT(STDMETHODCALLTYPE *)(IUnknown *, DWORD))(*(void ***)peer)[SLOT_DP_CLOSE])(peer, 0);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return (HRESULT)GetExceptionCode();
+    }
+}
+
+static DWORD WINAPI dp_close_all(void *)
+{
+    IUnknown *peers[sizeof g_dpPeers / sizeof g_dpPeers[0]];
+    int n = 0;
+    AcquireSRWLockExclusive(&g_dpLock);
+    for (int i = 0; i < (int)(sizeof g_dpPeers / sizeof g_dpPeers[0]); i++)
+        if (g_dpPeers[i])
+        {
+            oDpAddRef(g_dpPeers[i]);
+            peers[n++] = g_dpPeers[i];
+        }
+    ReleaseSRWLockExclusive(&g_dpLock);
+    for (int i = 0; i < n; i++)
+    {
+        HRESULT hr = dp_close(peers[i]);
+        if (SUCCEEDED(hr))
+            wl_log("link: DirectPlay's session closed before the end");
+        else
+            wl_log("link: DirectPlay's session not closed before the end (0x%08lx: closed by the game already, or a fault)", hr);
+        peers[i]->Release();
+    }
+    return 0;
+}
+
+void wl_link_dpnet_close(void)
+{
+    static volatile LONG done;
+    if (!g_dpKept || InterlockedExchange(&done, 1))
+        return;
+    InterlockedExchange(&g_dpEnding, 1);
+    // Another thread, not waited for long: Close waits for the handlers running, which may wait for
+    // the thread ending the game (its window's, a lock of the game's), or for the loader's lock
+    HANDLE t = CreateThread(NULL, 0, dp_close_all, NULL, 0, NULL);
+    if (!t || WaitForSingleObject(t, 2000) != WAIT_OBJECT_0)
+        wl_log("link: DirectPlay's session not closed within 2 s: the game ended all the same");
+    if (t)
+        CloseHandle(t);
 }
 
 static void link_patch(HMODULE exe)

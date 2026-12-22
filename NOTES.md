@@ -128,6 +128,8 @@ More in [README.md](README.md), "Build".
 ### To check next
 
 - D1GP Arcade, Valve Limit R, Wasteland Racers: the link without DirectPlay's NAT helper.
+- D1GP, Valve Limit R and Wasteland Racers: a cabinet quitting a linked race. DirectPlay's session is closed at the
+  end only if their objects are peers, as in Wacky Races and Chase H.Q. 2 (checked), which is not known.
 - Mario Kart DX 1.18 and Initial D 6 to 8: a linked race played to its end.
 - Initial D and SWDC without a server: a whole race.
 - The picker, the Tab menu and the games at 320x240.
@@ -244,6 +246,8 @@ To decide:
   - Bug: about one time in four, a cabinet goes to the car choice without waiting for the other. Cause unknown.
   - Bug: with Revo's Safari, wires are drawn stretched across the picture.
   - Bug: a wheel notch in the first 1.2 s of the environments page may be lost.
+  - Revo's Alpine 2 takes 1701 of the game's 2048 objects, a table without a check, not changed: the log says when
+    it is nearly full. Not checked: Revo's Tropical A and Arctic B championships.
   - Not checked: Revo championships from one stage to the next, their results, and Safari's time limits, perhaps
     too short. `CHASE_CAM` and `HIDDEN_CAMERAS` linked or in a championship.
   - Not done: Revo's tracks in Classic Race.
@@ -279,13 +283,11 @@ To decide:
     itself after that.
   - Not checked: an in-store battle to its end; `FREE_PLAY` in 7; the display modes and the Tab menu in 7 and 8.
   - Not done: battles between pairs and tag battles need a fuller server box than ArcServer's.
-  - 8's size and 21:9 (2026-12-19, initiald8display.cpp): told 768 lines always (1360 columns in the menus, 1835 in
-    a 3440x1440 race), its window's viewports scaled; "Create/Exit seq...Race" switch the width. Not checked: 4:3
-    sizes, 64:27, co-op and in-store battles, the Tab menu's size change while it runs (next start only).
-    Fixed 2026-12-21 (seen by the user online, Akina's water cup): the title over the name ("Racer Debut", text
-    layer 0x20-0x29, only online) and the black ring of the water cup's gauge (its middle 120-270 from the
-    middle) stayed at 16:9's place. An instrument's piece now goes by its middle past 120, or with the edge it
-    reaches to (a bar growing from it moved only part of the time). Seen in the user's race at 3440x1440.
+  - 8's size and 21:9, not checked: 4:3 sizes, 64:27 from a 16:9 size, co-op and in-store battles, the Tab menu's
+    size change while it runs (taken at the next start only).
+  - 8's physics force feedback (`FFB_PHYSICS`): still to tune on a real wheel, the gear changes first. Not met in a
+    race, only read in the code: landings, the road's joints, the gutter's covers, a wheel dropped in the gutter,
+    the slowing strips, oil, grass, leaves, the rev limiter and the turbo.
   - To look at: a crash of 8 itself is described elsewhere (its texture class' global +0x1063830 cleared by any
     descriptor's destructor, +0x754B70, then read at +0x754856); not seen here, no guard.
   - To do: the card's copy (cardrw.cpp, local_write) is written in place: a stop in the middle loses it.
@@ -396,30 +398,19 @@ To decide:
 - **SnoCross**
   - Bug: a crash in Windows' heap seen once in a link.
 - **Dirty Drivin'**
+  - To check: the brake in a linked race (good alone on a cabinet, as the race's start without the push to the left).
+  - Vibrations: on a direct drive wheel, 50 % is enough (`FFB_RUMBLE`); those felt in the air are the game's own, its
+    Air Engine Rumble. The direction is right on a mirrored track, and in the service menu's wheel test after one.
+  - The picture's size when started from a front end: 680x384 instead of 1360x768 most times up to 20261220-3. The front
+    end came back in front for a moment, CreateDevice answered "device lost" and the game fell back to its window's
+    size; the device is asked again since: 1360x768 in ten starts out of ten on a cabinet, eight of them refused once.
+    To check: another Direct3D 9 game, all of them go through it.
   - Limit: CRANK FORWARD only comes from the cabinet's own board.
 - **Batman**
   - Corrected, confirmed by the user who saw it: the picture in the top left corner, on a screen without
     1360x768 among its modes. The mode windowsloader adds was the last of the list; the game takes the first wider
     one before it. It was not added at all with `VIRTUAL_DISPLAY` at the screen's own size or `OFF`: now always.
     The user's test: 20261219-5 with `VIRTUAL_DISPLAY = 1360x768`.
-- **Initial D Arcade Stage 8: physics force feedback** (2026-12-19, initiald8ffb.cpp, `FFB_PHYSICS`)
-  - The player's car is cMoriCar, its update +0x6e3f40 hooked and its fields read after it (listed in the file): the
-    event bits of its sounds (+0x1bb0), the physics' block (+0x1018). The game's force comes through the servoboard
-    (wl_servoboard_output), the effects are added to it.
-  - On a real wheel (a Fanatec ClubSport V2.5, the user, 2026-12-19): the engine too fast, too strong and
-    knocking. It was the wheel's sine, its period sent anew as the revs moved (12 to 50 Hz); now a wave of 7 to
-    16 Hz made in the constant force, about a third as strong on the move. Standing good, but wanted stronger:
-    near The Fast and the Furious' (0.16 at full revs, the revs' kick 0.18 at most). The gear changes (0.15
-    swing, 0.17 sine) were not felt, though played (16 in the user's log): under the game's own centring (to
-    0.35); now no swing to a side (nothing real pulls the wheel there) but a thump of 80 ms (the sine, 0.48 up,
-    0.60 down) and the spring 35 % heavier for 140 ms, then, up a gear, 20 % lighter for 300 ms. To feel again;
-    the other strengths are still first guesses.
-  - Seen in the agent's races: revving at the countdown, gear changes, walls, guard rails and cars on the right side,
-    the gutter's edge, slides to 30 degrees with the counter-steer to their side, braking; off and on again in a race.
-  - Not met in those races (Lake Akina), only read in the code: landings, the road's joints, the gutter's covers, a
-    wheel dropped in the gutter, the slowing strips, oil, grass, leaves, the rev limiter's and the turbo's bits.
-  - Limit: only the program whose car update has the known bytes (compared at the start); Initial D 6, 7 and Zero
-    have none. The wheels never lock in the game, and their speeds jump while a car or a wall is touched.
 - **All**
   - Not checked: the restart after a reboot asked by the game (Cars: Test in its test menu): the game
     is now ended with TerminateProcess, ExitProcess having left an access violation and a process that stayed.
@@ -466,11 +457,22 @@ To decide:
     is), the wheel's direction.
   - Not done: the cabinet's menu, its database and its coins; the choice of track and car in Need for Speed.
   - Limit: NASCAR's fantasy tracks are refused by the race started alone.
+- **Need for Speed Heat Takedown**
+  - Not checked: a game played by hand on a cabinet (races there with the wheel simulated); the strength and the
+    direction of the forces on a wheel (`steering_forces`, estimates); the end of a race; the sound, whose mix is low
+    (made for the cabinet's amplifier).
+  - Not done: the link (Photon, whose server program is not in the copy) and the players' camera.
+  - Freezes of about 350 ms in some races on a cabinet, not explained: in the two measured, no shader made nor
+    garbage collection of Mono's, no file opened just before. None in the last four races: `[Display] FRAME_STATS` =
+    true logs where the game's threads are during the next one. The first race after the PC starts also freezes for
+    up to 1.8 s, its files read from the disk; read once before, it no longer does.
+  - The frame rate on a cabinet's PC: 14 to 48 in a race in 1920x1080, 27 to 57 in 1280x720. If it is too short, a
+    lower resolution for the 3D picture alone (HDRP's dynamic resolution, as openarcadeloader does) keeps the texts sharp.
 
 ### Games asked for, not started
 
 They need a copy of the game: Wangan Midnight Maximum Tune 6R and 6RR; Chase Chase Jokers; Mighty Moto; Big Foot
-Crush; Need for Speed GT, Carbon and Heat Takedown; Twisted; Redline Rampage; Hot Wheels (King of the Road and
+Crush; Need for Speed GT and Carbon; Twisted; Redline Rampage; Hot Wheels (King of the Road and
 Victory Lap); Re-Volt; Sega Rally 2; Arctic Thunder and Ultimate Arctic Thunder; Hydro Thunder; Offroad Thunder;
 Pop Moto; Senninha GP; Extreme Off Road; Radikal Bikers; Ballistics; Photo Finish Racing; Super Alpine Racer;
 X-Games Snowboarder.

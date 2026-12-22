@@ -1687,6 +1687,8 @@ static HRESULT WINAPI hCoCreateInstance(REFCLSID cls, LPUNKNOWN outer, DWORD ctx
         hook_xaudio2(cls, *out);
     if (SUCCEEDED(hr))
         wl_link_dpnet(); // DirectPlay's, linked (link.h)
+    if (SUCCEEDED(hr) && out && *out && !outer)
+        wl_link_dpnet_created(&cls, *out);
     if (SUCCEEDED(hr) && out && *out && IsEqualCLSID(cls, g_directInput) &&
         (IsEqualIID(iid, g_directInputA) || IsEqualIID(iid, g_directInput2A) || IsEqualIID(iid, g_directInput7A)))
         wl_dinput_legacy(*out);
@@ -2695,6 +2697,9 @@ static void WINAPI hExitProcess(UINT code)
     }
     wl_controls_ffb_stop(); // the wheel's effects stopped, while the controls thread still runs
     wl_outputs_stop();      // no torque left, then "mame_stop" to BackForceFeeder, while the server's thread still runs
+    if (code < 0xC0000000u)
+        wl_link_dpnet_close(); // the other cabinets told; not after a crash, whose game is in no state for it
+    wl_crash_hold_no_thread();
     oExitProcess(code);
 }
 
@@ -2710,6 +2715,8 @@ static BOOL WINAPI hTerminateProcess(HANDLE process, UINT code)
         }
         wl_controls_ffb_stop(); // ExitGame, the agent's and the menu's "quit" too
         wl_outputs_stop();
+        if (code < 0xC0000000u)
+            wl_link_dpnet_close(); // not by a crash handler
     }
     return oTerminateProcess(process, code);
 }
