@@ -250,6 +250,43 @@ static const WlGameOption g_idacOptions[] = {
     {"FFB_CENTERING", WL_N("Rappel au centre"),
      WL_N("Avec l'amortissement, le volant ramené au centre comme sur une borne, en %. 0 : pas de rappel. Pris au prochain lancement."),
      WL_OPTION_INT, NULL, 0, 400, "100", 1, NULL},
+    // initiald8ffb.cpp's physics force feedback, as g_id8Options'
+    {"FFB_PHYSICS", WL_N("Retour de force physique"),
+     WL_N("Ajoute à la force du jeu des effets lus sur la voiture en course : le poids du volant, l'adhérence, le contre-braquage en "
+          "glisse, le sol sous chaque roue, les caniveaux, le moteur, les passages de vitesse et les chocs."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 0, NULL},
+    {"FFB_PHYSICS_STEERING", WL_N("Poids du volant (%)"),
+     WL_N("Le ressort et l'amortisseur du volant, plus durs avec la vitesse, en virage et au freinage, plus légers quand l'avant glisse."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    {"FFB_PHYSICS_DRIFT", WL_N("Glisse (%)"),
+     WL_N("Le volant tiré vers le contre-braquage quand la voiture glisse, le crissement des pneus, les roues qui patinent, les gros freinages."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    {"FFB_PHYSICS_ROAD", WL_N("Route (%)"),
+     WL_N("Le grain de l'asphalte, l'herbe, les feuilles, le caniveau et les bandes de ralentissement sous les roues."), WL_OPTION_INT, NULL, 0,
+     200, "100", 0, NULL},
+    {"FFB_PHYSICS_ENGINE", WL_N("Moteur (%)"),
+     WL_N("Les vibrations du moteur (plus fortes à l'arrêt au départ), le rupteur, les passages de vitesse, le turbo et les retours de flamme."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    {"FFB_PHYSICS_KERBS", WL_N("Bordures et bosses (%)"),
+     WL_N("Le bord et les plaques du caniveau, une roue qui y tombe, les joints de la route, les atterrissages."), WL_OPTION_INT, NULL, 0, 200,
+     "100", 0, NULL},
+    {"FFB_PHYSICS_IMPACTS", WL_N("Chocs (%)"),
+     WL_N("Les murs, les glissières et les voitures touchés, de leur côté et selon leur force ; le frottement le long d'un mur."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    {"FFB_PHYSICS_GAME", WL_N("Force du jeu (%)"), WL_N("La force que le jeu envoie lui-même au volant, gardée avec ces effets."),
+     WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    // The motor board's start timetable (alls.cpp), as Initial D 6, 7 and 8's
+    {"WHEEL_FAST_START", WL_N("Démarrage rapide du volant"),
+     WL_N("Coché : au démarrage, la séquence du volant (22 s, faite pour le moteur d'une vraie borne) va 8 fois plus vite avec "
+          "la carte du volant émulée. Décoché : la séquence d'origine, à garder quand la carte émulée commande un vrai moteur. "
+          "Pris au prochain lancement."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 1, NULL},
+    // The start's two notices in the game's Blueprints (alls.cpp)
+    {"NOTICES_FAST_START", WL_N("Avertissements du démarrage raccourcis"),
+     WL_N("Coché : au démarrage, l'écran « ne touchez pas le volant ni les pédales » dure 0,3 s au lieu de 5 s et l'écran WARNING "
+          "0,2 s au lieu de 10 s : les durées que le jeu a lui-même chez ses développeurs. Les pédales sont toujours mesurées à la "
+          "fin du premier écran : ne pas les toucher au démarrage. Décoché : les durées d'origine. Pris au prochain lancement."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 1, NULL},
     {"INDRUN_PATCH", WL_N("Patchs d'IndRun.dll (repli)"),
      WL_N("Seulement si ta version ne passe pas sans patchs : le fichier de patchs de segatools (indrun-321.txt...), "
           "dans le dossier AMDaemon ou avec son chemin complet. Vide : aucun patch. Pris au prochain lancement."),
@@ -499,6 +536,15 @@ static const WlGameOption g_id8Options[] = {
      WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
     {"FFB_PHYSICS_GAME", WL_N("Force du jeu (%)"), WL_N("La force que le jeu envoie lui-même au volant, gardée avec ces effets."),
      WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
+    // initiald8sound.cpp's: the game's XACT categories
+    {"SOUND_MUSIC", WL_N("Volume de la musique (%)"),
+     WL_N("La musique du jeu : en course, dans les menus et ses jingles. 100 : comme sur la borne."), WL_OPTION_INT, NULL, 0, 200, "100", 0,
+     NULL},
+    {"SOUND_ENGINE", WL_N("Volume des moteurs (%)"),
+     WL_N("Le moteur de sa voiture et ceux des adversaires, le turbo et le compresseur. 100 : comme sur la borne."), WL_OPTION_INT, NULL, 0,
+     200, "100", 0, NULL},
+    {"SOUND_EFFECTS", WL_N("Volume des autres sons (%)"),
+     WL_N("Les voix, les bruits de la course, les pneus et la route. 100 : comme sur la borne."), WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
     ID_LINK_OPTIONS(g_id8LinkHelp, g_id8CabinetHelp),
 };
 // ringedge.cpp's
@@ -857,7 +903,7 @@ static const struct
 
 int wl_game_options_wide(const WlGameOption *table)
 {
-    return table && (table == g_rtcardOptions || table == g_id8Options);
+    return table && (table == g_rtcardOptions || table == g_id8Options || table == g_idacOptions);
 }
 
 const WlGameOption *wl_game_options_table(const char *id, int *count)

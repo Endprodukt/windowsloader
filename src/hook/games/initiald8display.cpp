@@ -236,12 +236,25 @@ void id8_display_race(int race)
 // The race's instruments at the edges
 // ------------------------------------------------------------------------------
 
+// A speedometer (RACmeter_01 to _10, _prius: one each, chosen by the player) is one instrument: its
+// pieces, gathered while it draws, are moved together by where the whole of it is. In the middle
+// (RACmeter_10's, -370 to 370) it stays there with its small dials; at the edge (RACmeter_01's, 280 to
+// 660) all of it goes to the picture's edge. One by one, a dial beside the middle went to the edge
+static Record *g_meter[512];
+static int g_meterCount, g_meterDepth;
+static void meter_moved(void);
+
 static void(__fastcall *oEffectA)(BYTE *, void *);
 static void __fastcall effect_a(BYTE *effect, void *edx)
 {
     const char *was = g_effect;
     g_effect = (const char *)effect + EFFECT_FILE;
+    const int meter = strstr(g_effect, "RACmeter_") != NULL;
+    g_meterDepth += meter;
     oEffectA(effect, edx);
+    g_meterDepth -= meter;
+    if (meter && !g_meterDepth)
+        meter_moved();
     g_effect = was;
 }
 
@@ -250,7 +263,12 @@ static void __fastcall effect_b(BYTE *effect, void *edx)
 {
     const char *was = g_effect;
     g_effect = (const char *)effect + EFFECT_FILE;
+    const int meter = strstr(g_effect, "RACmeter_") != NULL;
+    g_meterDepth += meter;
     oEffectB(effect, edx);
+    g_meterDepth -= meter;
+    if (meter && !g_meterDepth)
+        meter_moved();
     g_effect = was;
 }
 
@@ -271,20 +289,24 @@ static int vertex_size(const Record *r)
     return 0;
 }
 
-// What a primitive moves by to be as far from the picture's edge as it was from 16:9's: 0 in the
-// middle. In the 2D's units: 768 for the height, 0 in the middle, 16:9's edges at -680 and 680. One
-// reaching to an edge goes with it (a bar growing from it towards the middle); otherwise by its middle,
-// past 120 (a piece of an instrument lies that close: the ring of the water cup's gauge; the middle's
-// own pieces are about 0)
-static float edge_shift(const Record *r, int size)
+// A primitive's columns, low and high widened by them
+static void span(const Record *r, int size, float *low, float *high)
 {
-    float low = 1e9f, high = -1e9f;
     for (int i = 0; i < r->count; i++)
     {
         float x = *(const float *)((const BYTE *)r->vertices + i * size);
-        low = x < low ? x : low;
-        high = x > high ? x : high;
+        *low = x < *low ? x : *low;
+        *high = x > *high ? x : *high;
     }
+}
+
+// What something from low to high moves by to be as far from the picture's edge as it was from 16:9's:
+// 0 in the middle. In the 2D's units: 768 for the height, 0 in the middle, 16:9's edges at -680 and 680.
+// One reaching to an edge goes with it (a bar growing from it towards the middle); otherwise by its
+// middle, past 120 (a piece of an instrument lies that close: the ring of the water cup's gauge; the
+// middle's own pieces are about 0)
+static float edge_shift(float low, float high)
+{
     float middle = (low + high) / 2, shift = (g_told - COLUMNS) / 2.0f;
     if ((low < -600) != (high > 600))
         return low < -600 ? -shift : shift;
@@ -304,15 +326,19 @@ static BYTE *copied(const void *data, DWORD bytes)
     return copy;
 }
 
-// The primitive moved to the picture's edge
-static void move(Record *r)
+// A primitive that can be moved: a material of a known format, its vertices there
+static int movable(const Record *r)
+{
+    const DWORD bytes = vertex_size(r) * r->count;
+    return bytes && bytes <= 0x10000 && r->vertices;
+}
+
+// The primitive moved by shift
+static void move(Record *r, float shift)
 {
     const int size = vertex_size(r);
     const DWORD bytes = size * r->count;
-    if (!bytes || bytes > 0x10000 || !r->vertices)
-        return;
-    const float shift = edge_shift(r, size);
-    if (!shift)
+    if (!movable(r) || !shift)
         return;
     BYTE *vertices = copied(r->vertices, bytes);
     for (int i = 0; i < r->count; i++)
@@ -331,6 +357,18 @@ static void move(Record *r)
     }
 }
 
+// The speedometer's pieces moved, all by where the whole of it is
+static void meter_moved(void)
+{
+    float low = 1e9f, high = -1e9f;
+    for (int i = 0; i < g_meterCount; i++)
+        span(g_meter[i], vertex_size(g_meter[i]), &low, &high);
+    const float shift = g_meterCount ? edge_shift(low, high) : 0;
+    for (int i = 0; i < g_meterCount; i++)
+        move(g_meter[i], shift);
+    g_meterCount = 0;
+}
+
 static int instrument(const Record *r)
 {
     if (g_effect)
@@ -346,8 +384,16 @@ static void __fastcall add(void *list, void *edx, void *primitive)
 {
     Record *r = *(Record **)(g_base + VAR_RECORD);
     oAdd(list, edx, primitive);
-    if (race_wide() && *(Record **)(g_base + VAR_RECORD) != r && r->type == 3 && instrument(r))
-        move(r);
+    if (!race_wide() || *(Record **)(g_base + VAR_RECORD) == r || r->type != 3 || !instrument(r) || !movable(r))
+        return;
+    if (g_meterDepth && g_meterCount < (int)(sizeof g_meter / sizeof g_meter[0]))
+        g_meter[g_meterCount++] = r;
+    else if (!g_meterDepth)
+    {
+        float low = 1e9f, high = -1e9f;
+        span(r, vertex_size(r), &low, &high);
+        move(r, edge_shift(low, high));
+    }
 }
 
 // What is drawn in the window, scaled from the size told to the picture's
