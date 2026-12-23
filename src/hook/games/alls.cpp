@@ -40,6 +40,8 @@
 #include <wchar.h>
 
 #include "display.h"
+#include "idacdisplay.h"
+#include "initiald8ffb.h"
 #include "servoboard.h"
 #include "settings.h"
 #include "filecrc.h"
@@ -1742,7 +1744,7 @@ static WlHook g_daemonHooks[] = {
     WL_HOOK(L"kernel32.dll", GetComputerNameA),
 };
 
-// The PC's CD/DVD drives and removable disks hidden from amdaemon and the game: amdaemon looks
+// The PC's CD/DVD drives, removable disks and network drives hidden from amdaemon and the game: amdaemon looks
 // for them among the volumes (FindFirstVolumeW, QueryDosDeviceW's \Device\CdRom, GetDriveTypeW)
 // and stops on "Error 0919 DVD Drive Remain Error" (0917 for a USB flash drive), a drive left in
 // the cabinet after an install. D:, E: and Y: are the copy's folders (drive()): fixed disks,
@@ -1758,11 +1760,16 @@ static UINT(WINAPI *oGetDriveTypeW)(LPCWSTR);
 static int hidden_drive(LPCWSTR root)
 {
     UINT type = oGetDriveTypeW ? oGetDriveTypeW(root) : GetDriveTypeW(root);
-    if (type != DRIVE_CDROM && type != DRIVE_REMOVABLE)
+    // A network drive too (a cabinet has none): amdaemon opens each drive it finds at its start, and
+    // Windows waits about 11 s on each one whose server is away. Not the one the copy is on
+    if (type == DRIVE_REMOTE && root && root[0] && root[1] == L':' && towupper(root[0]) == towupper(g_root[0]))
+        return 0;
+    if (type != DRIVE_CDROM && type != DRIVE_REMOVABLE && type != DRIVE_REMOTE)
         return 0;
     static volatile LONG logged;
-    if (InterlockedIncrement(&logged) <= 8)
-        wl_log("alls: %ls hidden (%s)", root ? root : L"(current drive)", type == DRIVE_CDROM ? "CD/DVD drive" : "removable disk");
+    if (InterlockedIncrement(&logged) <= 12)
+        wl_log("alls: %ls hidden (%s)", root ? root : L"(current drive)",
+               type == DRIVE_CDROM ? "CD/DVD drive" : type == DRIVE_REMOTE ? "network drive" : "removable disk");
     return 1;
 }
 
@@ -2910,6 +2917,9 @@ static void idac_indrun_loaded(HMODULE m)
         return;
     idac_cabinet_imports(m, 1);
     idac_spike(m);
+#if defined(_M_X64) // the game is 64 bits
+    idac_ffb_indrun(m);
+#endif
 }
 
 // The game loads its plugins by LoadLibraryW / LoadLibraryExW (its own imports): IndRun.dll seen there
@@ -2986,6 +2996,143 @@ static const wchar_t *idac_amfs(void)
     return !has_icf(L"AMDaemon\\amfs") && has_icf(L"..\\..\\..\\amfs") ? L"..\\..\\..\\amfs" : L"AMDaemon\\amfs";
 }
 
+// The game's log, which it writes as debug messages too: what it shows, for its picture and for the
+// physics force feedback (a race from the camera behind the car to the next map)
+#if defined(_M_X64)
+static DWORD WINAPI idac_notices(void *);
+#endif
+static void idac_log_message(const char *text)
+{
+    idac_display_message(text);
+#if defined(_M_X64) // the game is 64 bits
+    if (strstr(text, "LogIndRaceSys: StartRace:"))
+        idac_ffb_race(1);
+    else if (strstr(text, "LogLoad: LoadMap: "))
+        idac_ffb_race(0);
+    else if (strstr(text, "LoadMap(/Game/IND/Levels/Boot/PL_Boot)") && wl_game_option_bool("NOTICES_FAST_START")) // loaded
+        CloseHandle(CreateThread(NULL, 0, idac_notices, NULL, 0, NULL));
+#endif
+}
+
+// amdaemon's ALL.Net start, its LAN names (alwAuthPhaseDnsLan): the shop's routers are looked up,
+// and a name without an answer (mobirouter.loc, dslrouter.loc: a cabinet on a broadband line has
+// neither) is given up after 20 s (cmp eax, 20000; jbe; mov ebx, 7 or 14), the start waiting
+// meanwhile. The lookups are answered here at once (allnet.cpp), found or not: given up after 1 s,
+// with the same result
+static void daemon_fast_start(void)
+{
+    unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(exe + ((IMAGE_DOS_HEADER *)exe)->e_lfanew);
+    const size_t size = nt->OptionalHeader.SizeOfImage;
+    static const unsigned char wait[] = {0x3D, 0x20, 0x4E, 0x00, 0x00, 0x76, 0x0A, 0xBB}; // then 07 or 0E, 00 00 00
+    static const unsigned char old[] = {0x3D, 0x20, 0x4E, 0x00, 0x00}, shorter[] = {0x3D, 0xE8, 0x03, 0x00, 0x00};
+    int found = 0;
+    for (size_t i = 0x1000; i + sizeof wait + 4 <= size; i++)
+    {
+        const unsigned char *p = exe + i;
+        if (memcmp(p, wait, sizeof wait) || (p[8] != 0x07 && p[8] != 0x0E) || p[9] || p[10] || p[11])
+            continue;
+        found += wl_patch_code(exe + i, old, shorter, sizeof shorter, "amdaemon: a router's name without an answer given up after 1 s, not 20 s");
+    }
+    if (found != 2)
+        wl_log("alls: amdaemon's 20 s wait for the routers' names: %d of 2 places found", found);
+}
+
+#if defined(_M_X64)
+// The servoboard's start (3.21.00 +0x72EC80, Season 5 +0x72C6E0; Initial D 8's, ringedge.cpp: the wheel's
+// method called each frame with the ms since the sequence began): a timetable for a real motor, its
+// steps at 1, 2, 4, 5, 16, 21 and 22 s (reset, settings, a 10 s wait, the centre's push), the start's
+// other checks waiting for it. The board emulated answers at once: the same steps eight times faster,
+// only with WHEEL_FAST_START (off by default: the emulated board's output may drive a real motor) and
+// the board emulated; a real board ([Emulation] EMULATE_DRIVEBOARD = false, the game's COM1 on the PC's
+// port) keeps its timetable.
+#define IDAC_WHEEL_START_SPEED 8
+typedef char (*IdacWheelStart)(void *self, int elapsed, void *third);
+static IdacWheelStart oIdacWheelStart;
+static char idac_wheel_start(void *self, int elapsed, void *third)
+{
+    static int speed; // the settings are read once the game runs
+    if (!speed)
+    {
+        int fast = wl_game_option_bool("WHEEL_FAST_START"), emulated = wl_settings_get_bool("Emulation", "EMULATE_DRIVEBOARD", 1);
+        speed = fast && emulated ? IDAC_WHEEL_START_SPEED : 1;
+        wl_log("idac: the servoboard's start timetable %s",
+               speed > 1 ? "8 times faster (WHEEL_FAST_START)"
+                         : (fast ? "kept: a real board (EMULATE_DRIVEBOARD false)" : "kept (WHEEL_FAST_START false)"));
+    }
+    return oIdacWheelStart(self, elapsed > 0 ? elapsed * speed : elapsed, third);
+}
+
+static void idac_fast_start(void)
+{
+    unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(exe + ((IMAGE_DOS_HEADER *)exe)->e_lfanew);
+    const size_t size = nt->OptionalHeader.SizeOfImage;
+    // push rbx; sub rsp, 30h; mov eax, [rcx+2Ch]; mov rbx, rcx; add eax, -4; cmp eax, 12h; ja
+    static const unsigned char wheel[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x8B, 0x41, 0x2C, 0x48,
+                                          0x8B, 0xD9, 0x83, 0xC0, 0xFC, 0x83, 0xF8, 0x12, 0x77};
+    unsigned char *at = NULL;
+    for (size_t i = 0x1000; i + sizeof wheel <= size && !at; i++)
+        if (exe[i] == wheel[0] && !memcmp(exe + i, wheel, sizeof wheel))
+            at = exe + i;
+    if (!at || !wl_hook_code(at, (void *)idac_wheel_start, (void **)&oIdacWheelStart, "the servoboard's start timetable (8 times faster with WHEEL_FAST_START)"))
+        wl_log("idac: the servoboard's start timetable not found: its 22 s kept");
+}
+
+// The start's two notices, in the game's Blueprints (BP_BootCheck): "do not touch the steering wheel,
+// brake or gas pedal" is a Delay of 5 s before the pedals are measured (WBP_Steer_Main: SelectFloat(0.3,
+// 5.0, IsPlayInEditor)), and WARNING stays 10 s (PrepareWarning: 0.2 s in the editor). With
+// NOTICES_FAST_START (off by default) both take the editor's time. Their scripts are on the heap once
+// the boot map is loaded: found there by their constants and changed in place; a boot map loaded again
+// (after the test menu) has its own scripts, looked for again.
+static DWORD WINAPI idac_notices(void *)
+{
+    // EX_FloatConst 0.3, EX_FloatConst 5.0, EX_LocalVariable <pointer>, EX_EndFunctionParms
+    static const unsigned char wheel[] = {0x1E, 0x9A, 0x99, 0x99, 0x3E, 0x1E, 0x00, 0x00, 0xA0, 0x40, 0x00};
+    // EX_FloatConst 10.0, EX_Let <pointer> EX_InstanceVariable <pointer>, EX_FloatConst 0.5
+    static const unsigned char warning[] = {0x1E, 0x00, 0x00, 0x20, 0x41, 0x0F}, fade[] = {0x1E, 0x00, 0x00, 0x00, 0x3F};
+    static const float wheelTime = 0.3f, warningTime = 0.2f;
+    const size_t chunk = 1 << 20, tail = 32;
+    unsigned char *buffer = (unsigned char *)VirtualAlloc(NULL, chunk + tail, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    int wheels = 0, warnings = 0;
+    for (int pass = 0; buffer && pass < 8 && !(wheels && warnings); pass++)
+    {
+        if (pass)
+            Sleep(500);
+        MEMORY_BASIC_INFORMATION mbi;
+        for (unsigned char *p = NULL; VirtualQuery(p, &mbi, sizeof mbi) == sizeof mbi; p = (unsigned char *)mbi.BaseAddress + mbi.RegionSize)
+        {
+            if (mbi.State != MEM_COMMIT || mbi.Type != MEM_PRIVATE || mbi.Protect != PAGE_READWRITE || mbi.AllocationBase == buffer)
+                continue;
+            for (size_t done = 0; done < mbi.RegionSize; done += chunk)
+            {
+                unsigned char *from = (unsigned char *)mbi.BaseAddress + done;
+                SIZE_T want = mbi.RegionSize - done, got = 0;
+                if (want > chunk + tail)
+                    want = chunk + tail;
+                if (!ReadProcessMemory(GetCurrentProcess(), from, buffer, want, &got) || got < tail)
+                    continue; // freed meanwhile
+                for (unsigned char *b = buffer, *end = buffer + got - tail; b < end && (b = (unsigned char *)memchr(b, 0x1E, end - b)) != NULL; b++)
+                {
+                    const float *value = NULL;
+                    size_t at = 0;
+                    if (!memcmp(b, wheel, sizeof wheel) && !b[17] && !b[18] && b[19] == 0x16)
+                        value = &wheelTime, at = 6, wheels++;
+                    else if (!memcmp(b, warning, sizeof warning) && b[14] == 0x01 && !memcmp(b + 23, fade, sizeof fade))
+                        value = &warningTime, at = 1, warnings++;
+                    if (value)
+                        WriteProcessMemory(GetCurrentProcess(), from + (b - buffer) + at, value, sizeof *value, NULL);
+                }
+            }
+        }
+    }
+    if (buffer)
+        VirtualFree(buffer, 0, MEM_RELEASE);
+    wl_log("idac: the start's notices: the wheel's 5 s made 0.3 s in %d script(s), WARNING's 10 s made 0.2 s in %d (NOTICES_FAST_START)", wheels, warnings);
+    return 0;
+}
+#endif
+
 static void idac_setup(int daemon)
 {
     // The copy's drives as segatools' [vfs] has them in AMDaemon: E: amfs, Y: AppData
@@ -3007,12 +3154,18 @@ static void idac_setup(int daemon)
         wl_vdev_register(&g_keychip);
         wl_vdev_register(&g_hwmon);
         wl_hooks_add(g_daemonHooks, sizeof g_daemonHooks / sizeof g_daemonHooks[0]);
+        daemon_fast_start();
         wl_vhid_register(&g_io4);
         InitializeCriticalSection(&g_aimeLock);
         wl_vdev_register(&g_aime);
         wl_vdev_label("COM3", WL_N("Lecteur de cartes Aime"));
         return;
     }
+    idac_display_install();
+    wl_system_debug_listener(idac_log_message);
+#if defined(_M_X64)
+    idac_fast_start();
+#endif
     // The game's boards: the motor (838-15069) on COM1, the LEDs on COM2
     wl_servoboard_register("COM1");
     wl_vdev_label("COM1", WL_N("Carte moteur du volant (838-15069)"));
