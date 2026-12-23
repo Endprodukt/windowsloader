@@ -77,6 +77,15 @@ const char *wl_game_motor(void);
 void wl_game_on_settings(void (*fn)(void));
 void wl_game_settings(void);
 
+// KEYCHIP (keychip.cpp): the cabinet's ALL.Net keychip, the one its online server gave it
+// ([Game.<short name>] KEYCHIP, else [Network] KEYCHIP). Short: the 11 characters ALL.Net's PowerOn and
+// Aime's header carry ("A69E01K0427"); long: the keychip's 16 ("A69E-01K04270000"). NULL when none is
+// set, or the game has no server set (offline): the game keeps its own made-up one
+const char *wl_keychip_short(void);
+const char *wl_keychip_long(void);
+void wl_keychip_settings(void); // read with the settings, before the game's module reads its own
+void wl_keychip_start(void);    // told to the server, for the games that carry another serial
+
 // A game's own options (gameoptions.h, their tables gameoptions.cpp's); --set Game.KEY=VALUE for
 // the game launched. The menu's "Options du jeu" page lists them; "Sauvegarder" and "Sauvegarder
 // pour ce jeu" write them with the other settings; the picker too, without starting the game.

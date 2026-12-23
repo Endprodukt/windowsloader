@@ -1321,7 +1321,7 @@ static const struct
     {"keychip.appboot.systemflag", "0", ""},
     {"keychip.appboot.dvdflag", "00", ""}, // Initial D 8 asks it; windowsarcadeloader's pcp.rs answers 00
     {"keychip.appboot.networkaddr", "192.168.1.0", ""},
-    {"keychip.billing.keyid", "A72E-01A12345678", ""},
+    {"keychip.billing.keyid", "A72E-01A12345678", ""}, // without KEYCHIP (game.h)
     // BillingTdRestoreNb accepts *pResult 2 or 3 as success (0/1 keep it busy or fail).
     {"keychip.tracedata.restore", "2", ""},
     {"keychip.version", "0104", ""},
@@ -1793,6 +1793,12 @@ static int pcp_answer(const char *request, char *response, size_t size)
         }
         else
             snprintf(response, size, "%s=%s", command, slot);
+        return 1;
+    }
+    // The keychip's ID (its 16 characters, the PowerOn's serial its 11 first): KEYCHIP's when set
+    if (!strcmp(command, "keychip.billing.keyid") && !strcmp(value, "?") && wl_keychip_long())
+    {
+        snprintf(response, size, "%s=%s", command, wl_keychip_long());
         return 1;
     }
     for (int i = 0; i < (int)(sizeof g_answers / sizeof g_answers[0]); i++)

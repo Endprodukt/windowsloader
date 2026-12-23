@@ -791,6 +791,15 @@ static LSTATUS vkey_set(int k, const char *name, DWORD type, const BYTE *data, D
     return ERROR_SUCCESS;
 }
 
+int wl_registry_set_value(const char *path, const char *name, DWORD type, const void *data, DWORD size)
+{
+    int k = vkey_find(HKEY_LOCAL_MACHINE, path);
+    if (k < 0)
+        return 0;
+    vkey_set(k, name, type, (const BYTE *)data, size, 0);
+    return 1;
+}
+
 static LSTATUS(WINAPI *oRegQueryValueExA)(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD);
 static LSTATUS WINAPI hRegQueryValueExA(HKEY key, LPCSTR name, LPDWORD reserved, LPDWORD type, LPBYTE data, LPDWORD size)
 {
