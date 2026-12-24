@@ -3028,6 +3028,41 @@ static void id_manual_gear_hook(int id6, int id7)
         InterlockedExchange(&g_idManualHook, 1);
 }
 
+// D coin charge in free play: the Factory menu (seqTerminalMenu, +0x5FFC6C) and the tuning screen
+// (+0x43EA5F) drop their "D coin charge" when the credit object says free play (vtable +0x28 ->
+// +0xA06600, the free play byte at +0xFD3782), as SEGA's own cabinets sold the coins for credits.
+// In free play the charge screen takes no credit: the coins of the offer are given at once.
+// Only with FREE_PLAY_DCOIN (off by default: the game as SEGA made it).
+static void id8_dcoin_free_play(void)
+{
+    unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
+    // test al, al; jnz (free play: the item off)
+    static const unsigned char menu[] = {0x84, 0xC0, 0x75, 0x10}, tuning[] = {0x84, 0xC0, 0x75, 0x07};
+    static const unsigned char menuFix[] = {0x84, 0xC0, 0x90, 0x90};
+    static const unsigned char tuningFix[] = {0x84, 0xC0, 0x90, 0x90};
+    if (!memcmp(exe + 0x5ffc84, menu, sizeof menu))
+        wl_patch_code(exe + 0x5ffc84, menu, menuFix, sizeof menu, "the Factory's D coin charge kept in free play");
+    else
+        wl_log("initiald8: the Factory's free play check not found: no D coin charge in free play");
+    if (!memcmp(exe + 0x43ea79, tuning, sizeof tuning))
+        wl_patch_code(exe + 0x43ea79, tuning, tuningFix, sizeof tuning, "the tuning's D coin charge kept in free play");
+    else
+        wl_log("initiald8: the tuning's free play check not found: no D coin charge there in free play");
+    // The stamp card (seqPlayStamp, +0x890000, its D coin at 10 stamps) and the stamps' count at the
+    // start of a play (+0x86D250) skip themselves in free play too: test al, al; jnz near
+    static const unsigned char stamp[] = {0x84, 0xC0, 0x0F, 0x85, 0xE8, 0x00, 0x00, 0x00};
+    static const unsigned char count[] = {0x84, 0xC0, 0x0F, 0x85, 0xA3, 0x00, 0x00, 0x00};
+    static const unsigned char stampFix[] = {0x84, 0xC0, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};
+    if (!memcmp(exe + 0x490081, stamp, sizeof stamp))
+        wl_patch_code(exe + 0x490081, stamp, stampFix, sizeof stamp, "the stamp card kept in free play");
+    else
+        wl_log("initiald8: the stamp card's free play check not found: no stamps in free play");
+    if (!memcmp(exe + 0x46d2c5, count, sizeof count))
+        wl_patch_code(exe + 0x46d2c5, count, stampFix, sizeof count, "the stamps' count kept in free play");
+    else
+        wl_log("initiald8: the stamps' count free play check not found");
+}
+
 static void id8_glyph_guard(void)
 {
     unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
@@ -3383,6 +3418,10 @@ static void id_billing_certificate(void)
 static void id_link_settings(void)
 {
     id_billing_certificate();
+#ifndef _WIN64
+    if (A == &g_id8Addrs && wl_game_option_bool("FREE_PLAY_DCOIN"))
+        id8_dcoin_free_play();
+#endif
     int n = wl_link_settings_peers(GetModuleHandleW(NULL), "192.168.1", 11);
     if (!n)
     {
