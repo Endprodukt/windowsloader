@@ -283,6 +283,14 @@ To decide:
     itself after that.
   - Not checked: an in-store battle to its end; `FREE_PLAY` in 7; the display modes and the Tab menu in 7 and 8.
   - Not done: battles between pairs and tag battles need a fuller server box than ArcServer's.
+  - 8's size and 21:9, not checked: 4:3 sizes, 64:27 from a 16:9 size, co-op and in-store battles, the Tab menu's
+    size change while it runs (taken at the next start only).
+  - 8's physics force feedback (`FFB_PHYSICS`): still to tune on a real wheel, the gear changes first. Not met in a
+    race, only read in the code: landings, the road's joints, the gutter's covers, a wheel dropped in the gutter,
+    the slowing strips, oil, grass, leaves, the rev limiter and the turbo.
+  - To look at: a crash of 8 itself is described elsewhere (its texture class' global +0x1063830 cleared by any
+    descriptor's destructor, +0x754B70, then read at +0x754856); not seen here, no guard.
+  - To do: the card's copy (cardrw.cpp, local_write) is written in place: a stop in the middle loses it.
 - **Initial D Zero**
   - Bug: 1.31 with a server shows "ERROR 8008" (the ALL.Net router), then goes on. Not without a server.
   - Test validates a line of GAME TEST MODE with a short press (250 ms seen), in both versions.

@@ -38,6 +38,8 @@
 #include "filecrc.h"
 #include "game.h"
 #include "hooks.h"
+#include "initiald8display.h"
+#include "initiald8ffb.h"
 #include "inputs.h"
 #include "jvs.h"
 #include "lang.h"
@@ -766,6 +768,16 @@ static int id_race_created(const char *text)
     return end - name >= 4 && !strncmp(end - 4, "Race", 4);
 }
 
+// A race's end: "Exit seqRace", "Exit seqStoryRace"...
+static int id_race_ended(const char *text)
+{
+    char created[64];
+    if (strncmp(text, "Exit seq", 8))
+        return 0;
+    snprintf(created, sizeof created, "Create seq%.40s", text + 8);
+    return id_race_created(created);
+}
+
 // Initial D 8's traces: a printf (its format first) writing nowhere on a cabinet, the one each sequence
 // calls as it is made ("Create seqRace": push of the text, then the call). Found from that text at the
 // start rather than at an address; Initial D 6 and 7's builds have no such traces
@@ -793,6 +805,13 @@ static void __cdecl id_trace(const char *format, ...)
     {
         InterlockedExchange(&g_idRaceStart, 1);
         wl_log("%s: %s: a race begins, the shifter's count back to 1st", g_game->name, text);
+        id8_display_race(1);
+        id8_ffb_race(1);
+    }
+    else if (id_race_ended(text))
+    {
+        id8_display_race(0);
+        id8_ffb_race(0);
     }
     oIdTrace("%s", text);
 }
@@ -3642,6 +3661,8 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
         wl_dinput_quiet_keyboard();
 #ifndef _WIN64
         id_race_trace();
+        if (!id6 && !id7)
+            id8_display_install();
 #endif
         // Guest license (play without a card) is amUserDataRecord_Backup at 0xA0200 (Initial D 7's too:
         // amBackupRecordWriteDup -10 at each write in a smaller SRAM).
@@ -3669,7 +3690,11 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
         static const unsigned char mac[6] = {0x00, 0xD0, 0xF1, 0x01, 0x02, 0x08};
         wl_netenv_fake(0xC0A8010B, 0xC0A80101, mac);
         wl_allnet_start(0xC0A80101);
-        wl_game_use_options("id8");
+        wl_game_use_options(id6 || id7 ? "id67" : "id8");
+#ifndef _WIN64
+        if (!id6 && !id7)
+            id8_ffb_install();
+#endif
         wl_allnet_allow_artemis();
         // Store box + title: both on TITLE_HOST (ArcServer.Id8 answers UDP 51457, ALL.Net on :80)
         wl_system_broadcast_to(wl_allnet_artemis_ip);

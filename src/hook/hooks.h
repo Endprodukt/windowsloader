@@ -311,6 +311,11 @@ void wl_d3dx10_small_textures(int mode);
 void wl_d3d10_points_fix(void);
 void wl_gl_hooks(void);
 void wl_gl_picture(int width, int height); // from a game's module: its OpenGL picture's size, in the lower left corner of its window
+// From a game's module, before its first frame: the framebuffer it draws in at this size in place of
+// its window's; drawn, called after each frame, gives the width (from the left) the next one is drawn
+// at: a narrower one is shown in the middle, black on both sides (Initial D 8's menus in 21:9)
+void wl_gl_frame(int width, int height, int (*drawn)(void));
+int wl_gl_in_window(void); // 1 while the game draws in its window, 0 in a framebuffer of its own
 // The settings menu (menu.cpp) over an OpenGL game drawing in windowsloader's framebuffer: 1 when
 // the current context does; wl_gl_present then draws the game's last picture in the window
 int wl_gl_redirected(void);
