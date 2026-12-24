@@ -875,6 +875,24 @@ static void form_field(const char *form, const char *key, char *out, size_t size
         }
 }
 
+// A field's value replaced in a form of len bytes (room with its 0): its new length
+static int form_set_field(char *form, int len, int room, const char *key, const char *value)
+{
+    size_t k = strlen(key);
+    for (char *p = form; p && *p; p = strchr(p, '&') ? strchr(p, '&') + 1 : NULL)
+        if (!strncmp(p, key, k) && p[k] == '=')
+        {
+            char *v = p + k + 1;
+            int old = (int)strcspn(v, "&\r\n"), now = (int)strlen(value);
+            if (len - old + now >= room)
+                return len;
+            memmove(v + now, v + old, (size_t)(len - (v + old - form)) + 1);
+            memcpy(v, value, (size_t)now);
+            return len - old + now;
+        }
+    return len;
+}
+
 static void send_all(SOCKET c, const char *data, int n)
 {
     while (n > 0)
@@ -924,6 +942,10 @@ static void allnet_servlet(SOCKET c, const char *what, const char *body, int n, 
     form[len] = 0;
     char serial[32], token[32], gameId[16];
     form_field((char *)form, "serial", serial, sizeof serial);
+    // KEYCHIP (game.h): the serial the server is sent (its 11 characters), whatever keychip the game
+    // has; the local answers keep the game's
+    if (const char *keychip = wl_keychip_short())
+        len = form_set_field((char *)form, len, sizeof form, "serial", keychip);
     form_field((char *)form, "token", token, sizeof token);
     form_field((char *)form, "game_id", gameId, sizeof gameId);
     wl_log("allnet: %s: %s", what, (char *)form);
@@ -1662,6 +1684,12 @@ static DWORD WINAPI aime_connection(void *arg)
         {
             wl_log("allnet: aime: body decrypt failed (len=%d cmd=%02x)", length, q[4] | q[5] << 8);
             break;
+        }
+        // KEYCHIP (game.h): the header's keychip (11 characters and a 0) the server is told
+        if (const char *keychip = wl_keychip_short())
+        {
+            memset(q + 20, 0, 12);
+            memcpy(q + 20, keychip, 11);
         }
         static volatile LONG logged;
         if (InterlockedIncrement(&logged) <= 40)
