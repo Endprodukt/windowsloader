@@ -141,9 +141,8 @@ More in [README.md](README.md), "Build".
 - Raw Thrills games: the Tab menu, seen over Batman only; the lamps of the games other than The Fast and the
   Furious, Drift, SuperCars and Super Bikes 2; SuperCars' LED display (tachometer, speedometer: its serial
   LedDisplay, 48 bytes at 0x4790628) not exported.
-- The lamps' names (`LampStart`...): which lamp is which, to read in the test menus of Initial D THE
-  ARCADE and Storm Racer G (two round lamps at the panel's left; `lamp5`, which its test picture does not show: to see
-  on a real cabinet): their number only until then. Thrill Drive 4's test menu names no other lamp than START.
+- The lamps' names (`LampStart`...): which lamp is which, to read in the test menu of Storm Racer G (two
+  round lamps at the panel's left; `lamp5`, which its test picture does not show: to see on a real cabinet): their number only until then. Thrill Drive 4's test menu names no other lamp than START.
 - A controller refused as the game starts (another program holds it) is not asked for again: no wheel until a
   controller is plugged in or out, or the game is started again.
 - No wheel and no buttons for a whole game, seen once: Let's Go Safari, started 5 s after a game of it, with another
@@ -352,10 +351,24 @@ To decide:
     them. Not read: each wheel's speed and the revs before the start (no wheelspin effect), the car touched
     and the corners' blows (no car alongside; a wall's strength from the speed, its side from the game's
     event). `BODY_UNDERSTEER` (+0xa98) and the squeal (+0x128) were picked by how they move with the steering,
-    not from the code.
+    not from the code. Felt on a wheel: it rattled in corners and the gutter was far too strong; since then the
+    board's pull to the centre is smoothed (servoboard.cpp) and the gutter's effects lightened; then, in
+    THE ARCADE only (Initial D 8 is left as it was), the tyres' vibrations in a corner (squeal, brake judder) were cut to a quarter, the gutter's knocks spaced
+    by half a second (a wheel along its edge knocked every 33 ms) and its effects set to 25 %, the grip lost
+    lightens the game's pull to the centre, and the effects end with the race (a knock and the engine's
+    shake played for 3 s after it). Felt again: the ground edgy "as a cart's", walls a rattle instead of
+    a turn away: the ground smoothed, a wall or a rail now turns the wheel away (side known as left or
+    right only) and the game's rumble against it is cut to a third.
+    Measured without a wheel only: to feel again. The game's own rumble at a rail or in the gutter is 0.33
+    to 0.35 of the full vibration (`FFB_RUMBLE`), not ours: it comes with the rail's event or up to 0.7 s
+    after it, and with a wheel over the gutter's edge alone it stays at full. The game's torque pulls
+    towards the gutter (0.06 to 0.12); ours adds up to 0.16 to it (`FFB_PHYSICS_ROAD`), and a wheel hanging in
+    the gutter is not turned away from the wall behind it. A wall without a gutter was not met in a test run.
 - **Sega World Drivers Championship**
   - Not done: the OUTPUT TEST's RIGHT CENTER, RIGHT DOWN, SEAT LEFT and SEAT RIGHT LEDs, which light none of the
     nine LEDs sent (the log says which LED past them is lit).
+  - Not checked: its LEDs since a range's second byte is read as the LED past the last, no longer as a count
+    (Initial D THE ARCADE's commands showed it): which LEDs its OUTPUT TEST lights, to read again.
   - Not done: the matching server, so no network race; the LEDs' blinking and fading.
   - Limit: the wheel's buttons do nothing with `CABINET = MINI`.
 - **Storm Racer G**

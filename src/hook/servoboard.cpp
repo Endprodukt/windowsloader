@@ -246,13 +246,21 @@ void wl_servoboard_838_15069(double constant, double rumble, double damper, doub
            constant * 100, rumble * 100, damper * 100, spring * 100);
 }
 
-// The damper given a share of pull to the centre too, as a cabinet's wheel has
+// The damper given a share of pull to the centre too, as a cabinet's wheel has. The game moves its
+// damper from 3 to 40 and back within a tenth of a second (a gear change, a corner): the pull follows
+// it over half a second only, or it would beat on a wheel that is turned
 static void play_15069(void) // under g_fxLock
 {
     int on = g_enabled != 0;
+    static double centring;
+    static ULONGLONG centringAt;
+    ULONGLONG now = GetTickCount64();
+    double passed = centringAt ? (double)(now - centringAt) / 500.0 : 1;
+    centringAt = now;
+    centring += (g_damperLevel - centring) * (passed < 1 ? passed : 1);
     double rumble = on ? g_rumbleStrength / 127.0 * g_gain15069[1] : 0;
     double damper = on ? g_damperLevel / 40.0 * g_gain15069[2] : 0;
-    double spring = on ? g_damperLevel / 40.0 * g_gain15069[3] : 0;
+    double spring = on ? centring / 40.0 * g_gain15069[3] : 0;
     spring = spring > 1 ? 1 : spring;
     rumble = rumble > 1 ? 1 : rumble;
     if (on)
