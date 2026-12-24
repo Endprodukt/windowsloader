@@ -2049,46 +2049,46 @@ msgstr "About"
 msgid "la carte JVS"
 msgstr "the JVS board"
 
-#: src/hook/outputs.cpp:953
+#: src/hook/outputs.cpp:985
 msgid "texte"
 msgstr "text"
 
-#: src/hook/outputs.cpp:953
+#: src/hook/outputs.cpp:985
 msgid "Au début du jeu, et à chaque client qui se connecte : le nom court du jeu"
 msgstr "At the game's start, and to each client that connects: the game's short name"
 
-#: src/hook/outputs.cpp:961
+#: src/hook/outputs.cpp:993
 #, c-format
 msgid "Lampes %d à %d de %s, la première sur le bit 7"
 msgstr "Lamps %d to %d of %s, the first one on bit 7"
 
-#: src/hook/outputs.cpp:962
+#: src/hook/outputs.cpp:994
 msgid "octet (0-255)"
 msgstr "byte (0-255)"
 
-#: src/hook/outputs.cpp:969
+#: src/hook/outputs.cpp:1001
 #, c-format
 msgid "%s : sortie %d de %s"
 msgstr "%s: output %d of %s"
 
-#: src/hook/outputs.cpp:971
+#: src/hook/outputs.cpp:1003
 #, c-format
 msgid "Sortie %d de %s (une lampe)"
 msgstr "Output %d of %s (a lamp)"
 
-#: src/hook/outputs.cpp:978 src/hook/outputs.cpp:981
+#: src/hook/outputs.cpp:1010 src/hook/outputs.cpp:1013
 msgid "octets (0-255), un par ligne"
 msgstr "bytes (0-255), one per line"
 
-#: src/hook/outputs.cpp:979
+#: src/hook/outputs.cpp:1011
 msgid "Ce que le jeu envoie à la carte moteur Sega, tel quel (mode Raw, pour une servoboard)"
 msgstr "What the game sends to the Sega drive board, as it is (Raw mode, for a servoboard)"
 
-#: src/hook/outputs.cpp:982
+#: src/hook/outputs.cpp:1014
 msgid "Trames de servoboard Sega faites de la force du jeu"
 msgstr "Sega servoboard frames made from the game's force"
 
-#: src/hook/outputs.cpp:986
+#: src/hook/outputs.cpp:1018
 msgid "Quand le jeu se termine"
 msgstr "When the game ends"
 
@@ -2100,15 +2100,15 @@ msgstr "JVS board"
 msgid "Carte série"
 msgstr "Serial board"
 
-#: src/hook/games/adrenaline.cpp:518 src/hook/games/alls.cpp:1440 src/hook/games/namco.cpp:193 src/hook/games/unis.cpp:456
+#: src/hook/games/adrenaline.cpp:518 src/hook/games/alls.cpp:377 src/hook/games/alls.cpp:1475 src/hook/games/alls.cpp:1498 src/hook/games/namco.cpp:193 src/hook/games/unis.cpp:456
 msgid "rouge"
 msgstr "red"
 
-#: src/hook/games/adrenaline.cpp:518 src/hook/games/alls.cpp:1440 src/hook/games/namco.cpp:193 src/hook/games/unis.cpp:456
+#: src/hook/games/adrenaline.cpp:518 src/hook/games/alls.cpp:377 src/hook/games/alls.cpp:1475 src/hook/games/alls.cpp:1498 src/hook/games/namco.cpp:193 src/hook/games/unis.cpp:456
 msgid "vert"
 msgstr "green"
 
-#: src/hook/games/adrenaline.cpp:518 src/hook/games/alls.cpp:1440 src/hook/games/namco.cpp:193 src/hook/games/unis.cpp:456
+#: src/hook/games/adrenaline.cpp:518 src/hook/games/alls.cpp:377 src/hook/games/alls.cpp:1475 src/hook/games/alls.cpp:1498 src/hook/games/namco.cpp:193 src/hook/games/unis.cpp:456
 msgid "bleu"
 msgstr "blue"
 
@@ -2121,7 +2121,7 @@ msgstr "The NITRO button's lamp"
 msgid "Projecteur, %s, 0 éteint à 255"
 msgstr "Spotlight, %s, 0 off to 255"
 
-#: src/hook/games/adrenaline.cpp:525 src/hook/games/adrenaline.cpp:533 src/hook/games/alls.cpp:1447 src/hook/games/alls.cpp:1456 src/hook/games/konami.cpp:357 src/hook/games/rawthrills.cpp:618 src/hook/games/rawthrills.cpp:1921 src/hook/games/roadfighters3d.cpp:283 src/hook/games/stormracer.cpp:661 src/hook/games/taito.cpp:271 src/hook/games/taito.cpp:337
+#: src/hook/games/adrenaline.cpp:525 src/hook/games/adrenaline.cpp:533 src/hook/games/alls.cpp:383 src/hook/games/alls.cpp:1482 src/hook/games/alls.cpp:1491 src/hook/games/alls.cpp:1505 src/hook/games/alls.cpp:1514 src/hook/games/konami.cpp:357 src/hook/games/rawthrills.cpp:618 src/hook/games/rawthrills.cpp:1921 src/hook/games/roadfighters3d.cpp:283 src/hook/games/stormracer.cpp:661 src/hook/games/taito.cpp:271 src/hook/games/taito.cpp:337
 msgid "intensité (0-255)"
 msgstr "intensity (0-255)"
 
@@ -2151,70 +2151,81 @@ msgstr "LED strips' board"
 msgid "Carte du projecteur"
 msgstr "Spotlight's board"
 
-#: src/hook/games/alls.cpp:364
-msgid "Start (semble-t-il)"
-msgstr "Start (it seems)"
+#: src/hook/games/alls.cpp:382
+#, c-format
+msgid "Lecteur de cartes Aime : LED, %s, 0 éteinte à 255"
+msgstr "Aime card reader: LED, %s, 0 off to 255"
 
-#: src/hook/games/alls.cpp:1446
+#: src/hook/games/alls.cpp:1481
 #, c-format
 msgid "Carte LED 837-15070 : LED %d, %s, 0 éteinte à 255"
 msgstr "LED board 837-15070: LED %d, %s, 0 off to 255"
 
-#: src/hook/games/alls.cpp:1455
+#: src/hook/games/alls.cpp:1490
 #, c-format
 msgid "Carte LED 837-15070 : sortie de puissance %d (commande 39), 0 à 255"
 msgstr "LED board 837-15070: power output %d (command 39), 0 to 255"
 
-#: src/hook/games/alls.cpp:1622
+#: src/hook/games/alls.cpp:1504
+#, c-format
+msgid "Carte LED 837-15070 : %s, %s, 0 éteinte à 255"
+msgstr "LED board 837-15070: %s, %s, 0 off to 255"
+
+#: src/hook/games/alls.cpp:1513
+#, c-format
+msgid "Carte LED 837-15070 : %s, 0 éteinte à 255"
+msgstr "LED board 837-15070: %s, 0 off to 255"
+
+#: src/hook/games/alls.cpp:1688
 msgid "nombre (0-999)"
 msgstr "number (0-999)"
 
-#: src/hook/games/alls.cpp:1622
+#: src/hook/games/alls.cpp:1688
 msgid "Tableau de bord (mode Cabinet) : la vitesse affichée, km/h"
 msgstr "Dashboard (Cabinet mode): the speed shown, km/h"
 
-#: src/hook/games/alls.cpp:1623 src/hook/games/alls.cpp:1624 src/hook/games/uniana.cpp:280 src/hook/games/unis.cpp:470
+#: src/hook/games/alls.cpp:1689 src/hook/games/alls.cpp:1690 src/hook/games/uniana.cpp:280 src/hook/games/unis.cpp:470
 msgid "nombre"
 msgstr "number"
 
-#: src/hook/games/alls.cpp:1623
+#: src/hook/games/alls.cpp:1689
 msgid "Tableau de bord (mode Cabinet) : le rapport affiché"
 msgstr "Dashboard (Cabinet mode): the gear shown"
 
-#: src/hook/games/alls.cpp:1624
+#: src/hook/games/alls.cpp:1690
 msgid "Tableau de bord (mode Cabinet) : le régime affiché (vide en course : 0)"
 msgstr "Dashboard (Cabinet mode): the rpm shown (none in a race: 0)"
 
-#: src/hook/games/alls.cpp:1630
+#: src/hook/games/alls.cpp:1696
 #, c-format
 msgid "Tableau de bord (mode Cabinet) : lampe %d de la barre (allumée de gauche à droite avec le régime, semble-t-il)"
 msgstr "Dashboard (Cabinet mode): lamp %d of the bar (lit from left to right with the rpm, it seems)"
 
-#: src/hook/games/alls.cpp:3161 src/hook/games/alls.cpp:3284 src/hook/games/alls.cpp:3482
+#: src/hook/games/alls.cpp:3227 src/hook/games/alls.cpp:3351 src/hook/games/alls.cpp:3549
 msgid "Lecteur de cartes Aime"
 msgstr "Aime card reader"
 
-#: src/hook/games/alls.cpp:3171
+#: src/hook/games/alls.cpp:3237
 msgid "Carte moteur du volant (838-15069)"
 msgstr "Wheel motor board (838-15069)"
 
-#: src/hook/games/alls.cpp:3174 src/hook/games/alls.cpp:3315 src/hook/games/alls.cpp:3491
+#: src/hook/games/alls.cpp:3240 src/hook/games/alls.cpp:3382 src/hook/games/alls.cpp:3558
 msgid "Carte des lampes (837-15070)"
 msgstr "Lamp board (837-15070)"
 
-#: src/hook/games/alls.cpp:3186 src/hook/games/alls.cpp:3503
+#: src/hook/games/alls.cpp:3250 src/hook/games/alls.cpp:3570
 msgid "la carte d'E/S IO4 837-15257, via amdaemon"
 msgstr "the IO4 I/O board 837-15257, through amdaemon"
 
-#: src/hook/games/alls.cpp:3305
+#: src/hook/games/alls.cpp:3372
 msgid "la carte JVS 837-14572, via amdaemon"
 msgstr "the JVS board 837-14572, through amdaemon"
 
-#: src/hook/games/alls.cpp:3479
+#: src/hook/games/alls.cpp:3546
 msgid "Afficheur du lecteur de paiement (VFD)"
 msgstr "Payment reader's display (VFD)"
 
-#: src/hook/games/alls.cpp:3494
+#: src/hook/games/alls.cpp:3561
 msgid "Tableau de bord (838-15415)"
 msgstr "Dashboard (838-15415)"
 
@@ -3137,6 +3148,9 @@ msgstr "windowsloader %s %s — game selection"
 #: src/launcher/picker.cpp:2015
 msgid "Impossible d'ouvrir la fenêtre de choix du jeu (Direct3D 11)."
 msgstr "Cannot open the game selection window (Direct3D 11)."
+
+#~ msgid "Start (semble-t-il)"
+#~ msgstr "Start (it seems)"
 
 #~ msgid "Enregistrer"
 #~ msgstr "Save"

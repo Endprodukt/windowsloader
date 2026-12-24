@@ -351,6 +351,7 @@ struct SharedInputs
     volatile LONG raw[SHARED_MAX];
     volatile LONG lamps; // the board's general outputs, command 04's first 4 bytes (byte 0 in bits 0-7)
     volatile LONG races; // Initial D Zero: the races made so far, as the game's traces say (idz_race_trace)
+    volatile LONG aimeLed; // the Aime reader's LED, as amdaemon sets it (command 81): red in bits 0-7, green, blue
 };
 
 // The game's table of inputs: SWDC's (g_inputs) or Initial D Zero's (g_idzInputs)
@@ -358,17 +359,32 @@ static WlInput *g_table;
 static int g_tableCount;
 static int g_lampBytes = 2; // the board's general outputs, 8 a byte: the IO4's 14, Initial D Zero's JVS board's 20
 
-// The 14 general outputs ("GOUT=14"), as a JVS board's: lamp n is bit 7 - n % 8 of byte n / 8.
-// In the attract mode the game lights lamp 0 and puts it out as Start is pressed: probably Start's
+// The 14 general outputs ("GOUT=14"), as a JVS board's: lamp n is bit 7 - n % 8 of byte n / 8
 #define IO4_LAMPS 14
-static const char *const g_io4LampNames[IO4_LAMPS] = {WL_N("Start (semble-t-il)")};
-// Sega World Drivers Championship's, as its OUTPUT TEST lights them one by one
+// Sega World Drivers Championship's, as its OUTPUT TEST lights them one by one; Initial D THE
+// ARCADE's test lights the same six
 static const char *const g_swdcLampNames[IO4_LAMPS] = {"START BUTTON", "VIEW CHANGE", NULL, NULL, NULL, NULL, "UP BUTTON",
                                                        "DOWN BUTTON", "LEFT BUTTON", "RIGHT BUTTON"};
 static const char *const g_swdcLampOutputs[IO4_LAMPS] = {"LampStart", "LampView1", NULL, NULL, NULL, NULL, "LampUp",
                                                          "LampDown", "LampLeft", "LampRight"};
 
 static SharedInputs *g_shared;
+static int g_aimeLedValue = -1; // brightAimeRed's number in the network outputs, -1 when not declared
+
+// The Aime reader's LED (the OUTPUT TEST's Aime LED), red, green and blue, 0-255
+static void aime_led_declare(void)
+{
+    static const char *const colour[3] = {"Red", "Green", "Blue"}, *const label[3] = {WL_N("rouge"), WL_N("vert"), WL_N("bleu")};
+    for (int c = 0; c < 3; c++)
+    {
+        char name[32], about[128];
+        snprintf(name, sizeof name, "brightAime%s", colour[c]);
+        snprintf(about, sizeof about, wl_tr("Lecteur de cartes Aime : LED, %s, 0 éteinte à 255"), wl_tr(label[c]));
+        int i = wl_outputs_declare_value(name, wl_tr("intensité (0-255)"), about);
+        if (!c)
+            g_aimeLedValue = i;
+    }
+}
 
 static SharedInputs *shared_inputs(void)
 {
@@ -395,6 +411,9 @@ static DWORD WINAPI inputs_writer(void *unused)
         unsigned lamps = (unsigned)s->lamps;
         for (int i = 0; i < g_lampBytes; i++)
             wl_outputs_gpo(i, (unsigned char)(lamps >> 8 * i)); // for BackForceFeeder ([Outputs] OUTPUTS_NETWORK)
+        if (g_aimeLedValue >= 0)
+            for (int c = 0; c < 3; c++)
+                wl_outputs_value(g_aimeLedValue + c, (unsigned)s->aimeLed >> 8 * c & 0xFF);
         Sleep(2);
     }
 }
@@ -1226,7 +1245,12 @@ static void aime_request(const unsigned char *r, int length)
         else if (cmd == 0x81) // a colour gets no answer; a real reader's LEDs take it
         {
             if (n >= 3 && length >= 8)
+            {
                 wl_nfc_led(r[5], r[6], r[7]);
+                SharedInputs *s = g_shared ? g_shared : shared_inputs();
+                if (s) // to the game's process, for the network outputs
+                    InterlockedExchange(&s->aimeLed, (LONG)(r[5] | r[6] << 8 | r[7] << 16));
+            }
         }
         else
             aime_answer(r, 0, NULL, 0);
@@ -1429,9 +1453,20 @@ static void led_answer(int cmd, const unsigned char *data, int n)
 // (index, R, G, B), 32 flashing and 33 fading ones (first, count, step, R, G, B, speed), the
 // flashing and the fading not played: their colour shown as it is set. Its OUTPUT TEST: LEFT UP
 // LED 0, LEFT CENTER 1 to 3, LEFT DOWN 4 to 6, RIGHT UP 7 and 8; RIGHT CENTER, RIGHT DOWN and the two
-// SEAT LEDs light none of these: each LED lit past the ninth is logged once, to find them
+// SEAT LEDs light none of these: each LED lit past the ninth is logged once, to find them.
+// Initial D THE ARCADE (3.21.00) sets 8 LEDs one by one, each update, with 32 (first, end, 0, R,
+// G, B, 0) and nothing else: its six lamps, a side's upper, middle and lower one (ELedDirection,
+// ELedLine), which its OUTPUT TEST names LEFT UP (LED 0), LEFT CENTER (1 and 2, always the same
+// colour), LEFT DOWN (3), RIGHT UP (5), RIGHT CENTER (6 and 7), RIGHT DOWN (8); SEAT LEFT and SEAT
+// RIGHT are the power outputs 1 and 2. They go out as these lamps: brightLeftUpRed...
 #define LED_BOARD_LEDS 32
 #define LED_SWDC_LEDS 9
+#define LED_IDAC_LAMPS 6
+static const int g_idacLampLed[LED_IDAC_LAMPS] = {0, 1, 3, 5, 6, 8};
+static const char *const g_idacLampNames[LED_IDAC_LAMPS] = {"LeftUp", "LeftCenter", "LeftDown", "RightUp", "RightCenter", "RightDown"};
+static const char *const g_idacLampLabels[LED_IDAC_LAMPS] = {"LEFT UP LED",  "LEFT CENTER LED",  "LEFT DOWN LED",
+                                                             "RIGHT UP LED", "RIGHT CENTER LED", "RIGHT DOWN LED"};
+static int g_idacLampValue = -1; // brightLeftUpRed's number in the network outputs, -1 when not declared
 static unsigned char g_ledColour[LED_BOARD_LEDS][3], g_ledFet[3];
 static int g_ledValue = -1; // led0_r's number in the network outputs, -1 when not declared
 
@@ -1457,6 +1492,29 @@ static void led_declare(void)
     }
 }
 
+// Initial D THE ARCADE's: a lamp's red, green and blue, then the two seats'
+static void idac_lamps_declare(void)
+{
+    static const char *const colour[3] = {"Red", "Green", "Blue"}, *const label[3] = {WL_N("rouge"), WL_N("vert"), WL_N("bleu")};
+    for (int lamp = 0; lamp < LED_IDAC_LAMPS; lamp++)
+        for (int c = 0; c < 3; c++)
+        {
+            char name[32], about[128];
+            snprintf(name, sizeof name, "bright%s%s", g_idacLampNames[lamp], colour[c]);
+            snprintf(about, sizeof about, wl_tr("Carte LED 837-15070 : %s, %s, 0 éteinte à 255"), g_idacLampLabels[lamp], wl_tr(label[c]));
+            int i = wl_outputs_declare_value(name, wl_tr("intensité (0-255)"), about);
+            if (!lamp && !c)
+                g_idacLampValue = i;
+        }
+    static const char *const seat[2] = {"brightSeatL", "brightSeatR"}, *const seatLabel[2] = {"SEAT LEFT LED", "SEAT RIGHT LED"};
+    for (int f = 0; f < 2; f++)
+    {
+        char about[128];
+        snprintf(about, sizeof about, wl_tr("Carte LED 837-15070 : %s, 0 éteinte à 255"), seatLabel[f]);
+        wl_outputs_declare_value(seat[f], wl_tr("intensité (0-255)"), about);
+    }
+}
+
 static void led_lamps(int cmd, const unsigned char *p, int n)
 {
     static unsigned logged;
@@ -1468,7 +1526,8 @@ static void led_lamps(int cmd, const unsigned char *p, int n)
     else if ((cmd == 0x32 || cmd == 0x33) && n >= 6)
     {
         int step = p[2] ? p[2] : 1;
-        for (int i = p[0]; i < p[0] + p[1] && i < LED_BOARD_LEDS; i += step)
+        int end = p[1] > p[0] ? p[1] : p[0] + 1; // the first LED and the one past the last (segatools' led15070.c)
+        for (int i = p[0]; i < end && i < LED_BOARD_LEDS; i += step)
             memcpy(g_ledColour[i], p + 3, 3);
     }
     else if (cmd == 0x39 && n >= 3)
@@ -1479,6 +1538,13 @@ static void led_lamps(int cmd, const unsigned char *p, int n)
             logged |= 1u << i;
             wl_log("led: LED %d lit (%d, %d, %d), not sent", i, g_ledColour[i][0], g_ledColour[i][1], g_ledColour[i][2]);
         }
+    if (cmd == 0x3C && g_idacLampValue >= 0)
+    {
+        for (int i = 0; i < LED_IDAC_LAMPS * 3; i++)
+            wl_outputs_value(g_idacLampValue + i, g_ledColour[g_idacLampLed[i / 3]][i % 3]);
+        for (int f = 0; f < 2; f++)
+            wl_outputs_value(g_idacLampValue + LED_IDAC_LAMPS * 3 + f, g_ledFet[f]);
+    }
     if (cmd == 0x3C && g_ledValue >= 0)
     {
         for (int i = 0; i < LED_SWDC_LEDS * 3; i++)
@@ -3007,7 +3073,7 @@ static void idac_log_message(const char *text)
 #if defined(_M_X64) // the game is 64 bits
     if (strstr(text, "LogIndRaceSys: StartRace:"))
         idac_ffb_race(1);
-    else if (strstr(text, "LogLoad: LoadMap: "))
+    else if (strstr(text, "LogLoad: LoadMap: ") || strstr(text, "PlayLogOnRaceExit")) // the race left: 3 s before the next map
         idac_ffb_race(0);
     else if (strstr(text, "LoadMap(/Game/IND/Levels/Boot/PL_Boot)") && wl_game_option_bool("NOTICES_FAST_START")) // loaded
         CloseHandle(CreateThread(NULL, 0, idac_notices, NULL, 0, NULL));
@@ -3180,10 +3246,11 @@ static void idac_setup(int daemon)
     wl_registry_add_key("SYSTEM\\SEGA", NULL, 0);
     wl_registry_add_key("SYSTEM\\SEGA\\SystemProperty", NULL, 0);
     wl_registry_add_key("SYSTEM\\SEGA\\SystemProperty\\static", platform, 2);
-    static const char *lampNames[IO4_LAMPS];
-    for (int i = 0; i < IO4_LAMPS; i++)
-        lampNames[i] = g_io4LampNames[i] ? wl_tr(g_io4LampNames[i]) : NULL;
-    wl_outputs_name_lamps(WL_N("la carte d'E/S IO4 837-15257, via amdaemon"), lampNames, IO4_LAMPS);
+    // The same lamps as SWDC's, as its OUTPUT TEST lights them one by one
+    wl_outputs_name_lamps(WL_N("la carte d'E/S IO4 837-15257, via amdaemon"), g_swdcLampNames, IO4_LAMPS);
+    wl_outputs_lamp_outputs(g_swdcLampOutputs, IO4_LAMPS);
+    idac_lamps_declare();
+    aime_led_declare();
     CloseHandle(CreateThread(NULL, 0, inputs_writer, NULL, 0, NULL));
     // The game and IndRun.dll: a cabinet's answers to their PC checks (IndRun.dll once the game loads it)
     HMODULE exe = GetModuleHandleW(NULL);

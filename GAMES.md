@@ -913,11 +913,20 @@ Read by amdaemon from an emulated USB HID board (837-15257 "IO4"). The shifter w
 same code), but no race start is read here: the gear is not set back to 1st. No key section of its own.
 
 **Force feedback**: computed by the game, for a Sega motor board, emulated. Its four options weigh each part.
+The pull to the centre follows the game's damper over half a second: the game moves it within a tenth.
 
 `FFB_PHYSICS` adds Initial D 8's effects (the game's plugin `IndRun.dll` holds the same car): steering, drift,
 road, engine, kerbs, impacts, each with its strength, on top of the game's own force, never lighter than it.
 Off by default. Not read in this game: the wheels' spin and a car alongside; a wall's strength follows the
-speed. Checked on 3.21.00 without a wheel (the effects' values in a race); not yet felt on one.
+speed. The game rumbles and pulls by itself with a wheel in the gutter: the gutter's added effects are
+at 25 % of Initial D 8's but for its pull, and the tyres' vibrations at a quarter. The ground is smoothed (the suspension's
+work over 0.3 s and at half, joints and landings halved, the vibration's strength eased in and out).
+A wheel in the gutter is drawn to it (some 0.25 to 0.3 with the game's own pull), a wall behind it or not.
+Without a gutter a wall or a guard rail turns the wheel away over a third of a second and holds it off; the
+game's own rumble against it (0.35) is cut to a third meanwhile. The grip lost
+(understeer, a slide, the squeal) makes the wheel lighter: the game's pull to the centre down to a fifth.
+The effects end as the race is left, not 3 s later with the next map. Checked on 3.21.00 without a wheel (the effects' values
+in a race).
 
 **Link**
 - Local: `LINK` (addresses or `AUTO`) and `CABINET`, seats 1 to 4. Each cabinet has its own card,
@@ -926,8 +935,13 @@ speed. Checked on 3.21.00 without a wheel (the effects' values in a race); not y
   and echo servers (the game's `*.sega-initiald.net` names are sent there). It brings cards and profiles.
   Without it ALL.Net and Aime are answered on the PC.
 
-**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps`. The LED board (837-15070, COM2) is answered,
-its colours are not exported.
+**Lamps and outputs**: the I/O board's 14 outputs as `RawLamps`, named from the OUTPUT TEST (3.21.00) as Initial D
+8's: `LampStart`, `LampView1` (`lamp0`, `lamp1`), `LampUp`, `LampDown`, `LampLeft`, `LampRight` (`lamp6` to `lamp9`).
+The LED board (837-15070, COM2): the six RGB lamps the game drives, a side's upper, middle and lower one, under the
+OUTPUT TEST's names, a value from 0 to 255 for each colour: `brightLeftUpRed`, `brightLeftUpGreen`, `brightLeftUpBlue`,
+then `brightLeftCenter...`, `brightLeftDown...`, `brightRightUp...`, `brightRightCenter...`, `brightRightDown...`; the seats'
+lights, `brightSeatL` and `brightSeatR` (0 to 255). The Aime reader's LED: `brightAimeRed`, `brightAimeGreen`,
+`brightAimeBlue`.
 
 **Known limits**
 - Never checked on a real cabinet, nor with a second one.
