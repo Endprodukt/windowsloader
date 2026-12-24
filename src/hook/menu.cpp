@@ -2167,7 +2167,7 @@ static void gl_neutral(GlSaved *s)
         {
             g_glx.activeTexture(GL_TEXTURE0_ + unit);
             glDisable(GL_TEXTURE_2D);
-            glDisable(GL_TEXTURE_CUBE_MAP_); // Initial D 8's races leave one on: the menu came out nearly black
+            glDisable(GL_TEXTURE_CUBE_MAP_); // left on by Initial D 8's races, it would draw the menu nearly black
             glDisable(GL_TEXTURE_3D_);
             glDisable(GL_TEXTURE_RECTANGLE_);
         }

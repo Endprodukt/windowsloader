@@ -18,7 +18,7 @@
 // [Display] WIDTH x HEIGHT is the size of both. The game itself goes on counting 768 lines, as on its
 // cabinet, and what it draws in its window is scaled to the picture: the speech bubbles of the story's
 // scenes, their "START : BATTLE" and the thin black frame around them are at places written for 1360x768,
-// and were in the middle of a larger picture.
+// and would be in the middle of a larger picture.
 //
 // In a picture wider than 16:9 the game shows more of its 3D on the sides, but its 2D is made for
 // 16:9 (1360x768 around the middle): the menus' parts waiting out of the picture show, the videos are

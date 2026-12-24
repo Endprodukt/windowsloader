@@ -287,32 +287,10 @@ To decide:
   - 8's physics force feedback (`FFB_PHYSICS`): still to tune on a real wheel, the gear changes first. Not met in a
     race, only read in the code: landings, the road's joints, the gutter's covers, a wheel dropped in the gutter,
     the slowing strips, oil, grass, leaves, the rev limiter and the turbo.
-  - 8's speedometers at 21:9 (2026-12-21): a speedometer (RACmeter_01 to _10, _prius, one animation each) is
-    now moved as a whole, by where all its pieces are; the other animations (RAChud_cmn, _mode draw both sides
-    in one) stay piece by piece. All ten checked at 3440x1440 against 16:9 (1, 3-6, 8, 9 at the right edge; 2,
-    7, 10 in the middle); _prius not seen. To see another meter than the card's, its number has to be set
-    where it is read (0x4b0df9, [esi+0x90] = n-1 before the read): the race reads it in some 19 places, so
-    patching only the read gives a mix (meter 8's pictures at another meter's places), and the menu's setter
-    (0x4afcfb) is not used in a race.
-  - 8's renderer.ini (2026-12-21, tried at 3440x1440): the game reads only Width, Height, ColorFormat (RGB565,
-    RGBA8, RGBA4, RGB5A1; RGBA8 is the best), DepthBits, StencilBits and [SHADER_CONFIG] ENABLE_CUBE_SPECULAR,
-    ENABLE_VOLATILE_TEXTURE: MultiSample is in the file but never read. [FRAME_BUFFER_MAIN] is replaced by
-    windowsloader's size. CAR_SPECULAR 1024x512 and CUBE 256 make the car's reflections sharper; SHADOW is the
-    trees' and the car's shadow map (at 128 they are blocks), 2048 changes little (the blocks are the leaves'
-    texture), 4096 loses the car's shadow on the road. Shadow 2048, car 1024x512, cube 256, road 512, glare
-    1720x720, reduced 480x384 showed no fault. The user's game folder has renderer_preset_original.ini and
-    renderer_preset_hq.ini.
-  - 8's force feedback (2026-12-21, the user: more damping by the car's state, the grounds too strong): the
-    damper is heavy standing, still heavy to 55 km/h, then rises a little with the speed, lighter in a slide,
-    understeer, on loose or oily ground and over a crest; fast it is never below the earlier one (0.10 at
-    180 km/h). The ground's effects (grain, grass, leaves, gutter, slowing strips) are some 40 % weaker. Built,
-    not yet felt on the wheel.
-  - 8's sound volumes (2026-12-21, initiald8sound.cpp, `SOUND_MUSIC`, `SOUND_ENGINE`, `SOUND_EFFECTS`): XACT 3.3,
-    all its sounds in the category Default, the game never sets a category's volume. Each bank's sounds moved as it
-    is made (IniD8's by cue name, the engine banks whole), its CRC-16/X25 from byte 18 made again (XACT refuses
-    the bank otherwise, 0x8AC70007); the engines in Global, the others' volumes over it. Measured at the output
-    (WASAPI loopback) in a race. Not checked: by ear, the story's scenes, the in-store battle; which story sounds
-    are music (g_storySounds is by name and length).
+  - 8's speedometers at 21:9: the ten numbered ones checked at 3440x1440, not RACmeter_prius.
+  - 8's force feedback: the damper by the car's state and the grounds some 40 % weaker, to feel on a wheel.
+  - 8's sound volumes (`SOUND_*`): measured at the output in a race; not checked by ear, in the story's scenes
+    (which sounds are music there: g_storySounds, by name and length) and in the in-store battle.
   - To look at: a crash of 8 itself is described elsewhere (its texture class' global +0x1063830 cleared by any
     descriptor's destructor, +0x754B70, then read at +0x754856); not seen here, no guard.
   - To do: the card's copy (cardrw.cpp, local_write) is written in place: a stop in the middle loses it.
@@ -323,47 +301,22 @@ To decide:
   - Not checked: 1.31's in-store battle.
 - **Initial D THE ARCADE**
   - Not checked: on a cabinet, and linked.
-  - Wide screen (2026-12-23, idacdisplay.cpp): checked on 3.21.00 at 3440x1440, borderless and in a window, as a
-    guest in story race 1 (menus, attract, loading, the story's film and the results at 16:9; the race wide, the
-    car as large as at 16:9). Not checked: the other modes (time attack, battles, the online ones), a race
-    started again, the bunta challenge, the driver's view's instruments, exclusive full screen, Season 5 and
-    the older versions. The race's cameras (BP_CarInRace's three) are widened once at its start: a camera the
-    game makes later in a race would keep 16:9's angle. The race ends at "AppLibrary: RaceFinish" (the goal's
-    logo through): the story's next film plays on the course's map and came left-aligned in the wide picture.
-    Seen as a guest with a race lost on time; a race won with a card (the film after it) not seen here.
-  - Start (2026-12-23): 3.21.00 checked, to the attract mode in 43 s with Artemis, 24 s with `WHEEL_FAST_START` (ALL.Net auth, Alive/Get,
-    GetConfigData and Bookkeep answered as before) and 53 s without a server (the game's own 30 s wait for
-    it). Season 5 only read: the wheel's timetable and amdaemon's two waits are found in its files. The other
-    ALLS games' amdaemon has the same 20 s wait (found in House of the Dead Scarlet Dawn's and Initial D Zero's): not shortened there.
-    `NOTICES_FAST_START`: the two Delay constants are found in the Blueprints' scripts on the heap (about
-    0.5 s, 2 GB read once the boot map is loaded) and changed there; 3.21.00 only, Season 5 not looked at.
-    About one start in five, when the game is started again and again within seconds, the picture comes
-    every 4 s from its 8th frame on (Present waits 4 s; Unreal: "Timed out while waiting for GPU to catch
-    up"). Seen with and without the two fast start options and with and without the stretched swap chain;
-    not seen in a start from the launcher. Cause not known.
-  - Window mode: the swap chain asked without scaling (DXGI_SCALING_NONE) is now stretched to the picture's
-    window (d3d11hook.cpp, every game that makes its swap chain with CreateSwapChainForHwnd): checked with
-    this game only.
-  - Physics force feedback (2026-12-23, `FFB_PHYSICS`, initiald8ffb.cpp): Initial D 8's effects from IndRun.dll's
-    cMoriCar. Checked on 3.21.00 without a wheel (the values in a race: weight, damper, slide, gutter, walls,
-    gears); Season 5's IndRun.dll only read (the same code is found in it). Not yet felt on a wheel, so not
-    tuned: the game's board asks a strong damper and pull to the centre of its own, the effects are added to
-    them. Not read: each wheel's speed and the revs before the start (no wheelspin effect), the car touched
-    and the corners' blows (no car alongside; a wall's strength from the speed, its side from the game's
-    event). `BODY_UNDERSTEER` (+0xa98) and the squeal (+0x128) were picked by how they move with the steering,
-    not from the code. Felt on a wheel: it rattled in corners and the gutter was far too strong; since then the
-    board's pull to the centre is smoothed (servoboard.cpp) and the gutter's effects lightened; then, in
-    THE ARCADE only (Initial D 8 is left as it was), the tyres' vibrations in a corner (squeal, brake judder) were cut to a quarter, the gutter's knocks spaced
-    by half a second (a wheel along its edge knocked every 33 ms) and its effects set to 25 %, the grip lost
-    lightens the game's pull to the centre, and the effects end with the race (a knock and the engine's
-    shake played for 3 s after it). Felt again: the ground edgy "as a cart's", walls a rattle instead of
-    a turn away: the ground smoothed, a wall or a rail now turns the wheel away (side known as left or
-    right only) and the game's rumble against it is cut to a third.
-    Measured without a wheel only: to feel again. The game's own rumble at a rail or in the gutter is 0.33
-    to 0.35 of the full vibration (`FFB_RUMBLE`), not ours: it comes with the rail's event or up to 0.7 s
-    after it, and with a wheel over the gutter's edge alone it stays at full. The game's torque pulls
-    towards the gutter (0.06 to 0.12); ours adds up to 0.16 to it (`FFB_PHYSICS_ROAD`), and a wheel hanging in
-    the gutter is not turned away from the wall behind it. A wall without a gutter was not met in a test run.
+  - Wide screen (idacdisplay.cpp): checked on 3.21.00 as a guest in story race 1, borderless and in a window. Not
+    checked: the other modes, a race started again, the driver's view's instruments, exclusive full screen,
+    Season 5 and the older versions.
+  - Start: checked on 3.21.00 only. Season 5: the wheel's timetable and amdaemon's waits are found in its files,
+    not run; `NOTICES_FAST_START` not looked at there.
+  - When started again and again within seconds, about one start in five shows a picture every 4 s only (Unreal:
+    "Timed out while waiting for GPU to catch up"), with and without the fast start options; not seen from
+    the launcher. Cause not known.
+  - Window mode: a swap chain made with DXGI_SCALING_NONE is stretched to the picture's window (d3d11hook.cpp,
+    every game): checked with this game only.
+  - Physics force feedback (`FFB_PHYSICS`): tuned on one wheel, the last changes (the ground smoothed, the pull to
+    the gutter, the turn away from a wall) measured without it only. A wall without a gutter before it was
+    not met in a test. Not read: each wheel's speed (no wheelspin), a car alongside, a blow's strength.
+    `BODY_UNDERSTEER` (+0xa98) and the squeal (+0x128) were picked by how they move, not from the code. The
+    game's own rumble in the gutter is 0.35, 0.95 for half a second now and then: `FFB_RUMBLE`. Season 5's
+    IndRun.dll: the same code found, not run.
 - **Sega World Drivers Championship**
   - Not done: the OUTPUT TEST's RIGHT CENTER, RIGHT DOWN, SEAT LEFT and SEAT RIGHT LEDs, which light none of the
     nine LEDs sent (the log says which LED past them is lit).

@@ -11,10 +11,8 @@
 // Code taken from MAME, linuxloader, sm2-emu, Flycast or segatools stays under the license of
 // its own project; such code is marked with its origin.
 // The physics force feedback of Initial D Arcade Stage 8 (initiald8ffb.h), after rawthrills_ffb.cpp's.
-// The game's own force (+0x6dd969 to +0x6de11d, sent to the servoboard) is a centring by the wheel's
-// angle, moved to the counter-steer in a drift, a push from a wheel on a wall and a sine for the ground
-// under the car: it is kept as it is. Added to it, from the player's car (cMoriCar), each time the game
-// has moved it (60 times a second):
+// The game's own force tells little of the car: it is kept (FFB_PHYSICS_GAME), and these are added from the
+// player's car (cMoriCar), each time the game has moved it:
 // - the steering's weight: a spring growing with the speed, the cornering and the brakes, lighter over a
 //   crest and once the front tyres slide (understeer); a damper by the car's state (heavy standing and at
 //   parking speed, lighter in a slide, on loose ground and over a crest);
@@ -458,8 +456,7 @@ static void take(const Reading *r)
     }
     memcpy(s.ahead, ahead, sizeof s.ahead);
 
-    // Walls and guard rails: each corner's blow. The wheel pushed as the game's own force pushes it: away
-    // from a front corner's, towards a rear one's. A blow when it was touching nothing, or a harder one
+    // Walls and guard rails: each corner's blow. A blow when it was touching nothing, or a harder one
     // than the last; otherwise leaned on or scraped along
     float blow = 0, side = 0;
     static const float sides[4] = {-1, 1, 0.45f, -0.45f};
@@ -502,7 +499,7 @@ static void take(const Reading *r)
     s.contact *= powf(0.80f, (float)passed);
 
     // A car: thrown back by it, the wheel pushed the way the car is thrown. The push grows over the first
-    // updates (0.03 measured shoulder to shoulder), kept up as long as the cars lean on each other
+    // updates (about 0.03 shoulder to shoulder), kept up as long as the cars lean on each other
     float shoulder = 0;
     if (p && r->touched)
     {
@@ -900,7 +897,7 @@ static void effects(DWORD now, Out *out) // under g_lock
     out->loss *= fx.live;
     out->lean *= fx.live;
 
-    // The clamps let a value that is not a number through to the wheel: none of the effects then, all started anew
+    // A value that is not a number passes the clamps, would reach the wheel and stay in the smoothed values
     const float sent[] = {out->constant, out->spring, out->springCentre, out->springSaturation, out->damper, out->sine};
     if (!all_finite(sent, sizeof sent / sizeof sent[0]))
     {
@@ -982,7 +979,7 @@ static DWORD WINAPI id8_ffb_thread(void *)
 #endif
         o.damper = clampf(o.damper + (float)game.damper * own, 0.0f, 1.0f);
         // The game's spring: Initial D 8's outside a race (none of its races sends one), THE ARCADE's board's
-        // pull to the centre all along, kept under the effects' own: never lighter than the game alone
+        // pull to the centre all along, kept under the effects' own, lighter as the grip is lost
         if (game.spring != 0)
         {
             const float theirs = clampf((float)game.spring * own, 0.0f, 1.0f) * (1.0f - 0.8f * o.loss);

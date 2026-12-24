@@ -686,13 +686,11 @@ static int to_server(const sockaddr *a, int len, sockaddr_in *to, const char *ho
 
 // Initial D 6, 7 and 8: the server list's addresses (UserDB, Match, Event, Ping, Echo, given by
 // "get Server List" on :51783) are taken as the server writes them. ArcServer behind a public name
-// writes its public address (82.65.210.73): a player on the shop's network then goes out and back in
+// writes its public address (203.0.113.1, say): a player on the shop's network then goes out and back in
 // by the router, which most routers refuse (no NAT loopback): "DB Server Checked : NG", the card's
-// createServerData lost, 5112. On the network module's ports (TCP 51783, 51784, 51882; UDP 51457,
-// 51353, 51354) any IPv4 address other than TITLE_HOST's, private or public, is sent to TITLE_HOST.
-// Left as they are: 0.0.0.0 (allnet_connect's own rule), 127.x (this PC's servers), the cabinet's
-// network (the gateway's /24, 192.168.1.x by default), the shop's broadcast network 192.168.37.x
-// and the other cabinets of LINK (wl_link_pc_of). to is filled and 1 returned when it is sent there
+// createServerData lost, 5112. So the network module's ports lead to TITLE_HOST, whatever the address;
+// but for 0.0.0.0 (allnet_connect's own rule), this PC's own servers (127.x), the cabinet's network, the
+// shop's broadcasts (192.168.37.x) and the other cabinets of LINK, which are not the server
 static volatile LONG g_listAddr; // the server list's address last sent to TITLE_HOST (network order)
 
 static int module_port(unsigned short port) // network order
@@ -718,7 +716,8 @@ int wl_allnet_module_server(const sockaddr *a, int len, sockaddr_in *to)
     if (!id_game())
         return 0;
     const sockaddr_in *in = (const sockaddr_in *)a;
-    if (!module_port(in->sin_port))
+    unsigned short port = wl_system_mapped_port(in->sin_port); // Initial D 6's and 7's ports: Initial D 8's
+    if (!module_port(port))
         return 0;
     unsigned long titleIp = wl_allnet_artemis_ip();
     unsigned long ip = in->sin_addr.s_addr; // network order
@@ -727,20 +726,22 @@ int wl_allnet_module_server(const sockaddr *a, int len, sockaddr_in *to)
         return 0;
     if (b[0] == 192 && b[1] == 168 && b[2] == 37)
         return 0;
-    unsigned long gw = inet_addr(g_router[0] ? g_router : "192.168.1.1");
-    if (gw != INADDR_NONE && (ip & htonl(0xFFFFFF00u)) == (gw & htonl(0xFFFFFF00u)))
+    struct in_addr gw;
+    if (inet_pton(AF_INET, g_router[0] ? g_router : "192.168.1.1", &gw) == 1 &&
+        (ip & htonl(0xFFFFFF00u)) == (gw.s_addr & htonl(0xFFFFFF00u)))
         return 0;
     if (wl_link_count() && wl_link_pc_of(wl_link_to_real(ip)))
         return 0;
     *to = *in;
+    to->sin_port = port;
     to->sin_addr.s_addr = titleIp;
     InterlockedExchange(&g_listAddr, (LONG)ip);
     static volatile LONG told;
     if (InterlockedIncrement(&told) <= 8)
     {
         const unsigned char *t = (const unsigned char *)&titleIp;
-        wl_log("allnet: %u.%u.%u.%u:%u (the server list's address) -> %u.%u.%u.%u, TITLE_HOST", b[0], b[1], b[2], b[3],
-               ntohs(in->sin_port), t[0], t[1], t[2], t[3]);
+        wl_log("allnet: %u.%u.%u.%u:%u (the server list's address) -> %u.%u.%u.%u:%u, TITLE_HOST", b[0], b[1], b[2], b[3],
+               ntohs(in->sin_port), t[0], t[1], t[2], t[3], ntohs(port));
     }
     return 1;
 }
@@ -871,6 +872,24 @@ static void form_field(const char *form, const char *key, char *out, size_t size
         }
 }
 
+// A field's value replaced in a form of len bytes, in a buffer of room: its new length
+static int form_set_field(char *form, int len, int room, const char *key, const char *value)
+{
+    size_t k = strlen(key);
+    for (char *p = form; p && *p; p = strchr(p, '&') ? strchr(p, '&') + 1 : NULL)
+        if (!strncmp(p, key, k) && p[k] == '=')
+        {
+            char *v = p + k + 1;
+            int old = (int)strcspn(v, "&\r\n"), now = (int)strlen(value);
+            if (len - old + now >= room)
+                return len;
+            memmove(v + now, v + old, (size_t)(len - (v + old - form)) + 1);
+            memcpy(v, value, (size_t)now);
+            return len - old + now;
+        }
+    return len;
+}
+
 static void send_all(SOCKET c, const char *data, int n)
 {
     while (n > 0)
@@ -920,6 +939,10 @@ static void allnet_servlet(SOCKET c, const char *what, const char *body, int n, 
     form[len] = 0;
     char serial[32], token[32], gameId[16];
     form_field((char *)form, "serial", serial, sizeof serial);
+    // KEYCHIP (game.h): the server may refuse any other serial. The local answers give the game back the one
+    // it sent
+    if (const char *keychip = wl_keychip_short())
+        len = form_set_field((char *)form, len, sizeof form, "serial", keychip);
     form_field((char *)form, "token", token, sizeof token);
     form_field((char *)form, "game_id", gameId, sizeof gameId);
     wl_log("allnet: %s: %s", what, (char *)form);
@@ -1658,6 +1681,12 @@ static DWORD WINAPI aime_connection(void *arg)
         {
             wl_log("allnet: aime: body decrypt failed (len=%d cmd=%02x)", length, q[4] | q[5] << 8);
             break;
+        }
+        // KEYCHIP (game.h): the header's keychip (11 characters and a 0) the server is told
+        if (const char *keychip = wl_keychip_short())
+        {
+            memset(q + 20, 0, 12);
+            memcpy(q + 20, keychip, 11);
         }
         static volatile LONG logged;
         if (InterlockedIncrement(&logged) <= 40)

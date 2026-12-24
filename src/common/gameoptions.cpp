@@ -494,7 +494,12 @@ static const char g_id8LinkHelp[] =
 static const char g_id8CabinetHelp[] =
     WL_N("Sa place dans LINK ; 0 : trouvée par l'adresse du PC dans LINK. Les bornes 1 et 2 sont réglées seules en "
          "paire A, sièges 1 et 2 (sur une sauvegarde neuve, au deuxième lancement). Pris au prochain lancement.");
-// Initial D 6, 7 and 8 the same: their server and their card, then their link
+static const char g_idWheelLabel[] = WL_N("Démarrage rapide du volant");
+static const char g_idWheelHelp[] =
+    WL_N("Coché : le démarrage du volant, fait pour le moteur d'une vraie borne, est raccourci avec la carte du volant émulée. "
+         "Décoché : la séquence d'origine, à garder quand la carte émulée commande un vrai moteur. "
+         "Pris au prochain lancement.");
+// Initial D 6, 7 and 8 the same: their server, their card and their wheel
 #define ID_COMMON_OPTIONS                                                                                          \
     {"TITLE_SERVER", g_id8ServerLabel, g_id8ServerHelp, WL_OPTION_CHOICE, g_id8Servers, 0, 0, "ARTEMIS", 1, NULL}, \
     {"TITLE_HOST", g_id8HostLabel, g_id8HostHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},                        \
@@ -502,7 +507,8 @@ static const char g_id8CabinetHelp[] =
     {"AIME_ACCESS_CODE", g_id8AimeLabel, g_id8AimeHelp, WL_OPTION_TEXT, NULL, 0, 0, "", 1, NULL},                  \
     WL_CARD_READER_OPTIONS,                                                                                        \
     {"FREE_PLAY", g_id8FreePlayLabel, g_id8FreePlayHelp, WL_OPTION_BOOL, NULL, 0, 0, "true", 1, NULL},             \
-    WL_SERVOBOARD_OPTIONS("100")
+    WL_SERVOBOARD_OPTIONS("100"), \
+    {"WHEEL_FAST_START", g_idWheelLabel, g_idWheelHelp, WL_OPTION_BOOL, NULL, 0, 0, "false", 1, NULL}
 
 static const WlGameOption g_id67Options[] = {
     ID_COMMON_OPTIONS,
@@ -510,6 +516,11 @@ static const WlGameOption g_id67Options[] = {
 };
 
 static const WlGameOption g_id8Options[] = {
+    {"FREE_PLAY_DCOIN", WL_N("D coin et tampons en jeu gratuit"),
+     WL_N("Initial D 8 Infinity seulement, sans effet sur Initial D 6 et 7. Coché : en jeu gratuit, le jeu garde l'achat de D coin (Factory, réglages de la voiture : l'offre est donnée sans "
+          "crédit) et la carte à tampons, que le jeu d'origine retire en jeu gratuit. Décoché : le jeu tel quel. Pris au prochain "
+          "lancement."),
+     WL_OPTION_BOOL, NULL, 0, 0, "false", 1, NULL},
     ID_COMMON_OPTIONS,
     // initiald8ffb.cpp's physics force feedback, as g_rtcardOptions'
     {"FFB_PHYSICS", WL_N("Retour de force physique"),
