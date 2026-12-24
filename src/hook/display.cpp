@@ -890,10 +890,10 @@ static void screen_resolution(int full)
     }
 }
 
-// Whether the window that covers the screen is topmost now: while the game starts and with KEEP_FRONT,
-// always; else as long as the game has the front (or Windows' screen capture took it). The player gone
-// to another program (Alt+Tab), it is given up: that program's window would stay under the game's, the
-// keys gone to a window nobody sees (place_step, display_wndproc)
+// A topmost full screen window hides the program the player goes to (Alt+Tab): its keys would go to a
+// window nobody sees. So it is topmost only while the game has the front, but at the start, when the
+// front end may still come up over it, and with KEEP_FRONT, a cabinet's. Windows' screen capture takes the
+// front to copy the game's picture: the picture must stay there
 static ULONGLONG g_focusUntil, g_focusNext;
 static int focus_is_ours(void);
 static int capture_tool(HWND fg);
@@ -1007,10 +1007,8 @@ static void apply_mode(void)
     RECT wr;
     GetWindowRect(g_wnd, &wr);
     DWORD curStyle = (DWORD)GetWindowLongW(g_wnd, GWL_STYLE);
-    // Topmost only by SetWindowPos (the style's bit alone does not move the window): a window already
-    // shown kept its place under the others, which then came over the full screen when they took the
-    // focus (Initial D 8: a chat program, a browser, a console; its picture still on the screen, the driver
-    // showing it unscathed, the keys gone to them)
+    // The style's bit alone does not move a window already shown, only SetWindowPos does: a window of the
+    // right size but in the wrong place among the others is not finished with
     int topmost = (GetWindowLongW(g_wnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
     int already = !iconic && IsWindowVisible(g_wnd) && curStyle == style && wr.left == x && wr.top == y && wr.right == x + w &&
                   wr.bottom == y + h && topmost == top;
@@ -1171,9 +1169,10 @@ static int capture_tool(HWND fg)
     return is;
 }
 
-// Without KEEP_FRONT, past the start: the full screen window's place when the game loses the front (no
-// longer topmost, under the window that took it, which Windows may have raised before that) and when it
-// has it again (topmost). On the window's own thread
+// The full screen window's place as the game loses the front or has it again (topmost_wanted). Under the
+// window that took the front, not only out of the topmost ones: Windows may have raised that window
+// before, and the game's would land over it. On the window's own thread: SetWindowPos from another one
+// would wait for it
 static void place_window(HWND wnd)
 {
     if (wnd != g_wnd || !g_keepWindow || g_keepFront || GetTickCount64() < g_focusUntil || !IsWindowVisible(wnd) || IsIconic(wnd))
@@ -1327,10 +1326,10 @@ static void focus_start(void)
     g_focusNext = 0;
 }
 
-// Each frame: every half second, the window put back in front if another one took it: at the start;
-// with KEEP_FRONT, for the whole game, at once when that window is one the player cannot see
-// (front_hidden), else once it has kept the front 3 seconds. Without KEEP_FRONT, past the start, the
-// player's own switch to another program (Alt+Tab) is left alone
+// Another program's window may take the front as the game starts, or at any time on a cabinet
+// (KEEP_FRONT), where nobody can click the game's: put back in front. Past the start, a window that can be
+// seen is left 3 seconds first (a message to read). Without KEEP_FRONT, past the start, the player's
+// own switch to another program (Alt+Tab) is left alone
 static ULONGLONG g_placeNext; // place_window's next look, once the start is past (0: not yet, or agent mode)
 
 static void focus_step(void)

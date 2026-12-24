@@ -87,7 +87,7 @@ void wl_game_settings(void);
 const char *wl_keychip_short(void);
 const char *wl_keychip_long(void);
 void wl_keychip_settings(void); // read with the settings, before the game's module reads its own
-void wl_keychip_start(void);    // told to the server, for the games that carry another serial
+void wl_keychip_start(void);    // told to the server, for every game with one set
 
 // A game's own options (gameoptions.h, their tables gameoptions.cpp's); --set Game.KEY=VALUE for
 // the game launched. The menu's "Options du jeu" page lists them; "Sauvegarder" and "Sauvegarder

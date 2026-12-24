@@ -997,7 +997,6 @@ static void WINAPI pico_Sleep(DWORD ms)
     opico_Sleep(ms >= 50 && ms <= 1000 ? ms / 10 : ms);
 }
 
-// The settings read (wl_game_settings): the card Insert puts in, or a guest's play
 static void cardrw_settings(void)
 {
     char code[24];
@@ -1059,8 +1058,8 @@ int wl_game_cardrw(const wchar_t *exePath, const char **name, const char **title
             wl_log("card unit: picodaemon's waits between the unit's answers cut to a tenth");
         CloseHandle(CreateThread(NULL, 0, key_thread, NULL, 0, NULL));
         CloseHandle(CreateThread(NULL, 0, autosave_thread, NULL, 0, NULL));
-        // The game is recognized before the settings file is known (dllmain.cpp): the access code
-        // read here was always "", a guest told even with AIME_ACCESS_CODE set. Told once it is read
+        // The game is recognized before the settings file is known (dllmain.cpp): the access code cannot
+        // be read here
         wl_game_on_settings(cardrw_settings);
     }
     else

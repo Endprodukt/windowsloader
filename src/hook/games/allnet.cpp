@@ -688,12 +688,9 @@ static int to_server(const sockaddr *a, int len, sockaddr_in *to, const char *ho
 // "get Server List" on :51783) are taken as the server writes them. ArcServer behind a public name
 // writes its public address (203.0.113.1, say): a player on the shop's network then goes out and back in
 // by the router, which most routers refuse (no NAT loopback): "DB Server Checked : NG", the card's
-// createServerData lost, 5112. On the network module's ports (TCP 51783, 51784, 51882; UDP 51457,
-// 51353, 51354; Initial D 6's and 7's own ports taken to them first, wl_system_port_map) any IPv4
-// address other than TITLE_HOST's, private or public, is sent to TITLE_HOST.
-// Left as they are: 0.0.0.0 (allnet_connect's own rule), 127.x (this PC's servers), the cabinet's
-// network (the gateway's /24, 192.168.1.x by default), the shop's broadcast network 192.168.37.x
-// and the other cabinets of LINK (wl_link_pc_of). to is filled and 1 returned when it is sent there
+// createServerData lost, 5112. So the network module's ports lead to TITLE_HOST, whatever the address;
+// but for 0.0.0.0 (allnet_connect's own rule), this PC's own servers (127.x), the cabinet's network, the
+// shop's broadcasts (192.168.37.x) and the other cabinets of LINK, which are not the server
 static volatile LONG g_listAddr; // the server list's address last sent to TITLE_HOST (network order)
 
 static int module_port(unsigned short port) // network order
@@ -875,7 +872,7 @@ static void form_field(const char *form, const char *key, char *out, size_t size
         }
 }
 
-// A field's value replaced in a form of len bytes (room with its 0): its new length
+// A field's value replaced in a form of len bytes, in a buffer of room: its new length
 static int form_set_field(char *form, int len, int room, const char *key, const char *value)
 {
     size_t k = strlen(key);
@@ -942,8 +939,8 @@ static void allnet_servlet(SOCKET c, const char *what, const char *body, int n, 
     form[len] = 0;
     char serial[32], token[32], gameId[16];
     form_field((char *)form, "serial", serial, sizeof serial);
-    // KEYCHIP (game.h): the serial the server is sent (its 11 characters), whatever keychip the game
-    // has; the local answers keep the game's
+    // KEYCHIP (game.h): the server may refuse any other serial. The local answers give the game back the one
+    // it sent
     if (const char *keychip = wl_keychip_short())
         len = form_set_field((char *)form, len, sizeof form, "serial", keychip);
     form_field((char *)form, "token", token, sizeof token);

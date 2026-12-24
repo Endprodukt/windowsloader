@@ -1,15 +1,29 @@
+// windowsloader - runs Windows arcade games with emulated cabinet hardware
+// Copyright (C) 2026 Benjamin Maurin - njz3
+// License: GNU General Public License version 3 (GPL v3)
+//
+// This program is free software: you can redistribute it and/or modify it under the terms of
+// the GNU General Public License version 3 as published by the Free Software Foundation.
+// It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+// the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE
+// file for the full text. The author reserves the right to change the license of this code.
+//
+// Code taken from MAME, linuxloader, sm2-emu, Flycast or segatools stays under the license of
+// its own project; such code is marked with its origin.
+
 // KEYCHIP (game.h): the cabinet's ALL.Net keychip, the one its online server gave it.
 //
-// The games that ask windowsloader for their keychip are given it: ALLS and Nu (the registry amdaemon
-// reads), RingEdge (PCP), with ALL.Net's PowerOn serial and Aime's header (allnet.cpp).
-// The others carry a serial of their own: Mario Kart DX's and Wangan Midnight's come from their key,
-// checked by the game; the Raw Thrills games and Battle Gear 4 have none. So windowsloader also tells it
-// to the server itself: one that refuses the keychips it does not know takes the PC's address in with it.
+// The made-up keychip is the same on every PC: a server cannot tell two cabinets apart by it, and may
+// refuse it. ALLS, Nu and RingEdge games ask windowsloader for theirs and present this one themselves
+// (alls.cpp, ringedge.cpp, allnet.cpp). Mario Kart DX and Wangan Midnight check that their serial comes
+// from their key, the Raw Thrills games and Battle Gear 4 have none: only windowsloader can tell the
+// server which cabinet they run on, so that the server lets this PC's address in.
 //   POST /sys/servlet/Keychip, "keychip=A69E01K0427&game=mkdx"
 //   200: taken, or with the text UNKNOWN, not one the server gave but let in; 403: refused; 404: a server
-//   without it, not asked again.
-// Every 5 minutes, for a line whose address changes. Only to the server the user named in the game's
-// options: without one, KEYCHIP does nothing and nothing is sent.
+//   without that page.
+// Told again every 5 minutes: a home line's address may change. Never sent without a server set by the
+// user: a keychip is what the server knows the cabinet by.
+
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
@@ -85,7 +99,7 @@ void wl_keychip_settings(void)
     }
     if (!v[0])
         return;
-    // Its letters and digits, in capitals, the dashes and spaces dropped
+    // Servers show it with or without its dash, and it is copied by hand
     int n = 0, bad = 0;
     for (const char *c = v; *c; c++)
     {
@@ -107,15 +121,18 @@ void wl_keychip_settings(void)
     }
     if (!server_find())
     {
-        wl_log("keychip: [%s] KEYCHIP not used: this game has no online server set", where);
+        // A game's companion (Initial D 6, 7 and 8's picodaemon) may have a section of its own, without the
+        // game's server: said there, "not used" would be read as the game's
+        if (!wl_game_companion_of())
+            wl_log("keychip: [%s] KEYCHIP not used: this game has no online server set", where);
         return;
     }
     while (n < 15)
-        id[n++] = '0'; // the 4 last, not in the 11
+        id[n++] = '0'; // the servers show 11 characters only, the games want the 4 last too
     snprintf(g_short, sizeof g_short, "%.11s", id);
     snprintf(g_long, sizeof g_long, "%.4s-%.11s", id, id + 4);
     wl_log("keychip: [%s] KEYCHIP %s (%s)", where, g_short, g_long);
-    // ALLS and Nu: the keychip amdaemon reads (alls.cpp's system_property, made before the settings)
+    // ALLS and Nu: amdaemon reads it there, and alls.cpp made that key before the settings were known
     if (wl_registry_set_value("SYSTEM\\SEGA\\SystemProperty\\keychip", "keychipId", REG_BINARY, g_long, 16))
         wl_log("keychip: the registry's keychipId is %s", g_long);
 }
@@ -132,7 +149,7 @@ static int keychip_send(void)
                      g_host, length, body);
     if (length < 0 || length >= (int)sizeof body || n < 0 || n >= (int)sizeof request)
         return 0;
-    wl_busy_enter(); // out of windowsloader's own network rules
+    wl_busy_enter(); // windowsloader's network rules are the game's: they would send this elsewhere
     struct addrinfo hints = {0}, *ai = NULL;
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
