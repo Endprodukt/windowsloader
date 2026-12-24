@@ -655,6 +655,7 @@ its end. The player's card was checked on a PC.
 | `FREE_PLAY_DCOIN` | true, false (false) | 8 Infinity only: in free play, the D coin purchase (Factory, car settings: the offer given without a credit) and the stamp card kept; the original game removes them in free play |
 | `FFB_FULL` | true, false (true) | Board at full strength: the game's maximum force and gain are left out |
 | `FFB_GAIN` | 0 to 400 % (100), 0 or AUTO: automatic | This game's torque and vibration. Automatic: the reduction the game asks is made up for |
+| `WHEEL_FAST_START` | true, false (false) | A shorter start of the wheel with the emulated board; keep false when the emulated board drives a real motor |
 | `LINK` | empty, addresses, `AUTO` (empty) | The PCs of the in-store battle, cabinet 1 first |
 | `CABINET` | 0 to 8 (0) | Number in the link, the seat for 1 and 2; 0: from the PC's address |
 
@@ -689,6 +690,11 @@ keyboard is hidden: each control reaches them once, through the JVS board. No ke
 
 **Force feedback**: computed by the game, for a Sega servoboard, emulated. `FFB_FULL` and `FFB_GAIN` set its
 strength.
+
+**Start**: shortened for the three games: ALL.Net's first report no longer waits up to 60 s, nor the game 3 s
+after each display mode change in windowed mode. `WHEEL_FAST_START` shortens it further; false by default,
+as the emulated board may drive a real motor. Without a server 8 Infinity waits for one: about 2 minutes, over 4
+when a server is set but does not answer.
 
 **Link**
 - Local, the in-store battle: two seats, cabinets 1 and 2 of `LINK`. windowsloader writes pair A, seats 1 and

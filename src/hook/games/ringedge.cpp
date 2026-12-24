@@ -33,6 +33,7 @@
 #include <wchar.h>
 
 #include "servoboard.h"
+#include "settings.h"
 #include "ffb.h"
 #include "filecrc.h"
 #include "game.h"
@@ -3111,6 +3112,60 @@ static void id_no_close_time(void)
     wl_log("%s: the close time's countdown not found: the game may still close and reboot", A->tag);
 }
 
+#ifndef _WIN64
+// The wheel's start sequence (Initial D 8 +0x37CB50, 7 +0x336F80, 6 +0x3188B0) leaves a real motor the
+// time to move; the emulated board needs none. Faster only with WHEEL_FAST_START: the emulated
+// board's output may drive a real motor, and a real board ([Emulation] EMULATE_DRIVEBOARD = false) has one
+#define ID_WHEEL_START_SPEED 8
+typedef char(__fastcall *IdWheelStart)(void *self, void *edx, int elapsed);
+static IdWheelStart oIdWheelStart;
+static char __fastcall id_wheel_start(void *self, void *edx, int elapsed)
+{
+    static int speed; // the settings are read once the game runs
+    if (!speed)
+    {
+        int fast = wl_game_option_bool("WHEEL_FAST_START"), emulated = wl_settings_get_bool("Emulation", "EMULATE_DRIVEBOARD", 1);
+        speed = fast && emulated ? ID_WHEEL_START_SPEED : 1;
+        wl_log("%s: the servoboard's start timetable %s", A->tag,
+               speed > 1 ? "shortened (WHEEL_FAST_START)"
+                         : (fast ? "kept: a real board (EMULATE_DRIVEBOARD false)" : "kept (WHEEL_FAST_START false)"));
+    }
+    return oIdWheelStart(self, edx, elapsed > 0 ? elapsed * speed : elapsed);
+}
+
+// Initial D 6, 7 and 8 wait at their start for things a PC does not have:
+// - a whole country's cabinets calling ALL.Net at the same time: the first accounting report is put off by
+//   0 to 60 s, by the keychip's serial (Initial D 8 +0x9517A3);
+// - a cabinet's screen changing its mode, 3 s each time (+0x7475F5): in windowed mode it does not change;
+// - the wheel's motor, above.
+static void id_fast_start(void)
+{
+    unsigned char *exe = (unsigned char *)GetModuleHandleW(NULL);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(exe + ((IMAGE_DOS_HEADER *)exe)->e_lfanew);
+    unsigned char *end = exe + nt->OptionalHeader.SizeOfImage;
+    // imul edx, edx, 4000; pop edi; pop esi; pop ebp; xor ecx, esp; mov [ebx], edx
+    static const unsigned char delay[] = {0x69, 0xD2, 0xA0, 0x0F, 0x00, 0x00, 0x5F, 0x5E, 0x5D, 0x33, 0xCC, 0x89, 0x13};
+    static const unsigned char noDelay[] = {0x33, 0xD2, 0x90, 0x90, 0x90, 0x90}; // xor edx, edx
+    unsigned char *at = image_find(exe, end, delay, sizeof delay);
+    if (!at || !wl_patch_code(at, delay, noDelay, sizeof noDelay, "ALL.Net's first accounting report without its 0-60 s delay"))
+        wl_log("%s: the accounting report's delay not found: the network check may wait up to 60 s", A->tag);
+    // or eax, 40h; mov ecx, [ebp-0DCh]; mov [ecx], eax; push 3000; call [Sleep]
+    static const unsigned char sleep[] = {0x83, 0xC8, 0x40, 0x8B, 0x8D, 0x24, 0xFF, 0xFF, 0xFF, 0x89, 0x01, 0x68, 0xB8, 0x0B, 0x00, 0x00, 0xFF, 0x15};
+    static const unsigned char push3000[] = {0x68, 0xB8, 0x0B, 0x00, 0x00}, push0[] = {0x68, 0x00, 0x00, 0x00, 0x00};
+    at = image_find(exe, end, sleep, sizeof sleep);
+    // Out of windowed mode the screen does change its mode
+    if (g_wl.windowed &&
+        (!at || !wl_patch_code(at + 11, push3000, push0, sizeof push0, "the 3 s wait after a display mode change (windowed mode)")))
+        wl_log("%s: the display mode change's 3 s wait not found", A->tag);
+    // push esi; mov esi, ecx; mov eax, [esi+0Ch]; add eax, -4; push edi; cmp eax, 12h; ja; mov edi, [esp+0Ch]; jmp [table]
+    static const unsigned char wheel[] = {0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x0C, 0x83, 0xC0, 0xFC, 0x57, 0x83,
+                                          0xF8, 0x12, 0x77, 0x28, 0x8B, 0x7C, 0x24, 0x0C, 0xFF, 0x24, 0x85};
+    at = image_find(exe, end, wheel, sizeof wheel);
+    if (!at || !wl_hook_code(at, (void *)id_wheel_start, (void **)&oIdWheelStart, "the servoboard's start timetable (WHEEL_FAST_START)"))
+        wl_log("%s: the servoboard's start timetable not found: kept", A->tag);
+}
+#endif
+
 #define COUNT(a) (int)(sizeof a / sizeof a[0])
 
 // Sonic & Sega All-Stars Racing's link between cabinets (link.h, [Game.ssasr] LINK): UDP only, its
@@ -3598,6 +3653,9 @@ int wl_game_ringedge(const wchar_t *exePath, const char **name, const char **tit
         if (!id6) // Initial D 6's match of that setter is another function: its card issue ends on 0xC0000417
             id8_text_ended();
         id_no_close_time();
+#ifndef _WIN64
+        id_fast_start();
+#endif
         if (A == &g_id8Addrs)
         {
 #ifndef _WIN64
