@@ -979,7 +979,7 @@ static DWORD WINAPI id8_ffb_thread(void *)
 #endif
         o.damper = clampf(o.damper + (float)game.damper * own, 0.0f, 1.0f);
         // The game's spring: Initial D 8's outside a race (none of its races sends one), THE ARCADE's board's
-        // pull to the centre all along, kept under the effects' own: never lighter than the game alone
+        // pull to the centre all along, kept under the effects' own, lighter as the grip is lost
         if (game.spring != 0)
         {
             const float theirs = clampf((float)game.spring * own, 0.0f, 1.0f) * (1.0f - 0.8f * o.loss);

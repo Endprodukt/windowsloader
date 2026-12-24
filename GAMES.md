@@ -916,17 +916,13 @@ same code), but no race start is read here: the gear is not set back to 1st. No 
 The pull to the centre follows the game's damper over half a second: the game moves it within a tenth.
 
 `FFB_PHYSICS` adds Initial D 8's effects (the game's plugin `IndRun.dll` holds the same car): steering, drift,
-road, engine, kerbs, impacts, each with its strength, on top of the game's own force, never lighter than it.
-Off by default. Not read in this game: the wheels' spin and a car alongside; a wall's strength follows the
-speed. The game rumbles and pulls by itself with a wheel in the gutter: the gutter's added effects are
-at 25 % of Initial D 8's but for its pull, and the tyres' vibrations at a quarter. The ground is smoothed (the suspension's
-work over 0.3 s and at half, joints and landings halved, the vibration's strength eased in and out).
-A wheel in the gutter is drawn to it (some 0.25 to 0.3 with the game's own pull), a wall behind it or not.
-Without a gutter a wall or a guard rail turns the wheel away over a third of a second and holds it off; the
-game's own rumble against it (0.35) is cut to a third meanwhile. The grip lost
-(understeer, a slide, the squeal) makes the wheel lighter: the game's pull to the centre down to a fifth.
-The effects end as the race is left, not 3 s later with the next map. Checked on 3.21.00 without a wheel (the effects' values
-in a race).
+road, engine, kerbs, impacts, each with its strength, on top of the game's own force. Off by default, tuned on
+one wheel. Different from Initial D 8:
+- the gutter and the tyres' vibrations are about a quarter as strong, the ground smoother: the game rumbles by itself;
+- a wheel in the gutter is drawn to it; without a gutter, a wall or a guard rail turns the wheel away from it, and
+  the game's own rumble against it is cut to a third meanwhile;
+- the grip lost (understeer, a slide, the squeal) lightens the game's pull to the centre, down to a fifth;
+- not read in this game: the wheels' spin, a car alongside, a wall's strength (it follows the speed).
 
 **Link**
 - Local: `LINK` (addresses or `AUTO`) and `CABINET`, seats 1 to 4. Each cabinet has its own card,
