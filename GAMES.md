@@ -651,6 +651,7 @@ with black bars. Both taken at the next start. Earlier versions ignored `WIDTH` 
 they are already filled, its resolution changes with the update; on `AUTO`, its files' sizes are kept. At any size
 the game goes on counting 1360x768 and only what it draws in its window is scaled.
 Seen at 3440x1440 and 2560x1080 (21:9) and at 1920x1080: the title film, menus, a story scene, VS, a race, its results.
+Two story missions' gauges ("Don't oversteer the wheel", Mika's) at 3440x1440, their kind forced in the first race.
 Not seen: 64:27 from a 16:9 size, a 4:3 one, co-op and in-store battles. Initial D 6 and 7 have other code and
 keep their files' sizes.
 
