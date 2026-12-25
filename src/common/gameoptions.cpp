@@ -213,6 +213,13 @@ static const WlOptionChoice g_idacSeats[] = {
     {NULL, NULL},
 };
 
+// Initial D 6, 7, 8 and THE ARCADE
+static const char g_idWheelLabel[] = WL_N("Démarrage rapide du volant");
+static const char g_idWheelHelp[] =
+    WL_N("Coché : le démarrage du volant, fait pour le moteur d'une vraie borne, est raccourci avec la carte du volant émulée. "
+         "Décoché : la séquence d'origine, à garder quand la carte émulée commande un vrai moteur. "
+         "Pris au prochain lancement.");
+
 static const WlGameOption g_idacOptions[] = {
     {"CULTURE", WL_N("Langue du jeu"), WL_N("Les textes du jeu (-culture=ja ou en). Pris au prochain lancement."), WL_OPTION_CHOICE, g_idacCultures, 0,
      0, "JA", 1, NULL},
@@ -275,12 +282,7 @@ static const WlGameOption g_idacOptions[] = {
      WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
     {"FFB_PHYSICS_GAME", WL_N("Force du jeu (%)"), WL_N("La force que le jeu envoie lui-même au volant, gardée avec ces effets."),
      WL_OPTION_INT, NULL, 0, 200, "100", 0, NULL},
-    // The motor board's start timetable (alls.cpp), as Initial D 6, 7 and 8's
-    {"WHEEL_FAST_START", WL_N("Démarrage rapide du volant"),
-     WL_N("Coché : au démarrage, la séquence du volant (22 s, faite pour le moteur d'une vraie borne) va 8 fois plus vite avec "
-          "la carte du volant émulée. Décoché : la séquence d'origine, à garder quand la carte émulée commande un vrai moteur. "
-          "Pris au prochain lancement."),
-     WL_OPTION_BOOL, NULL, 0, 0, "false", 1, NULL},
+    {"WHEEL_FAST_START", g_idWheelLabel, g_idWheelHelp, WL_OPTION_BOOL, NULL, 0, 0, "false", 1, NULL},
     // The start's two notices in the game's Blueprints (alls.cpp)
     {"NOTICES_FAST_START", WL_N("Avertissements du démarrage raccourcis"),
      WL_N("Coché : au démarrage, l'écran « ne touchez pas le volant ni les pédales » dure 0,3 s au lieu de 5 s et l'écran WARNING "
@@ -494,11 +496,6 @@ static const char g_id8LinkHelp[] =
 static const char g_id8CabinetHelp[] =
     WL_N("Sa place dans LINK ; 0 : trouvée par l'adresse du PC dans LINK. Les bornes 1 et 2 sont réglées seules en "
          "paire A, sièges 1 et 2 (sur une sauvegarde neuve, au deuxième lancement). Pris au prochain lancement.");
-static const char g_idWheelLabel[] = WL_N("Démarrage rapide du volant");
-static const char g_idWheelHelp[] =
-    WL_N("Coché : le démarrage du volant, fait pour le moteur d'une vraie borne, est raccourci avec la carte du volant émulée. "
-         "Décoché : la séquence d'origine, à garder quand la carte émulée commande un vrai moteur. "
-         "Pris au prochain lancement.");
 // Initial D 6, 7 and 8 the same: their server, their card and their wheel
 #define ID_COMMON_OPTIONS                                                                                          \
     {"TITLE_SERVER", g_id8ServerLabel, g_id8ServerHelp, WL_OPTION_CHOICE, g_id8Servers, 0, 0, "ARTEMIS", 1, NULL}, \

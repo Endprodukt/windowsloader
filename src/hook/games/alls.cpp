@@ -57,6 +57,7 @@
 #include "outputs.h"
 #include "vdev.h"
 #include "vhid.h"
+#include "wlshared.h"
 
 // The games, on two of amdaemon's platforms. Sega Nu's, Initial D Arcade Stage Zero: the game and
 // amdaemon side by side in the copy's folder, its drives in TeknoParrot\Y and TeknoParrot\AMFS
@@ -1526,7 +1527,8 @@ static void led_lamps(int cmd, const unsigned char *p, int n)
     else if ((cmd == 0x32 || cmd == 0x33) && n >= 6)
     {
         int step = p[2] ? p[2] : 1;
-        int end = p[1] > p[0] ? p[1] : p[0] + 1; // the first LED and the one past the last (segatools' led15070.c)
+        // The first LED, then how many; THE ARCADE's: the one past the last (segatools' led15070.c)
+        int end = g_idacLampValue < 0 ? p[0] + p[1] : p[1] > p[0] ? p[1] : p[0] + 1;
         for (int i = p[0]; i < end && i < LED_BOARD_LEDS; i += step)
             memcpy(g_ledColour[i], p + 3, 3);
     }
@@ -1810,8 +1812,8 @@ static WlHook g_daemonHooks[] = {
     WL_HOOK(L"kernel32.dll", GetComputerNameA),
 };
 
-// The PC's CD/DVD drives, removable disks and network drives hidden from amdaemon and the game: amdaemon looks
-// for them among the volumes (FindFirstVolumeW, QueryDosDeviceW's \Device\CdRom, GetDriveTypeW)
+// The PC's CD/DVD drives and removable disks (THE ARCADE: network drives too) hidden from amdaemon and the
+// game: amdaemon looks for them among the volumes (FindFirstVolumeW, QueryDosDeviceW's \Device\CdRom, GetDriveTypeW)
 // and stops on "Error 0919 DVD Drive Remain Error" (0917 for a USB flash drive), a drive left in
 // the cabinet after an install. D:, E: and Y: are the copy's folders (drive()): fixed disks,
 // whatever the PC has under these letters (a cabinet PC's DVD drive may be its E:)
@@ -1823,12 +1825,21 @@ static int copy_letter(wchar_t c)
 
 static UINT(WINAPI *oGetDriveTypeW)(LPCWSTR);
 
+// The drive the copy or the write folder is on
+static int own_drive(wchar_t letter)
+{
+    wchar_t write[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(WL_ENV_WRITE_DIR, write, MAX_PATH);
+    letter = (wchar_t)towupper(letter);
+    return letter == towupper(g_root[0]) || (n && n < MAX_PATH && letter == towupper(write[0]));
+}
+
 static int hidden_drive(LPCWSTR root)
 {
     UINT type = oGetDriveTypeW ? oGetDriveTypeW(root) : GetDriveTypeW(root);
-    // A network drive too (a cabinet has none): amdaemon opens each drive it finds at its start, and
-    // Windows waits about 11 s on each one whose server is away. Not the one the copy is on
-    if (type == DRIVE_REMOTE && root && root[0] && root[1] == L':' && towupper(root[0]) == towupper(g_root[0]))
+    // THE ARCADE's amdaemon opens each drive it finds at its start, and Windows waits about 11 s on a
+    // network drive whose server is away
+    if (type == DRIVE_REMOTE && (!IS_IDAC || (root && root[0] && root[1] == L':' && own_drive(root[0]))))
         return 0;
     if (type != DRIVE_CDROM && type != DRIVE_REMOVABLE && type != DRIVE_REMOTE)
         return 0;
@@ -3105,13 +3116,8 @@ static void daemon_fast_start(void)
 }
 
 #if defined(_M_X64)
-// The servoboard's start (3.21.00 +0x72EC80, Season 5 +0x72C6E0; Initial D 8's, ringedge.cpp: the wheel's
-// method called each frame with the ms since the sequence began): a timetable for a real motor, its
-// steps at 1, 2, 4, 5, 16, 21 and 22 s (reset, settings, a 10 s wait, the centre's push), the start's
-// other checks waiting for it. The board emulated answers at once: the same steps eight times faster,
-// only with WHEEL_FAST_START (off by default: the emulated board's output may drive a real motor) and
-// the board emulated; a real board ([Emulation] EMULATE_DRIVEBOARD = false, the game's COM1 on the PC's
-// port) keeps its timetable.
+// The wheel's start sequence (3.21.00 +0x72EC80, Season 5 +0x72C6E0) leaves a real motor the time to
+// move, as Initial D 8's (ringedge.cpp): faster only with WHEEL_FAST_START and the board emulated
 #define IDAC_WHEEL_START_SPEED 8
 typedef char (*IdacWheelStart)(void *self, int elapsed, void *third);
 static IdacWheelStart oIdacWheelStart;
@@ -3123,7 +3129,7 @@ static char idac_wheel_start(void *self, int elapsed, void *third)
         int fast = wl_game_option_bool("WHEEL_FAST_START"), emulated = wl_settings_get_bool("Emulation", "EMULATE_DRIVEBOARD", 1);
         speed = fast && emulated ? IDAC_WHEEL_START_SPEED : 1;
         wl_log("idac: the servoboard's start timetable %s",
-               speed > 1 ? "8 times faster (WHEEL_FAST_START)"
+               speed > 1 ? "shortened (WHEEL_FAST_START)"
                          : (fast ? "kept: a real board (EMULATE_DRIVEBOARD false)" : "kept (WHEEL_FAST_START false)"));
     }
     return oIdacWheelStart(self, elapsed > 0 ? elapsed * speed : elapsed, third);
@@ -3141,8 +3147,8 @@ static void idac_fast_start(void)
     for (size_t i = 0x1000; i + sizeof wheel <= size && !at; i++)
         if (exe[i] == wheel[0] && !memcmp(exe + i, wheel, sizeof wheel))
             at = exe + i;
-    if (!at || !wl_hook_code(at, (void *)idac_wheel_start, (void **)&oIdacWheelStart, "the servoboard's start timetable (8 times faster with WHEEL_FAST_START)"))
-        wl_log("idac: the servoboard's start timetable not found: its 22 s kept");
+    if (!at || !wl_hook_code(at, (void *)idac_wheel_start, (void **)&oIdacWheelStart, "the servoboard's start timetable (WHEEL_FAST_START)"))
+        wl_log("idac: the servoboard's start timetable not found: kept");
 }
 
 // The start's two notices, in the game's Blueprints (BP_BootCheck): "do not touch the steering wheel,

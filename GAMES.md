@@ -847,23 +847,20 @@ it "to try".
 **Native resolution**: not known; the game draws at its window's size.
 
 **Internal resolution and wide screen** (idacdisplay.cpp): `[Display] WIDTH`, `HEIGHT` is the size of its
-picture; on `AUTO` the screen's, at 16:9 as on the cabinet. A size wider than 16:9 (3440x1440, or
+picture; on `AUTO` the screen's (`VIRTUAL_DISPLAY`'s when set), at 16:9 at most, as on the cabinet. On a 4:3 screen,
+`ASPECT_RATIO = 16:9` shows a whole 16:9 picture between bars. A size wider than 16:9 (3440x1440, or
 `ASPECT_RATIO = 21:9`) is used in a race only, from the camera settling behind the car to the end of the race:
 more of the view on the sides (the same height as at 16:9) and the instruments at the screen's edges. The menus,
 the attract mode, the loading screens, the story's scenes and the results are made for 16:9 (wider, their pieces
 come apart): they stay at 16:9 in the middle, with black bars. Taken at the next start. Checked on 3.21.00 at
 3440x1440; when a version's cameras are not found the race stays at 16:9 (the log says so).
 
-**Start**: about 43 s to the attract mode with a title server (it was 78 s), 24 s with `WHEEL_FAST_START`. The
-motor board's start timetable (22 s for a real motor) is kept by default; with `WHEEL_FAST_START = true` and the
-emulated board it runs 8 times faster (the same commands in the same order); a real board
-(`EMULATE_DRIVEBOARD = false`) always keeps it. amdaemon gives up a router's name that has no answer after 1 s, not
-20 s (the lookups are answered at once here), and the PC's network drives are hidden from it as the CD/DVD
-drives are (it opens every drive, and Windows waits about 11 s on one whose server is away). The two notices
-after it ("do not touch the steering wheel, brake or gas pedal", 5 s, then WARNING, 10 s) are kept by default;
-with `NOTICES_FAST_START = true` they take 0.3 s and 0.2 s, the times the game's Blueprints have in their
-developers' editor, and the attract mode comes after about 9 s. The pedals are measured at the end of the
-first notice, as before.
+**Start**: about 43 s to the attract mode with a title server (it was 78 s), 24 s with `WHEEL_FAST_START`, about
+9 s with `NOTICES_FAST_START` too. `WHEEL_FAST_START` shortens the wheel's start with the emulated board; false by
+default, as that board may drive a real motor. `NOTICES_FAST_START` shortens the two notices after it ("do not
+touch the steering wheel, brake or gas pedal" and WARNING); the pedals are still measured at the end of the first.
+Always: amdaemon gives up a router's name without an answer after 1 s, not 20 s, and the PC's network drives are
+hidden from it (it opens each one, 11 s when its server is away), but the copy's and `WRITE_DIR`'s.
 
 **Own options** (`[Game.idac]`)
 
@@ -886,7 +883,7 @@ first notice, as before.
 | `FFB_PHYSICS` | `true`, `false` (`false`) | Physics force feedback, effects read from the car added to the game's force (see Force feedback) |
 | `FFB_PHYSICS_STEERING`, `_DRIFT`, `_ROAD`, `_ENGINE`, `_KERBS`, `_IMPACTS` | 0 to 200 (100) | Each group of those effects' strength, in % |
 | `FFB_PHYSICS_GAME` | 0 to 200 (100) | The game's own force kept with them, in % |
-| `WHEEL_FAST_START` | `true`, `false` (`false`) | The motor board's start timetable 8 times faster, with the emulated board only |
+| `WHEEL_FAST_START` | `true`, `false` (`false`) | A shorter start of the wheel with the emulated board; keep false when the emulated board drives a real motor |
 | `NOTICES_FAST_START` | `true`, `false` (`false`) | The start's two notices shown 0.3 s and 0.2 s instead of 5 s and 10 s |
 | `INDRUN_PATCH` | file name (empty) | Fallback only: a patch file for `IndRun.dll`, segatools' format |
 | `LINK` | empty, addresses, `AUTO` (empty) | The shop's PCs, cabinet 1 first |
