@@ -423,16 +423,16 @@ static DWORD WINAPI server_thread(LPVOID)
 #define WIN_COPYDATA_ID_STRING 1
 #define WIN_NAME_MAX 32
 
-// A client gets nothing for WIN_STATE_DELAY ms after it registers, then every known value at once:
-// MAMEHooker makes a game's first .ini a moment after it registers, and leaves out for good the
-// outputs it was told of before (a game whose lamps are known at once had none of them there)
+// MAMEHooker gets nothing for WIN_STATE_DELAY ms after it registers, then every known value at once: it
+// makes a game's first .ini a moment after it registers, and leaves out for good the outputs it was told
+// of before. Any other client gets them at once
 #define WIN_STATE_DELAY 2000
 struct WinClient
 {
     HWND hwnd;
     LPARAM id;
     DWORD registered; // GetTickCount
-    int started;      // the state was sent: the changes follow
+    int started;      // the changes are sent to it
 };
 
 static UINT g_omStart, g_omStop, g_omUpdateState, g_omRegister, g_omUnregister, g_omGetIdString;
@@ -516,7 +516,23 @@ static void win_send_state(HWND to)
     win_send_lines(state, length, to);
 }
 
-// The state to each client registered WIN_STATE_DELAY ms ago
+static int win_is_mamehooker(HWND client)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(client, &pid);
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    wchar_t path[MAX_PATH] = L"";
+    DWORD length = MAX_PATH;
+    if (process)
+    {
+        QueryFullProcessImageNameW(process, 0, path, &length);
+        CloseHandle(process);
+    }
+    const wchar_t *name = wcsrchr(path, L'\\');
+    return name && !_wcsicmp(name + 1, L"mamehook.exe");
+}
+
+// The state to MAMEHooker registered WIN_STATE_DELAY ms ago
 static void win_start_clients(void)
 {
     for (int i = 0; i < g_winClientCount; i++)
@@ -561,9 +577,11 @@ static LRESULT CALLBACK win_output_proc(HWND hwnd, UINT message, WPARAM wparam, 
             g_winClients[g_winClientCount].hwnd = client;
             g_winClients[g_winClientCount].id = lparam;
             g_winClients[g_winClientCount].registered = GetTickCount();
-            g_winClients[g_winClientCount].started = 0; // its state in WIN_STATE_DELAY ms (win_start_clients)
-            g_winClientCount++;
+            const int now = !win_is_mamehooker(client); // else in WIN_STATE_DELAY ms (win_start_clients)
+            g_winClients[g_winClientCount++].started = now;
             wl_log("outputs: a Windows client registered");
+            if (now)
+                win_send_state(client);
         }
         else if (!known)
         {

@@ -14,8 +14,8 @@
 // size, the screen's: on a screen wider than 16:9 its menus, made for 16:9, go apart (their pieces
 // hang at the left edge, in the middle or at the corners, the films at the left), while a race is
 // whole: its instruments hang at the edges. So the game is told a window of [Display] WIDTH x HEIGHT
-// (the screen's size at 16:9 on AUTO, as on the cabinet), and when that is wider than 16:9, only
-// during a race: 16:9 of its height everywhere else, shown in the middle between black bars
+// (on AUTO nothing, unless the screen is wider: then 16:9 of it, as on the cabinet), and when that is
+// wider than 16:9, only during a race: 16:9 of its height everywhere else, shown in the middle between black bars
 // (wl_display_picture_size). What the game shows is read in its log, which it also writes as debug
 // messages: a race is from "LogIndRaceSys: StartRace" (the camera behind the car; the story's film
 // and the camera's flight before it are 16:9 pictures) to "AppLibrary: RaceFinish" (the goal's logo is
@@ -40,6 +40,7 @@
 #include "hooks.h"
 #include "idacdisplay.h"
 #include "log.h"
+#include "vscreen.h"
 
 static int g_w, g_h;         // the picture at its widest
 static int g_middle;         // its width outside a race
@@ -297,7 +298,7 @@ static int widen_cameras(void)
 // The size, at the game's first message (the settings are read by then, its window not yet made)
 static void size(void)
 {
-    int setW, setH;
+    int setW, setH, asked = 1;
     wl_display_internal(&setW, &setH);
     if (setW >= 320 && setH >= 240)
     {
@@ -306,18 +307,29 @@ static void size(void)
     }
     else
     {
-        // AUTO: the screen's size, at the cabinet's shape when it is wider
-        wl_display_screen_mode(&g_w, &g_h);
+        // AUTO: the size of the screen the game is told, at the cabinet's shape when it is wider
+        if (!wl_vscreen_size(&g_w, &g_h))
+            wl_display_screen_mode(&g_w, &g_h);
         if (g_w * 9 > g_h * 16)
             g_w = (g_h * 16 / 9 + 1) & ~1;
+        else
+            asked = 0;
     }
-    // ASPECT_RATIO 16:9 and 21:9: the width at that shape (21:9: the size's own when wider than 2.2:1)
-    const int aspect = wl_display_aspect();
+    // ASPECT_RATIO 16:9 and 21:9: the width at that shape (21:9: the size's own when wider than 2.2:1);
+    // 16:9 on a screen less wide (a 4:3 one): the height, the picture whole
+    const int aspect = wl_display_aspect(), w = g_w, h = g_h;
     if (aspect == WL_ASPECT_21_9 && g_w * 10 < g_h * 22)
         g_w = (g_h * 64 / 27 + 1) & ~1;
     else if (aspect == WL_ASPECT_16_9 && g_w * 9 > g_h * 16)
         g_w = (g_h * 16 / 9 + 1) & ~1;
+    else if (aspect == WL_ASPECT_16_9 && g_w * 9 < g_h * 15)
+        g_h = (g_w * 9 / 16 + 1) & ~1;
     g_middle = g_w * 9 > g_h * 16 ? (g_h * 16 / 9 + 1) & ~1 : g_w;
+    if (!asked && g_w == w && g_h == h)
+    {
+        wl_log("idac: its picture the screen's, %dx%d", g_w, g_h);
+        return;
+    }
     wl_log("idac: its picture %dx%d%s", g_w, g_h, g_middle < g_w ? ", 16:9 in the middle outside a race" : "");
     tell();
 }

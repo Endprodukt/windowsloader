@@ -320,8 +320,6 @@ To decide:
 - **Sega World Drivers Championship**
   - Not done: the OUTPUT TEST's RIGHT CENTER, RIGHT DOWN, SEAT LEFT and SEAT RIGHT LEDs, which light none of the
     nine LEDs sent (the log says which LED past them is lit).
-  - Not checked: its LEDs since a range's second byte is read as the LED past the last, no longer as a count
-    (Initial D THE ARCADE's commands showed it): which LEDs its OUTPUT TEST lights, to read again.
   - Not done: the matching server, so no network race; the LEDs' blinking and fading.
   - Limit: the wheel's buttons do nothing with `CABINET = MINI`.
 - **Storm Racer G**
