@@ -83,6 +83,7 @@ static BYTE *g_base;
 static int g_w, g_h;   // the picture's size
 static int g_middle;   // 16:9's width at that height, g_w when the picture is not wider
 static int g_resized;  // [Display] gives another size than the game's files
+static int g_scene;    // the 3D's framebuffer's width, the picture's or renderer.ini's
 static int g_told;     // the width the game is told now, for LINES lines
 static int g_race;
 static const char *g_effect; // the animation adding its primitives now
@@ -153,6 +154,7 @@ static char __fastcall framebuffers(int *sizes, void *edx, const char *file)
         sizes[0] = g_w;
         sizes[1] = g_h;
     }
+    g_scene = sizes[0];
     return ok;
 }
 
@@ -371,6 +373,10 @@ static void meter_moved(void)
 
 static int instrument(const Record *r)
 {
+    // The steering's gauge ("Don't oversteer the wheel") is all in the middle: its bands beside its arc,
+    // its needle along them
+    if (g_effect && strstr(g_effect, "RAChud_sub_handle_"))
+        return 0;
     if (g_effect)
         return strstr(g_effect, "RAChud_") || strstr(g_effect, "RACmeter_") || strstr(g_effect, "CMN_allnet_");
     // The names and cars written on them, by the game's text: their layers, those of the VS screen's
@@ -420,10 +426,10 @@ static void __cdecl viewport(int x, int y, int w, int h)
             x -= side;
         in_picture(&x, &y, &w, &h);
     }
-    else if (race_wide() && x > 0 && abs(2 * x + w - g_w) <= 4 && abs(w * COLUMNS - 512 * g_w) <= 4 * COLUMNS)
+    else if (race_wide() && x > 0 && abs(2 * x + w - g_scene) <= 4 && abs(w * COLUMNS - 512 * g_scene) <= 4 * COLUMNS)
     {
         w = w * COLUMNS / g_told;
-        x = (g_w - w) / 2;
+        x = (g_scene - w) / 2;
     }
     oViewport(x, y, w, h);
 }
