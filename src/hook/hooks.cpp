@@ -353,6 +353,31 @@ int wl_hook_code(void *target, void *detour, void **original, const char *what)
     return ok;
 }
 
+// Without a table of names, only the function's address tells which entry is its own, and a replacement
+// hides it: a second one of the same function (recvfrom, for the server list then for the link) would
+// not be put, and the cabinets would not recognize each other
+static struct
+{
+    HMODULE mod;
+    ULONG_PTR real, replacement;
+} g_replaced[128];
+static int g_replacedCount;
+
+static int iat_replaced(HMODULE mod, ULONG_PTR real, ULONG_PTR replacement)
+{
+    for (int i = 0; i < g_replacedCount; i++)
+        if (g_replaced[i].mod == mod && g_replaced[i].real == real && g_replaced[i].replacement == replacement)
+            return 1;
+    return 0;
+}
+
+static void iat_forget(HMODULE mod, ULONG_PTR real)
+{
+    for (int i = g_replacedCount - 1; i >= 0; i--)
+        if (g_replaced[i].mod == mod && g_replaced[i].real == real)
+            g_replaced[i] = g_replaced[--g_replacedCount];
+}
+
 int wl_patch_iat(HMODULE mod, const char *dll, const char *func, void *replacement, void **original)
 {
     BYTE *base = (BYTE *)mod;
@@ -365,6 +390,7 @@ int wl_patch_iat(HMODULE mod, const char *dll, const char *func, void *replaceme
     HMODULE dllMod = GetModuleHandleA(dll);
     ULONG_PTR real = dllMod ? (ULONG_PTR)GetProcAddress(dllMod, func) : 0;
     int byOrdinal = IS_INTRESOURCE(func);
+    int unnamed = 0; // the entry found by the function's address
     for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(base + dir.VirtualAddress); d->Name; d++)
     {
         if (_stricmp((const char *)(base + d->Name), dll))
@@ -375,8 +401,15 @@ int wl_patch_iat(HMODULE mod, const char *dll, const char *func, void *replaceme
         {
             if (!d->OriginalFirstThunk && names->u1.AddressOfData >= nt->OptionalHeader.SizeOfImage)
             {
-                if (!real || iat->u1.Function != real)
+                if (!real)
                     continue;
+                if (iat->u1.Function == real)
+                    iat_forget(mod, real); // a DLL loaded again has lost the replacements put before
+                else if (!iat_replaced(mod, real, iat->u1.Function))
+                    continue;
+                else if (iat_replaced(mod, real, (ULONG_PTR)replacement))
+                    return 1; // put again over the one that calls it, it would call itself without end
+                unnamed = 1;
             }
             else if (byOrdinal ? !IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal) || IMAGE_ORDINAL(names->u1.Ordinal) != (ULONG_PTR)func
                                : IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal) ||
@@ -390,6 +423,8 @@ int wl_patch_iat(HMODULE mod, const char *dll, const char *func, void *replaceme
                 *original = (void *)iat->u1.Function;
             iat->u1.Function = (ULONG_PTR)replacement;
             VirtualProtect(&iat->u1.Function, sizeof iat->u1.Function, old, &old);
+            if (unnamed && g_replacedCount < (int)(sizeof g_replaced / sizeof g_replaced[0]))
+                g_replaced[g_replacedCount++] = {mod, real, (ULONG_PTR)replacement};
             return 1;
         }
     }
