@@ -836,7 +836,7 @@ static HRESULT STDMETHODCALLTYPE present_out(IDXGISwapChain *sc, UINT sync, UINT
         sync = 1;
         flags &= ~(UINT)DXGI_PRESENT_ALLOW_TEARING;
     }
-    else if (vsync == WL_VSYNC_OFF)
+    else if (vsync == WL_VSYNC_OFF || (vsync == WL_VSYNC_GAME && wl_display_loading()))
         sync = 0;
     if (!wl_display_gdi() || (flags & DXGI_PRESENT_TEST))
         return oPresent(sc, sync, flags);

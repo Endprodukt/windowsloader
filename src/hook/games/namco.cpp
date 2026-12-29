@@ -38,6 +38,7 @@
 #include <wchar.h>
 
 #include "camera.h"
+#include "display.h"
 #include "nfcreader.h"
 #include "ffb.h"
 #include "game.h"
@@ -47,7 +48,10 @@
 #include "lang.h"
 #include "link.h"
 #include "log.h"
+#include "mkdxdisplay.h"
+#include "mkdxffb.h"
 #include "outputs.h"
+#include "settings.h"
 #include "vdev.h"
 #include "vdinput.h"
 
@@ -92,8 +96,11 @@ static void fill_wheel(unsigned short axes[WL_VDINPUT_AXES], unsigned char *butt
     axes[0] = (unsigned short)wl_input_get(&g_inputs[IN_STEERING]);
     axes[1] = (unsigned short)wl_input_get(&g_inputs[IN_GAS]);
     axes[2] = (unsigned short)wl_input_get(&g_inputs[IN_BRAKE]);
+    // Not the Mario button: the game's menus take the wheel's second button as "select", before the JVS
+    // board's Mario button ("down") is there
     for (int i = 0; i < 6; i++)
-        buttons[i] = (unsigned char)(wl_input_get(&g_inputs[IN_BUTTONS + i]) != 0);
+        if (IN_BUTTONS + i != IN_MARIO)
+            buttons[i] = (unsigned char)(wl_input_get(&g_inputs[IN_BUTTONS + i]) != 0);
 }
 
 static const WlVirtualJoystick g_wheel = {"Namco Steering Wheel", 0x0B9A, 0x0001, 8, fill_wheel};
@@ -105,7 +112,7 @@ static const WlVirtualJoystick g_wheel = {"Namco Steering Wheel", 0x0B9A, 0x0001
 // 0x4000, the select switch up 0x2000 and down 0x1000, Enter 0x0200, the item button 0x0020 (0x0010
 // too), the Mario button 0x0002; Start 0x8000 has no use. Steering (left low), accelerator, brake
 // on channels 0, 1, 2, against the calibration of the test menu's "analog volume" page.
-static int g_brakeSwitch; // Mario Kart Arcade GP DX v1.05 and v1.06: their test switch and their brake
+static int g_brakeSwitch; // Mario Kart Arcade GP DX v1.05 and v1.06: their brake
 
 static void jvs_state(WlJvsState *s)
 {
@@ -115,18 +122,14 @@ static void jvs_state(WlJvsState *s)
     if (coin && !coinWas)
         coins++;
     coinWas = coin;
-    int test = wl_input_get(&g_inputs[IN_TEST]);
-    if (g_brakeSwitch)
-    {
-        // They leave their test menu as soon as the switch opens (a slide switch on the cabinet):
-        // a push turns it on, the next off (Nono's patch)
-        static int testWas, testOn;
-        if (test && !testWas)
-            testOn = !testOn;
-        testWas = test;
-        test = testOn;
-    }
-    s->system = test ? 0x80 : 0;
+    // The game leaves its test menu as soon as the switch opens (a slide switch on the cabinet): a
+    // push turns it on, the next off (Nono's patch)
+    static int testWas, testOn;
+    const int test = wl_input_get(&g_inputs[IN_TEST]);
+    if (test && !testWas)
+        testOn = !testOn;
+    testWas = test;
+    s->system = testOn ? 0x80 : 0;
     static const struct
     {
         int input;
@@ -430,7 +433,7 @@ static WlInput *g_steering = &g_inputs[IN_STEERING];
 // them every 8 ms (+0x1f5c80, built at +0x1f6630). Played here as a spring towards the position asked,
 // plus the vibration.
 static CRITICAL_SECTION g_motorLock;
-static int g_motorReady; // the board's first word given
+static int g_motorReady; // the board's word given: at the start, then to each command with FFB_PHYSICS
 
 // A command played; 0 for an unknown one
 static int motor_command(const unsigned char *b, DWORD size)
@@ -445,7 +448,7 @@ static int motor_command(const unsigned char *b, DWORD size)
     int target = b[2] | (b[3] & 0x3F) << 8;
     int stiffness = b[4], damper = b[6], vibration = (signed char)b[8];
     double wheel = (wl_input_get(g_steering) - 32768) / 32768.0;
-    wl_ffb_set_parts(0, stiffness / 127.0 * (wheel - (target - 0x200) / 512.0), 0, vibration / 128.0);
+    wl_ffb_set_parts(0, stiffness / 127.0 * (wheel - (target - 0x200) / 512.0) + mkdx_ffb_add(wheel, stiffness, vibration), 0, vibration / 128.0);
     static int last[4] = {-1, -1, -1, -1}, logged;
     if ((target != last[0] || stiffness != last[1] || damper != last[2] || vibration != last[3]) && logged++ < 200)
         wl_log("namco: motor target %04x stiffness %d damper %d vibration %d (wheel %.2f)", target, stiffness, damper, vibration, wheel);
@@ -457,6 +460,13 @@ static BOOL com1_write(const void *buffer, DWORD size, DWORD *written, LONGLONG 
 {
     *written = size;
     motor_command((const unsigned char *)buffer, size);
+    // The game waits 0.6 s for an answer before its next command: too long for what the kart tells
+    if (mkdx_ffb_on())
+    {
+        EnterCriticalSection(&g_motorLock);
+        g_motorReady = 0;
+        LeaveCriticalSection(&g_motorLock);
+    }
     return TRUE;
 }
 
@@ -469,7 +479,9 @@ static BOOL com1_read(void *buffer, DWORD size, DWORD *read, LONGLONG offset)
         memcpy(buffer, "C01", 3);
         *read = 3;
         g_motorReady = 1;
-        wl_log("namco: motor board ready (C01)");
+        static int logged;
+        if (!logged++)
+            wl_log("namco: motor board ready (C01)");
     }
     LeaveCriticalSection(&g_motorLock);
     return TRUE;
@@ -1417,6 +1429,22 @@ static unsigned short crc16_arc(const unsigned char *p, size_t n)
     return (unsigned short)c;
 }
 
+// v1.18's IC card vendor (the card dispenser's switch, byte 0x1c of the same file, 1 by the factory's
+// settings): not emulated, its boot check ends on E23-02. A clean copy's file given with it off
+static void mkdx_vendor_read(unsigned char *d, DWORD size, unsigned long long offset)
+{
+    if (offset || size != 168 || d[0x1C] != 1)
+        return;
+    unsigned short crc = crc16_arc(d + 2, 164);
+    if ((d[0] | d[1] << 8) != crc || (d[166] | d[167] << 8) != (unsigned short)~crc)
+        return;
+    d[0x1C] = 0;
+    crc = crc16_arc(d + 2, 164);
+    d[0] = (unsigned char)crc, d[1] = (unsigned char)(crc >> 8);
+    d[166] = (unsigned char)~crc, d[167] = (unsigned char)(~crc >> 8);
+    wl_log("namco: the game's settings read with the IC card vendor ON: given OFF, it is not emulated (the file left as it is)");
+}
+
 static void mkdx_settings_read(unsigned char *d, DWORD size, unsigned long long offset)
 {
     if (!g_cameraWheelOn || offset || size != 168)
@@ -1536,6 +1564,9 @@ static DWORD WINAPI mkdx_auto_follow(void *)
 
 // The link's settings: LINK's addresses, CABINET the cabinet's number (0: the first of LINK's
 // addresses that is this PC's); LINK = AUTO: found on the network, the first started cabinet 1
+#ifndef _WIN64
+static void mkdx_start(void);
+#endif
 static void mkdx_settings(void)
 {
     // The players' photos (Media Foundation): the PC's camera, or an emulated one
@@ -1622,6 +1653,10 @@ static void mkdx_settings(void)
     }
     else
         wl_log("namco: cabinet %d (192.168.112.%d), alone", g_cabinet, 10 + g_cabinet);
+#ifndef _WIN64
+    if (g_mkdxExe)
+        mkdx_start();
+#endif
 }
 
 // ------------------------------------------------------------------------------
@@ -1651,6 +1686,65 @@ static const char *auth_server(void)
     InitOnceExecuteOnce(&once, L::load, NULL, NULL);
     return g_authServer;
 }
+
+#ifndef _WIN64
+// 1.18's start. It loads a step at each frame, and its boot check counts its waits in frames (10 s for
+// the other cabinets): without the wait for the screen both take the time they need. The boot check
+// keeps its pace when something real may be slow to answer: other cabinets, a server, the cabinet's boards.
+// The test menu's way out goes through the boot check again, and signs in to the server again.
+// Online, the loading runs free only once signed in: its end reads the server's answer
+#define MKDX_START_LONGEST 60000 // ms: a boot check stopped on an error does not run free for ever
+static int g_mkdxBootFree;
+static int mkdx_signed_in(void);
+
+static int mkdx_loading(void)
+{
+    static ULONGLONG start; // 0: not loading
+    const unsigned char *sequence = *(unsigned char *const *)(g_mkdxExe + 0xAAEE58);
+    static int made; // no sequence before the first one: loading; later: the test menu
+    made |= sequence != NULL;
+    const int now = sequence ? *(const int *)(sequence + 0x3C) : made ? -1 : 0; // 0 loading, 1 the boot check, 2 NOTICE
+    const int testMenu = *(void *const *)(g_mkdxExe + 0xAAD0C8) != NULL;        // also opened from the first loading
+    if (testMenu || (now != 0 && now != 1))
+    {
+        if (start)
+            wl_log("namco: the start's loading and boot check: %.1f s", (GetTickCount64() - start) / 1000.0);
+        start = 0;
+        return 0;
+    }
+    if (!start)
+        start = GetTickCount64();
+    return (now == 0 ? mkdx_signed_in() : g_mkdxBootFree) && GetTickCount64() - start < MKDX_START_LONGEST;
+}
+
+// NOTICE (its scene's update, +0x3f1e70): shown 10 s, counted in 60ths. NOTICES_FAST_START: the first
+// one, the start's, begins at its last half second; the attract mode's keep their time
+static void(__fastcall *omkdx_notice)(unsigned char *, void *, float);
+static void __fastcall mkdx_notice(unsigned char *scene, void *edx, float step)
+{
+    static int done;
+    const int state = *(int *)(scene + 0x210);
+    float *shown = (float *)(scene + 0x214);
+    if (!done && state == 1 && *shown < 570.0f)
+        *shown = 570.0f;
+    if (state == 3)
+        done = 1;
+    omkdx_notice(scene, edx, step);
+}
+
+static void mkdx_start(void)
+{
+    g_mkdxBootFree = !g_linkCount && !auth_server()[0] && wl_nfc_mode() == WL_NFC_EMULATED && wl_settings_get_bool("Emulation", "EMULATE_JVS", 1) &&
+                     wl_settings_get_bool("Emulation", "EMULATE_DRIVEBOARD", 1);
+    wl_display_set_loading(mkdx_loading);
+    if (!wl_game_option_bool("NOTICES_FAST_START"))
+        return;
+    static const unsigned char update[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xC0, 0x83, 0xEC, 0x34, 0xD9, 0x05};
+    if (memcmp(g_mkdxExe + 0x3F1E70, update, sizeof update) ||
+        !wl_hook_code(g_mkdxExe + 0x3F1E70, (void *)mkdx_notice, (void **)&omkdx_notice, "the start's NOTICE (NOTICES_FAST_START)"))
+        wl_log("namco: the start's NOTICE not found: kept");
+}
+#endif
 
 #define AMAUTH_LOOPBACK_STANDIN "192.168.92.1"
 
@@ -2047,6 +2141,46 @@ static HRESULT forward1(AuthProxy *p, int n, void *a)
     return ((F)(*(void ***)p->inner)[n])(p->inner, a);
 }
 
+#ifndef _WIN64
+// 1.18's IAuth (its place at +0xac29fc: a byte set once it is there, the object at +4), its state's
+// +8: 1 signing in, 2 signed in, more an error. Asked every 50 ms, on the game's own thread
+static int mkdx_signed_in(void)
+{
+    static ULONGLONG asked;
+    static int signedIn;
+    if (!auth_server()[0])
+        return 1;
+    if (GetTickCount64() - asked < 50)
+        return signedIn;
+    asked = GetTickCount64();
+    const unsigned char *auth = *(unsigned char *const *)(g_mkdxExe + 0xAC29FC);
+    int state[50] = {0};
+    signedIn = auth && auth[0] && SUCCEEDED(forward1(*(AuthProxy *const *)(auth + 4), 9, state)) && state[2] == 2;
+    return signedIn;
+}
+
+// 1.18's start: a server without /event/getData (404) leaves the game "not connected" (+0xac2a0c's
+// +0xdb0: no Banapass card) until it asks the server's status again, 1800 frames later (+0xac2a08's
+// +0x1b0, its step +0x1c0 0 while it counts): asked at once, before the attract mode
+static void mkdx_status_again(void)
+{
+    static int asked; // once a start
+    const unsigned char *sequence = *(unsigned char *const *)(g_mkdxExe + 0xAAEE58);
+    if (!sequence || *(const int *)(sequence + 0x3C) > 2)
+    {
+        asked = 0;
+        return;
+    }
+    unsigned char *system = *(unsigned char *const *)(g_mkdxExe + 0xAC2A08);
+    const unsigned char *contents = *(unsigned char *const *)(g_mkdxExe + 0xAC2A0C);
+    if (asked || !system || !contents || !contents[0xDB0] || *(int *)(system + 0x1C0) != 0)
+        return;
+    asked = 1;
+    *(int *)(system + 0x1B0) = 1800;
+    wl_log("namco: the server's status asked again at once (the start's event data refused)");
+}
+#endif
+
 static void auth_logged(int n, HRESULT hr, const void *out)
 {
     static LONG calls[32];
@@ -2157,6 +2291,10 @@ template <int N> static HRESULT __stdcall auth_m1(AuthProxy *p, void *a)
         mucha_info((unsigned char *)a);
         return S_OK;
     }
+#ifndef _WIN64
+    if (N == 9 && g_mkdxExe) // the game asks it at each frame
+        mkdx_status_again();
+#endif
     auth_logged(N, hr, a);
     return hr;
 }
@@ -2490,6 +2628,86 @@ static void amauth_writable_copy(const char *serial)
     wl_log("amauthd: WritableConfig.ini read from %s, serialID the key's: %s", g_amauthWritable, serial);
 }
 
+// Mario Kart DX, a clean copy: AMCUS\AMConfig.ini has the cabinet's paths (F:\WritableConfig.ini, logs
+// in C:\, the download drive H:) and there is no WritableConfig.ini: AMAuthd fails to load it, answers
+// 0x80004005 and the game stops on E19-10 "USB dongle error 1". AMAuthd reads a copy of it (in the
+// temporary folder) with paths of this PC; the game's file is left as it is
+static char g_amauthConfig[MAX_PATH];
+
+static FILE *(__cdecl *omkdx_Fiopen)(const char *, int, int);
+static FILE *__cdecl mkdx_Fiopen(const char *file, int mode, int prot)
+{
+    size_t n = file ? strlen(file) : 0;
+    if (n >= 12 && !_stricmp(file + n - 12, "AMConfig.ini") && !(mode & 2 /* out */))
+        return omkdx_Fiopen(g_amauthConfig, mode, prot);
+    return omkdx_Fiopen(file, mode, prot);
+}
+
+static void mkdx_clean_config(HMODULE exe, const wchar_t *dir)
+{
+    wchar_t path[MAX_PATH];
+    char text[8192], temp[MAX_PATH], writable[MAX_PATH] = "WritableConfig.ini";
+    swprintf(path, MAX_PATH, L"%sAMConfig.ini", dir);
+    FILE *in = _wfopen(path, L"rb");
+    if (!in)
+        return;
+    size_t size = fread(text, 1, sizeof text - 1, in);
+    fclose(in);
+    text[size] = 0;
+    if (size == sizeof text - 1 || !strstr(text, "amdcfg-writableConfig=F:\\"))
+        return; // set for this PC already
+    DWORD t = GetTempPathA(MAX_PATH, temp);
+    if (!t || t + 40 >= MAX_PATH)
+        return;
+    swprintf(path, MAX_PATH, L"%sWritableConfig.ini", dir);
+    if (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES)
+    {
+        snprintf(writable, sizeof writable, "%swindowsloader-mkdx-WritableConfig.ini", temp);
+        FILE *w = fopen(writable, "wb");
+        if (!w)
+            return;
+        fputs("[RuntimeConfig]\r\nmode=SERVER\r\nnetID=ABGN\r\nserialID=\r\n[MuchaChargeData]\r\ncamode-ch_token_consumed=0\r\n"
+              "camode-ch_token_charged=0\r\ncamode-ch_token_unit=0\r\ncamode-ch_token_lower=0\r\ncamode-ch_token_upper=0\r\n"
+              "camode-ch_token_month=0\r\n", w);
+        fclose(w);
+    }
+    const struct
+    {
+        const char *key, *value;
+    } set[] = {{"amucfg-logfile=", "amupdater.log"},
+               {"amdcfg-resoNameTimeout=", "180"},
+               {"amdcfg-writableConfig=", writable},
+               {"amdcfg-export_log=", "AmAuthdLog.zip"},
+               {"appcfg-logfile=", "muchaapp.log"},
+               {"syscfg-daemon_pidfile=", "muchacd.pid"},
+               {"syscfg-daemon_logfile=", "muchacd.log"},
+               {"cacfg-auth_server_url=", "https://127.0.0.1:443/mucha_front/"}, // not the maker's server
+               {"dtcfg-dl_image_path=", "chunk.img"},
+               {"dtcfg-dl_image_type=", "FILE"}};
+    snprintf(g_amauthConfig, sizeof g_amauthConfig, "%swindowsloader-mkdx-AMConfig.ini", temp);
+    FILE *out = fopen(g_amauthConfig, "wb");
+    if (!out)
+        return;
+    for (const char *line = text; *line;)
+    {
+        const char *end = strchr(line, '\n');
+        size_t len = end ? (size_t)(end - line + 1) : strlen(line);
+        int i = 0, n = (int)(sizeof set / sizeof set[0]);
+        while (i < n && _strnicmp(line, set[i].key, strlen(set[i].key)))
+            i++;
+        if (i < n)
+            fprintf(out, "%s%s\r\n", set[i].key, set[i].value);
+        else
+            fwrite(line, 1, len, out);
+        line += len;
+    }
+    fclose(out);
+    if (wl_patch_iat(exe, "MSVCP100.dll", "?_Fiopen@std@@YAPAU_iobuf@@PBDHH@Z", (void *)mkdx_Fiopen, (void **)&omkdx_Fiopen))
+        wl_log("amauthd: a clean copy's AMConfig.ini (the cabinet's drives) read from %s, WritableConfig.ini from %s", g_amauthConfig, writable);
+    else
+        wl_log("amauthd: _Fiopen not in the import table: the clean copy's AMConfig.ini read as it is (E19-10)");
+}
+
 static int amauthd_start(const wchar_t *dir, const char **name, const char **title)
 {
     // The game's settings: one AUTH_SERVER for both. Its game by the program beside AMCUS: Wangan
@@ -2536,6 +2754,8 @@ static int amauthd_start(const wchar_t *dir, const char **name, const char **tit
             !wl_patch_iat(exe, "MSVCP100.dll", "?_Fiopen@std@@YAPEAU_iobuf@@PEBDHH@Z", (void *)amauth_Fiopen, (void **)&oamauth_Fiopen))
             wl_log("amauthd: WritableConfig.ini read as it is (its serialID may not be the key's)");
     }
+    else
+        mkdx_clean_config(exe, dir);
     wl_system_set_process_handler(amauthd_process);
     return 1;
 }
@@ -3742,6 +3962,7 @@ int wl_game_namco(const wchar_t *exePath, const char **name, const char **title)
 #ifndef _WIN64
         wl_hook_code(exe + 0x468D60, (void *)mkdx_log_write, &omkdx_log_write, "the game's log (copied to windowsloader's)");
         wl_hook_code(exe + 0x61EE0, (void *)mkdx_netcheck, &omkdx_netcheck, "the ALL.Net check's state (logged)");
+        mkdx_display_install();
 #endif
         // Online, the boot check's UPDATE CHECK stays on CHECKING: its sub-steps wait on AMAuthd's
         // updater, whose Mucha downloads never come, time out after 2 minutes and start again.
@@ -3762,8 +3983,19 @@ int wl_game_namco(const wchar_t *exePath, const char **name, const char **title)
     }
     else
     {
-        wl_game_use_options("mkdx");
+        wl_game_use_options(v118 ? "mkdx118" : "mkdx");
         wl_camera_options();
+        if (v118)
+        {
+            // The factory's settings (+0x200c30, a copy without testmode_*.bin): four switches at once
+            static const unsigned char on[7] = {0xC7, 0x40, 0x18, 1, 1, 1, 1}, off[7] = {0xC7, 0x40, 0x18, 1, 1, 0, 1};
+            wl_patch_code(exe + 0x200CB3, on, off, 7, "the factory's settings without the IC card vendor");
+            wl_files_read_filter("testmode_*.bin", mkdx_vendor_read);
+        }
+#ifndef _WIN64
+        if (v118)
+            mkdx_ffb_install();
+#endif
     }
     wl_game_on_settings(mkdx_settings);
     if (!patch_ws2((HMODULE)exe, 2, "bind", (void *)link_bind, (void **)&olink_bind) ||
